@@ -1,0 +1,44 @@
+{
+  "name": "story-studio-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "studio": "remotion studio src/index.tsx",
+    "check": "tsc --noEmit && node --test tests/*.test.mjs",
+    "validate": "node tests/validate.mjs",
+    "still": "remotion still src/index.tsx Reel output/reveal.png --frame=102",
+    "draft": "remotion render src/index.tsx Reel output/draft.mp4 --scale=0.5 --concurrency=2",
+    "render": "remotion render src/index.tsx Reel output/signal.mp4 --codec=h264 --concurrency=2",
+    "demo": "node scripts/demo.mjs",
+    "build": "node scripts/build.mjs",
+    "desktop": "npm run build && electron ."
+  },
+  "dependencies": {
+    "@react-three/fiber": "9.8.2",
+    "@remotion/bundler": "4.0.551",
+    "@remotion/cli": "4.0.551",
+    "@remotion/media": "4.0.551",
+    "@remotion/player": "4.0.551",
+    "@remotion/renderer": "4.0.551",
+    "@remotion/three": "4.0.551",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.551",
+    "three": "0.188.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.188.0",
+    "electron": "45.8.2",
+    "esbuild": "0.28.1",
+    "typescript": "5.9.3"
+  },
+  "main": "build/main.mjs"
+}

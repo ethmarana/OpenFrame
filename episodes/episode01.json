@@ -1,0 +1,20 @@
+{
+  "title": "One last wish",
+  "scene": "square",
+  "actor": "milo",
+  "voice": null,
+  "shots": [
+    {
+      "frames": 60, "action": "walk", "camera": "wide",
+      "label": "1 WISH", "caption": "I had one wish left."
+    },
+    {
+      "frames": 30, "action": "wish", "camera": "push",
+      "label": "1 WISH", "caption": "I asked for more."
+    },
+    {
+      "frames": 60, "action": "react", "camera": "close",
+      "label": "999 WISHES", "caption": "It worked!"
+    }
+  ]
+}

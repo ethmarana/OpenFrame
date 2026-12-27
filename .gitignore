@@ -1,0 +1,9 @@
+node_modules/
+output/
+.DS_Store
+public/audio/*
+!public/audio/README.md
+build/
+.env
+.env.*
+*.log

@@ -1,0 +1,1 @@
+The desktop storyboard editor and its MP4 export are silent. For a command-line Remotion project only, save a WAV, M4A or MP3 file you own here and reference it in the voice field as audio/take.wav. Leave voice set to null to use the desktop editor.

@@ -1,0 +1,136 @@
+import { app, BrowserWindow, ipcMain, dialog, session } from 'electron';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { rename, rm, writeFile, readFile, stat } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { credentials, generate } from './providers.mjs';
+
+import { checked, exportMovie } from './export.mjs';
+
+app
+  .whenReady()
+  .then(async () => {
+    const built = join(app.getAppPath(), 'build');
+    const home = pathToFileURL(join(built, 'index.html')).href;
+    const win = new BrowserWindow({
+      title: 'Story Studio',
+      width: 1250,
+      height: 880,
+      minWidth: 970,
+      minHeight: 680,
+      backgroundColor: '#f7f6ef',
+      webPreferences: {
+        nodeIntegration: false,
+        contextIsolation: true,
+        sandbox: true,
+        preload: join(built, 'preload.cjs'),
+      },
+    });
+    win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    win.webContents.on('will-navigate', (e) => e.preventDefault());
+    session.defaultSession.setPermissionRequestHandler((_wc, _permission, cb) => cb(false));
+    let connection = null,
+      busy = false;
+    function listen(name, handler) {
+      ipcMain.handle('story:' + name, async (e, data) => {
+        if (
+          win.isDestroyed() ||
+          e.sender !== win.webContents ||
+          e.senderFrame !== win.webContents.mainFrame ||
+          e.senderFrame?.url !== home
+        )
+          return { error: 'Untrusted sender' };
+        if (busy) return { error: 'Another job is running.' };
+        busy = true;
+        try {
+          return await handler(data);
+        } catch {
+          return { error: 'Could not complete the operation. Check inputs, browser and disk space.' };
+        } finally {
+          busy = false;
+        }
+      });
+    }
+    listen('connect', (data) => {
+      connection = null;
+      const result = credentials.safeParse(data);
+      if (!result.success) return { error: 'Use an API key and a plain model ID.' };
+      connection = result.data;
+      return { ok: true };
+    });
+    listen('forget', () => {
+      connection = null;
+      return { ok: true };
+    });
+    listen('plan', async ({ mode, prompt, options }) => {
+      if (!connection || connection.provider !== mode)
+        return { error: 'Set a key for this provider first.' };
+      return generate(connection, prompt, options);
+    });
+    listen('save', async (data) => {
+      const ep = checked(data);
+      const dest = await dialog.showSaveDialog(win, {
+        defaultPath: 'story.json',
+        filters: [{ name: 'Storyboard', extensions: ['json'] }],
+      });
+      if (dest.canceled || !dest.filePath) return { canceled: true };
+      if (!dest.filePath.toLowerCase().endsWith('.json')) return { error: 'Save as a JSON file.' };
+      const tmp = dest.filePath + '.' + randomUUID() + '.tmp';
+      try {
+        await writeFile(tmp, JSON.stringify(ep, null, 2), { flag: 'wx' });
+        await rename(tmp, dest.filePath);
+        return { ok: true };
+      } finally {
+        await rm(tmp, { force: true });
+      }
+    });
+    listen('load', async () => {
+      const src = await dialog.showOpenDialog(win, {
+        properties: ['openFile'],
+        filters: [{ name: 'Storyboard', extensions: ['json'] }],
+      });
+      if (src.canceled || !src.filePaths[0]) return { canceled: true };
+      try {
+        const file = src.filePaths[0];
+        if (!file.toLowerCase().endsWith('.json') || (await stat(file)).size > 256000) throw Error();
+        return { episode: checked(JSON.parse(await readFile(file, 'utf8'))) };
+      } catch {
+        return { error: 'Choose a valid silent storyboard JSON, up to 60 shots and 120 seconds.' };
+      }
+    });
+    listen('export', async ({ episode, quality }) => {
+      const ep = checked(episode);
+      const result = await dialog.showSaveDialog(win, {
+        defaultPath: 'story.mp4',
+        filters: [{ name: 'MP4 video', extensions: ['mp4'] }],
+      });
+      if (result.canceled || !result.filePath) return { canceled: true };
+      const path = result.filePath;
+      if (!path.toLowerCase().endsWith('.mp4')) return { error: 'Choose a name ending in .mp4.' };
+      const temp = path + '.' + randomUUID() + '.mp4';
+      try {
+        await exportMovie(
+          ep,
+          join(built, 'reel'),
+          temp,
+          (fraction) => {
+            if (!win.isDestroyed()) win.webContents.send('story:progress', fraction);
+          },
+          quality === 'draft' ? 0.5 : 1,
+        );
+        await rename(temp, path);
+        return { ok: true };
+      } finally {
+        await rm(temp, { force: true }).catch(() => {});
+      }
+    });
+    win.on('closed', () => {
+      connection = null;
+      app.quit();
+    });
+    await win.loadURL(home);
+  })
+  .catch(() => {
+    dialog.showErrorBox('Story Studio', 'Could not start the local window.');
+    app.quit();
+  });

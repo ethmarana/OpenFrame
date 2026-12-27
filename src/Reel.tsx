@@ -1,0 +1,102 @@
+import { Atmosphere } from './Locations';
+import { useLayoutEffect } from 'react';
+import { useThree } from '@react-three/fiber';
+import { ThreeCanvas } from '@remotion/three';
+import { Audio } from '@remotion/media';
+import { AbsoluteFill, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { Actor } from './Actor';
+import { Town } from './Town';
+import { pose } from './Movement';
+import { locate, smooth, type Beat, type Episode } from './timeline';
+
+function Camera({ beat }: { beat: Beat }) {
+  const camera = useThree((state) => state.camera);
+  const mode = beat.shot.camera;
+  const ease = smooth(beat.u);
+  const z = pose(beat).gait.z;
+  useLayoutEffect(() => {
+    const config = {
+      wide: [0.92 - 0.84 * ease, 1.61, 8.48, 1.39],
+      push: [0.21, 1.86, 6.86 - 1.44 * ease, 1.76],
+      close: [-0.17, 2.08, 4.62 - 0.24 * ease, 2.01],
+      orbit: [-2.4 + 4.8 * ease, 1.49, 7.48, 1.39],
+      pull: [0.14 + 0.94 * ease, 1.62 + 0.86 * ease, 6.16 + 2.63 * ease, 1.5],
+    };
+    const [x, y, distance, target] = config[mode];
+    camera.position.set(x, y, z + distance);
+    camera.lookAt(0, target, z);
+    camera.updateMatrixWorld();
+  }, [camera, mode, ease, z]);
+  return null;
+}
+
+function Overlay({ beat }: { beat: Beat }) {
+  const { shot, local } = beat;
+  const reveal = shot.action === 'react';
+  const pop = reveal ? 1 + 0.08 * Math.sin(Math.min(1, local / 10) * Math.PI) : 1;
+  return (
+    <AbsoluteFill
+      style={{
+        alignItems: 'center',
+        fontFamily: 'Arial, sans-serif',
+        fontWeight: 900,
+        textAlign: 'center',
+        color: '#1d2035',
+      }}
+    >
+      {shot.label && (
+        <div
+          style={{
+            position: 'absolute',
+            top: 135,
+            background: reveal ? '#ffdb49' : '#fff7da',
+            fontSize: shot.label.length > 9 ? 57 : 68,
+            padding: '13px 42px',
+            borderRadius: 44,
+            border: '10px solid #1d2035',
+            boxShadow: '0 12px 0 #1d2035',
+            transform: 'scale(' + pop + ')',
+          }}
+        >
+          {shot.label}
+        </div>
+      )}
+      {shot.caption && (
+        <div
+          style={{
+            position: 'absolute',
+            bottom: 231,
+            fontSize: shot.caption.length > 30 ? 56 : 64,
+            borderRadius: 21,
+            maxWidth: 905,
+            padding: '16px 32px',
+            lineHeight: 1.1,
+            overflowWrap: 'anywhere',
+            backgroundColor: '#19172df0',
+            color: 'white',
+          }}
+        >
+          {shot.caption}
+        </div>
+      )}
+    </AbsoluteFill>
+  );
+}
+
+export function Reel({ shots, scene, actor, voice }: Episode) {
+  const frame = useCurrentFrame();
+  const { width, height } = useVideoConfig();
+  const beat = locate(shots, frame);
+  return (
+    <AbsoluteFill>
+      <ThreeCanvas width={width} height={height} flat dpr={1} camera={{ fov: 36 }}>
+        <Camera beat={beat} />
+        <Town scene={beat.shot.scene ?? scene} />
+        <Atmosphere scene={beat.shot.scene ?? scene} frame={frame} />
+        <Actor actor={beat.shot.actor ?? actor} color={beat.shot.color} beat={beat} />
+      </ThreeCanvas>
+      <Overlay beat={beat} />
+      {voice && <Audio src={staticFile(voice)} />}
+    </AbsoluteFill>
+  );
+}

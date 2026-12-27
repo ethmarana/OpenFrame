@@ -1,0 +1,18 @@
+{
+  "title": "The midnight signal",
+  "scene": "harbor",
+  "actor": "avi",
+  "voice": null,
+  "shots": [
+    {"actor":"avi","scene":"harbor","action":"walk","camera":"wide","frames":90,"label":"06:30 AM","caption":"The lighthouse was blinking in code."},
+    {"actor":"avi","scene":"harbor","action":"look","camera":"push","frames":75,"label":"··· ——— ···","caption":"Someone needed help."},
+    {"actor":"avi","scene":"pines","action":"walk","camera":"orbit","frames":105,"label":"MILE 01","caption":"I followed the signal up the ridge."},
+    {"actor":"luna","scene":"pines","action":"point","camera":"wide","frames":75,"label":"","caption":"Try the tallest roof in town!"},
+    {"actor":"avi","scene":"sunset","action":"wave","camera":"pull","frames":90,"label":"07:45 PM","caption":"Thanks! Be back by midnight."},
+    {"actor":"echo","scene":"roof","action":"look","camera":"wide","frames":105,"label":"1% LEFT","caption":"Is anybody out there?"},
+    {"actor":"avi","scene":"roof","action":"react","camera":"push","frames":75,"label":"","caption":"Echo? I thought you were lost!"},
+    {"actor":"echo","scene":"roof","action":"wave","camera":"orbit","frames":105,"label":"1% LEFT","caption":"I was. Did you bring a charger?"},
+    {"actor":"avi","scene":"roof","action":"point","camera":"wide","frames":75,"label":"","caption":"You’re standing on one."},
+    {"actor":"echo","scene":"roof","action":"dance","camera":"pull","frames":105,"label":"100%","caption":"Best rescue ever."}
+  ]
+}
