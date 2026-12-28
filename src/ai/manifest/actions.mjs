@@ -23,7 +23,7 @@ export const sounds = effects.filter((e) => e !== 'auto' && e !== 'none').map((i
 const subtle = ['nod', 'shake', 'look'];
 const far = ['wide', 'pull', 'high', 'low', 'orbit'];
 // Gestures that need something in the hand, and what to give someone who has nothing.
-const tools = { drink: 'cup', phone: 'phone', read: 'book', throw: 'ball', eat: 'apple', carry: 'gift' };
+const tools = { drink: 'cup', phone: 'phone', read: 'book', throw: 'ball', eat: 'apple', carry: 'gift', knit: 'knitting' };
 const apple = {
   parts: [
     { shape: 'sphere', size: [0.3, 0.28, 0.3], color: '#d63a35', at: [0, 0, 0] },
@@ -48,6 +48,10 @@ const verbs = {
   put: {
     about: 'down `with` an object, to another object or a surface to stand it there',
     make: ({ who, item, top }) => who && item && { do: 'put', who, object: item, ...(top ? { to: top } : {}) },
+  },
+  wear: {
+    about: 'puts on `with` an object, from here on; for something worn from the start use `worn`',
+    make: ({ who, item }) => who && item && { do: 'wear', who, object: item },
   },
   grow: {
     about: '`who` or `with` to `at` [size]; 1 is normal; lasts',
@@ -92,7 +96,7 @@ export const area = {
       line([...Object.entries(verbs).map(([id, v]) => ({ id, about: v.about })), ...paces.map((p) => ({ id: p + '_to' }))]),
       'sounds: ' + line(sounds) + '. Footsteps, gestures and hand-overs already make a sound.',
     ].join('; '),
-    'An action starts with the scene, or on the spoken word in `on`, or when the action before it ends if `on` is "+". It carries on across cuts. Unused fields are "" or []. Act out what the words say: one to three actions per sentence, faces included: "went red" is look_embarrassed. type needs a laptop on a table in front of them. Characters keep what they hold.',
+    'An action starts with the scene, or on the spoken word in `on`, or when the action before it ends if `on` is "+". It carries on across cuts. Unused fields are "" or []. Act out what the words say: one to three actions per sentence, faces included: "went red" is look_embarrassed. type needs a laptop on a table, or a trading-desk, in front of them. Someone in a rocking chair sits on it with `to`, and can knit at the same time. Characters keep what they hold.',
   ],
   fields: (offer) => ({
     actions: z.array(

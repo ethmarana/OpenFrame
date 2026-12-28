@@ -40,7 +40,7 @@ const base = {
   graphics: [],
 };
 const part = { shape: 'sphere', color: '#e23b34', size: [0.4, 0.4, 0.4], at: [0, 0, 0] };
-const custom = { prop: 'custom', text: '' };
+const custom = { prop: 'custom', text: '', screen: 'none', worn: false };
 const demo = {
   title: 'The apple',
   characters: [
@@ -332,7 +332,7 @@ test('other lists plug in without changing the director', () => {
   assert.match(instructions(), /park_bench \(a town; spots bench_left\*\)/);
   assert.ok(!instructions().includes('luna'));
   const { newPlaces, ...plain } = demo; // not asked for while nothing can build one
-  const item = { id: 'letter', prop: 'note', text: 'Hi', where: 'shelf', place: 'park_bench', at: [], parts: [] };
+  const item = { id: 'letter', prop: 'note', text: 'Hi', where: 'shelf', place: 'park_bench', worn: false, at: [], parts: [] };
   const raw = {
     ...plain,
     characters: [{ id: 'Kit', model: 'kit', color: 'original' }],

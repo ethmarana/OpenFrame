@@ -17,12 +17,15 @@ const about = {
   low: 'from the ground, for power or a giant',
   high: 'from above, small or lonely',
   reaction: 'tightest, on one face',
+  fly: 'flies along a street past the houses; no focus; for "camera flies through"',
+  pan: 'holds on the first in focus while they speak, then turns slowly to the second, a character or object; for "slowly pans"',
+  black: 'pure black, no captions; for "cut to black"',
 };
 export const cameras = sceneCameras.map((id) => ({ id, about: about[id] }));
 
 export const area = {
   prompt: ({ cameras }) => [
-    'SHOTS: cut about once a second. Give each scene a shot for every three to five spoken words. `on` is the spoken word the cut lands on, copied from the script; it is "" for the first shot of a scene. Cut to what the words name: an insert the moment an object is mentioned or changes hands, a reaction on a surprise, the listener as well as the speaker. Never use the same camera and focus twice in a row, and come back to a wide shot whenever the place changes. Show nods, head shakes and glances close up, and someone lying down from high. Cameras find the front of a face by themselves.',
+    'SHOTS: cut about once a second. Give each scene a shot for every three to five spoken words. `on` is the spoken word the cut lands on, copied from the script; it is "" for the first shot of a scene. Cut to what the words name: an insert the moment an object is mentioned or changes hands, a reaction on a surprise, the listener as well as the speaker. Never use the same camera and focus twice in a row, and come back to a wide shot whenever the place changes. Show nods, head shakes and glances close up, and someone lying down from high. fly, pan and black last a whole shot: give them no cuts inside. Follow every camera direction in the script. A "cut to black" is a last scene with empty `say` and one black shot. Cameras find the front of a face by themselves.',
     'CAMERAS: ' + line(cameras) + '. `focus` lists ids of characters or objects, main one first; [] frames everyone.',
   ],
   fields: ({ cameras }) => ({
@@ -109,6 +112,8 @@ export function placeCuts(words, given) {
 // Split what is still too long, at the most natural word near the middle.
 // `held` lists words that start something the viewer has to read. An object named
 // in `things` is worth a cut of its own.
+// These say what they have to say in one go.
+export const whole = ['fly', 'pan', 'black'];
 export function fillCuts(words, cuts, held = [], things = []) {
   const said = words.map(plain);
   const marks = said.map((w) => Boolean(named(things, [w])));
@@ -135,7 +140,7 @@ export function fillCuts(words, cuts, held = [], things = []) {
       out.push({ from: best, parent: cut });
       split(best, b);
     };
-    split(cut.from, end);
+    if (!whole.includes(cut.camera)) split(cut.from, end);
   });
   return out;
 }
@@ -153,7 +158,7 @@ export function vary(shots, { words, people, things, speaker, previous }) {
   shots.forEach((shot, i) => {
     const before = out[i - 1] ?? previous;
     const planned = shot.camera !== undefined;
-    if (planned && keyOf(shot) !== keyOf(before)) return void out.push(shot);
+    if (planned && (whole.includes(shot.camera) || keyOf(shot) !== keyOf(before))) return void out.push(shot);
     const next = shots.slice(i + 1).find((s) => s.camera !== undefined);
     const said = words.slice(shot.from, shots[i + 1]?.from ?? words.length).map(plain);
     const { camera, focus } = planned ? shot : shot.parent;

@@ -78,13 +78,15 @@ export function director(offered = {}) {
   // Build a playable project. The wording comes from the script itself and small
   // mistakes are fixed here, without another API call.
   function direct(raw, script) {
-    const parsed = plan.parse(raw);
+    const { plan: parsed, lost: unseen } = kept(plan.parse(raw), script, given);
     const { title, characters, missing } = parsed;
     // From here on the offer includes any place this script asked for.
     const { scenes, objects, made, lost: unknown, offer } = places.area.settle(parsed, given);
     const library = models.area.carries({ characters, objects }, offer);
     const notes = missing.filter((m) => m.trim()).map((m) => 'Not in the library yet: ' + m.trim().slice(0, 160));
     if (unknown.length) notes.push('Not in the library yet: ' + unknown.join(', ').slice(0, 160));
+
+    notes.push(...unseen);
 
     const names = nameBook();
     const cast = models.area.cast(characters, names);
@@ -141,7 +143,7 @@ export function director(offered = {}) {
         const camera = { type: cut.camera, ...(cut.focus.length ? { target: cut.focus.slice(0, 12) } : {}) };
         built.push({
           location: scene.place,
-          frames: words.length ? shots.framesOf(said, last) : Math.max(30, Math.round(60 / varied.length)),
+          frames: words.length ? shots.framesOf(said, last) : (still[cut.camera] ?? Math.max(30, Math.round(60 / varied.length))),
           auto: true,
           caption: said.join(' '),
           // One sentence, one breath: later shots carry on the voice and the action.
@@ -171,6 +173,17 @@ export function director(offered = {}) {
         });
     });
 
+    // Something put on later is worn all along, out of sight until then.
+    for (const o of things.filter((o) => o.later)) {
+      const is = (e) => e.do === 'wear' && e.object === o.id;
+      const first = built.find((s) => s.events.some(is));
+      if (!first) continue;
+      o.wornBy = first.events.find(is).who;
+      delete o.at;
+      first.events = first.events.map((e) => (is(e) ? { id: e.id, do: 'set', target: o.id, visible: true, at: e.at } : e));
+      const before = built.find((s) => s.characters.some((c) => c.id === o.wornBy));
+      if (before && before !== first) before.events.unshift({ do: 'set', target: o.id, visible: false, at: 0 });
+    }
     if (!built.length) throw Error('The AI returned no scenes. Try again.');
     if (built.length > MAX_SHOTS) throw Error('The script needs more than ' + MAX_SHOTS + ' scenes. Shorten it.');
     // Nothing the user wrote disappears without a word.
@@ -188,7 +201,7 @@ export function director(offered = {}) {
         cast,
         ...(library.length ? { library } : {}),
         ...(made.length ? { places: made } : {}),
-        objects: things.map(({ parts, drawn, ...o }) => ({ ...o, ...drawn })),
+        objects: things.map(({ parts, drawn, later, ...o }) => ({ ...o, ...drawn })),
         shots: built,
       }),
       ),
@@ -200,6 +213,40 @@ export function director(offered = {}) {
   return { plan, instructions, direct };
 }
 export const { plan, instructions, direct } = director();
+
+// Frames of a shot without words, where two seconds is not the right length.
+const still = { fly: 110, black: 36 };
+// Two directions a script can give that a plan may not lose: black at the end, and
+// words on a screen. `piece` is the last spoken one before the direction.
+function kept(plan, script, { props }) {
+  const spoken = new Map(plan.scenes.flatMap((s, k) => s.say.map((n) => [n, k])));
+  const after = (n) => {
+    while (n && !spoken.has(n)) n--;
+    return spoken.get(n) ?? plan.scenes.length - 1;
+  };
+  const scenes = [...plan.scenes],
+    objects = plan.objects.map((o) => ({ ...o })),
+    lost = [];
+  const said = new Set(plan.scenes.flatMap((s) => s.say));
+  const screens = new Set(props.filter((p) => p.screen).map((p) => p.id));
+  const shown = () => plain([...objects.map((o) => o.text ?? ''), ...scenes.flatMap((s) => s.graphics.map((g) => g.text + g.detail))].join(' '));
+  let black;
+  script.pieces.forEach((_, i) => {
+    if (said.has(i + 1)) return;
+    const text = pieceText(script, i + 1);
+    if (/\b(cut|fade|smash)s?\s+to\s+(pure\s+|a\s+)?black\b/i.test(text)) black = after(i);
+    const [, words] = /^\W*on[- ]screen\W+(.+)$/is.exec(text) ?? [];
+    if (!words || shown().includes(plain(words))) return;
+    const place = plan.scenes[after(i)]?.place;
+    const free = objects.find((o) => screens.has(o.prop) && o.place === place && !o.text?.trim());
+    const line = words.replace(/\s+/g, ' ').trim().slice(0, 120);
+    if (free) Object.assign(free, { text: line, screen: 'title' });
+    else lost.push('Not shown: ' + line);
+  });
+  if (black !== undefined && !scenes.some((s) => s.shots.some((x) => x.camera === 'black')))
+    scenes.splice(black + 1, 0, { ...scenes[black], say: [], speaker: '', cast: [], actions: [], keywords: [], graphics: [], shots: [{ on: '', camera: 'black', focus: [] }] });
+  return { plan: { ...plan, scenes, objects }, lost };
+}
 
 // Put the spoken pieces in the script's order, each of them once. Lines the script
 // marks as narration or speech are spoken even if the plan forgot them. A scene whose
@@ -363,7 +410,7 @@ function lastLooks(project) {
     ...project,
     shots: project.shots.flatMap((s, line) => {
       const over = settled[line].frames - s.frames;
-      if (!s.caption || over < 15 || !room) return [s];
+      if (!s.caption || over < 15 || !room || shots.whole.includes(s.camera.type)) return [s];
       room--;
       const { events, keywords, graphics, ...rest } = s;
       const ids = s.characters.map((c) => c.id);
