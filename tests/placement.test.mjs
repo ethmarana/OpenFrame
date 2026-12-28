@@ -6,7 +6,7 @@ import { evaluate, wornAt } from '../src/scene/evaluate.ts';
 import { perform } from '../src/animation/Movement.ts';
 import { toTorso } from '../src/animation/rig.ts';
 import { random } from '../src/places/random.ts';
-import { placeIds } from '../src/places/registry.ts';
+import { placeIds, placeOf, spotsOf } from '../src/places/registry.ts';
 import { hiddenLayers } from '../src/places/stage.ts';
 import { stageOf } from '../src/places/registry.ts';
 import { sceneSchema } from '../src/scene/schema.ts';
@@ -237,8 +237,16 @@ test('the checks notice a covered face, a speaker out of sight and somebody cut 
   assert.ok(kinds(pillars, {}).has('covered'));
   const apart = { characters: [{ id: 'a', at: [-7, 0, 0.5] }, { id: 'b', at: [2, 0, 0.5] }], camera: { type: 'wide', target: ['b'] } };
   assert.ok(kinds([], apart).has('unseen'));
-  const row = { location: 'square', characters: [{ id: 'a', at: [0, 0, 0.5] }, { id: 'b', at: [1.35, 0, 0.5] }], camera: { type: 'close', target: ['a'] } };
+  const row = { location: 'square', characters: [{ id: 'a', at: [0, 0, 0.5] }, { id: 'b', at: [1.35, 0, 0.5] }], events: [{ do: 'act', who: 'b', action: 'wave' }], camera: { type: 'push', target: ['a'] } };
   assert.ok(kinds([], row).has('cut'));
+  // Someone with nothing to do there steps out of the picture altogether.
+  let out = 0;
+  for (const x of [1.6, 1.9, 2.2, 2.5]) {
+    const idle = compile(make([], [{ caption: 'hello there', speaker: 'a', ...row, location: 'park', characters: [{ id: 'a', at: [0, 0, 0.5] }, { id: 'b', at: [x, 0, 0.5] }], events: [] }]));
+    assert.deepEqual(defectsOf(idle).filter((d) => d.kind === 'cut'), []);
+    out += evaluate(idle, 20).hidden.length;
+  }
+  assert.ok(out > 0);
   // And stay quiet about a plain picture of one person.
   assert.equal(kinds([], {}).size, 0);
 });
@@ -247,4 +255,204 @@ test('a wide keeps whoever talks in the picture, and a face is not filmed throug
   assert.deepEqual(defectsOf(talk).filter((d) => ['unseen', 'covered', 'cut'].includes(d.kind)), []);
   const desk = compile(make([], [{ location: 'classroom', caption: 'is it?', speaker: 'a', characters: [{ id: 'a', at: 'desk_3' }], camera: { type: 'close', target: ['a'] } }]));
   assert.deepEqual(defectsOf(desk).filter((d) => ['unseen', 'covered'].includes(d.kind)), []);
+});
+
+test('a letter is filmed from its reader\'s eyes, and close-ups see a face across a table', () => {
+  const scene = compile(make([{ id: 'letter', prop: 'note', holder: 'a' }], [
+    { characters: [{ id: 'a', at: [0, 0, 0.5] }], events: [{ do: 'act', who: 'a', action: 'read' }], camera: { type: 'insert', target: ['letter'] } },
+    { caption: 'well', speaker: 'b', characters: [{ id: 'a', at: [-0.9, 0, 0.5], facing: 90 }, { id: 'b', at: [1.1, 0, 0.5], facing: -90 }], camera: { type: 'close', target: ['b'] } },
+  ]));
+  const [letter, close] = [evaluate(scene, 30), evaluate(scene, 90)];
+  const [a] = letter.actors;
+  assert.ok(letter.camera.position[2] < a.position[2] + 0.9 && letter.camera.position[1] > 1.6, String(letter.camera.position));
+  const b = close.actors.find((x) => x.id === 'b');
+  const way = Math.atan2(close.camera.position[0] - b.position[0], close.camera.position[2] - b.position[2]);
+  assert.ok(Math.abs(Math.atan2(Math.sin(way - b.facing), Math.cos(way - b.facing))) < 1.2, String(way));
+  assert.deepEqual(defectsOf(scene).filter((d) => ['unseen', 'covered', 'cut'].includes(d.kind)), []);
+});
+
+// The angle from where a face and its eyes point to a point in the world.
+const look = (x, p) => {
+  const [c, n] = [[0, 0, 0], [0, 0, 1]].map((at) => wornAt(x, { bone: 'head', at }));
+  const off = Math.atan2(p[0] - c[0], p[2] - c[2]) - Math.atan2(n[0] - c[0], n[2] - c[2]) - 0.45 * x.m.gaze[0];
+  return Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) * 57.3;
+};
+test('everyone looks at what they are busy with, at whom they talk to and at whoever talks', () => {
+  const people = [{ id: 'a', at: [-1.6, 0, 0.5] }, { id: 'b', at: [1.6, 0, 0.5] }];
+  const talk = compile(make([], [{ caption: 'hello there', speaker: 'b', characters: people }, { caption: 'and now I walk', characters: people }]));
+  const at = (scene, f) => Object.fromEntries(evaluate(scene, f).actors.map((x) => [x.id, x]));
+  const { a, b } = at(talk, 30);
+  assert.ok(look(a, b.position) < 25 && look(b, a.position) < 25, `${look(a, b.position)} ${look(b, a.position)}`);
+  // Someone reading reads, until they have something to say.
+  const letter = [{ id: 'letter', prop: 'note', holder: 'a' }];
+  const read = { events: [{ do: 'act', who: 'a', action: 'read' }], characters: people };
+  const quiet = at(compile(make(letter, [{ ...read, caption: 'so quiet' }])), 40).a;
+  const loud = at(compile(make(letter, [{ ...read, caption: 'listen to this', speaker: 'a' }])), 40).a;
+  assert.ok(quiet.m.pitch > loud.m.pitch + 0.02 || look(quiet, b.position) > 40);
+  assert.ok(look(loud, b.position) < 30, String(look(loud, b.position)));
+  // Asked to face the camera, they do, whoever talks.
+  const lens = at(compile(make([], [{ caption: 'hello there', speaker: 'b', characters: people, events: [{ do: 'face', who: 'a', to: 'camera' }] }])), 40).a;
+  assert.ok(look(lens, [-1.6, 0, 20]) < 15);
+  // No neck turns further than sixty degrees, even to someone right behind.
+  const behind = compile(make([], [{ caption: 'hello there', speaker: 'b', characters: [{ id: 'a', at: [0, 0, 0.5], facing: 0 }, { id: 'b', at: [0.3, 0, -2] }], events: [{ do: 'act', who: 'a', action: 'sit' }] }]));
+  for (let f = 0; f < 60; f += 5) for (const x of evaluate(behind, f).actors) assert.ok(Math.abs(x.m.headYaw) < 1.2, `${x.id} ${x.m.headYaw} at ${f}`);
+});
+test('the gaze check sees somebody who looks away from whoever talks', () => {
+  const scene = compile(make([], [{ caption: 'hello there', speaker: 'b', characters: [{ id: 'a', at: [-1.6, 0, 0.5] }, { id: 'b', at: [1.6, 0, 0.5] }] }]));
+  const wrong = () => defectsOf(scene).filter((d) => d.kind === 'gaze').map((d) => d.ids[0]);
+  assert.deepEqual(wrong(), []);
+  const { a } = Object.fromEntries(scene.shots[0].actors);
+  a.focus = [{ start: 0, on: [-30, 1.5, 0.5] }];
+  a.facing.initial = -Math.PI / 2;
+  a.facing.segments = [];
+  assert.deepEqual(wrong(), ['a']);
+});
+
+test('whoever uses something is placed to use it: in reach, before its screen, hands on the keys', () => {
+  const type = { do: 'act', who: 'a', action: 'type', target: 'laptop' };
+  const wrong = (scene) => defectsOf(scene).filter((d) => ['use', 'seat', 'floating', 'through'].includes(d.kind));
+  // Left on the far side of the room, with its back to them.
+  const far = { id: 'laptop', prop: 'laptop', at: [3.4, 0, -1.2], facing: 180 };
+  const seat = { id: 'chair', prop: 'chair', at: [0, 0, 0.5] };
+  const table = { id: 'table', prop: 'table', at: [0, 0, 1.6] };
+  const sat = [{ do: 'act', who: 'a', action: 'sit', target: 'chair' }, type];
+  const project = make([far, seat, table], [{ location: 'park', frames: 90, events: sat }]);
+  assert.ok(wrong(compile(project, [], { place: false })).some((d) => d.kind === 'use'));
+  const scene = compile(project);
+  assert.deepEqual(wrong(scene), []);
+  assert.ok(at(scene, 'laptop')[1] > 1, 'on the table');
+  // Without a table it is on their lap, and standing they go to it.
+  const lap = compile(make([far, seat], [{ location: 'park', frames: 90, events: sat }]));
+  assert.deepEqual(wrong(lap), []);
+  assert.ok(Math.hypot(at(lap, 'laptop')[0] - at(lap, 'chair')[0], at(lap, 'laptop')[2] - at(lap, 'chair')[2]) < 1);
+  const desk = [{ id: 'table', prop: 'table', at: [4, 0, -1] }, { id: 'laptop', prop: 'laptop', at: [4, 1.12, -1] }];
+  assert.deepEqual(wrong(compile(make(desk, [{ location: 'park', frames: 90, events: [type] }]))), []);
+});
+test('hands stay below the chin at a high desk', () => {
+  const s = compile(make([{ id: 'laptop', prop: 'laptop', at: [-5.1, 1.36, -4.4] }], [{ location: 'bedroom', frames: 90, characters: [{ id: 'a', at: 'desk_chair' }], events: [{ do: 'act', who: 'a', action: 'type', target: 'laptop' }] }]));
+  const { m } = evaluate(s, 60).actors[0];
+  for (const side of [-1, 1]) assert.ok(toTorso(m.hand(side), m.trunk)[1] < 0.7);
+  assert.deepEqual(defectsOf(s).filter((d) => ['use', 'seat'].includes(d.kind)), []);
+});
+test('nothing leaps from hand to hand: people go up to what they take and to whom they give', () => {
+  const apple = { id: 'apple', prop: 'apple', at: [3.2, 0, 1.4] };
+  const people = [{ id: 'a', at: [-2.6, 0, 0.5] }, { id: 'b', at: [2.6, 0, 0.5] }];
+  const s = compile(make([apple], [{ location: 'park', frames: 260, characters: people, events: [{ do: 'take', who: 'b', object: 'apple', id: 't' }, { do: 'give', who: 'b', object: 'apple', to: 'a', at: { after: 't' } }] }]));
+  assert.deepEqual(defectsOf(s).filter((d) => d.kind === 'use'), []);
+  assert.equal(evaluate(s, 255).actors.find((x) => x.id === 'a').held[0]?.id, 'apple');
+  // The check finds a leap when there is one.
+  const holds = s.shots[0].objects.get('apple').holds;
+  holds.splice(0, holds.length, { start: -Infinity, holder: null, at: [8, 0, 1.4] }, { start: 20, holder: 'a', at: [8, 0, 1.4] });
+  assert.ok(defectsOf(s).some((d) => d.kind === 'use'));
+});
+test('the seat check finds a sitter without a seat, above it and sunk into it', () => {
+  const chair = { id: 'chair', prop: 'chair', at: [0, 0, 0.5] };
+  const sit = (target) => compile(make([chair], [{ location: 'park', events: [{ do: 'act', who: 'a', action: 'sit', ...(target ? { target } : {}) }] }]));
+  const wrong = (scene) => defectsOf(scene).some((d) => d.kind === 'seat');
+  assert.ok(!wrong(sit('chair')));
+  assert.ok(wrong(sit()));
+  for (const by of [-0.3, 0.3]) {
+    const scene = sit('chair');
+    for (const act of scene.shots[0].actors.get('a').acts) act.seat += by;
+    assert.ok(wrong(scene), String(by));
+  }
+});
+
+test('every named seat in every place holds its sitter, who can type and read there', () => {
+  const wrong = [];
+  for (const location of placeIds.filter((id) => id !== 'town_above')) {
+    const spots = spotsOf(placeOf(location)).filter((s) => s.pose === 'sit');
+    for (const { name } of spots.slice(0, 5)) {
+      const scene = compile(make([{ id: 'laptop', prop: 'laptop', at: [0, 0, 2] }, { id: 'letter', prop: 'note', holder: 'a' }], [
+        { location, characters: [{ id: 'a', at: name }], events: [{ do: 'act', who: 'a', action: 'read' }] },
+        { location, characters: [{ id: 'a', at: name }], events: [{ do: 'set', target: 'letter', visible: false }, { do: 'act', who: 'a', action: 'type', target: 'laptop' }] },
+      ]));
+      wrong.push(...defectsOf(scene).filter((d) => ['seat', 'use', 'gaze'].includes(d.kind)).map((d) => [location, name, d.kind, d.amount, d.shot].join(' ')));
+    }
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('things rest with their middle over what holds them, and fall when it is taken away', () => {
+  const table = { id: 'table', parts: [box([1.4, 1, 1])], at: [0, 0, -1.4] };
+  const over = { id: 'crate', parts: [box([0.8, 0.5, 0.5])], at: [1, 1, -1.4] }; // hangs over the side
+  const project = make([table, over], [{ location: 'park' }]);
+  const kinds = (scene) => defectsOf(scene).map((d) => d.kind);
+  assert.ok(kinds(compile(project, [], { place: false })).includes('unstable'));
+  assert.deepEqual(kinds(compile(project)), []);
+  // Take the box from under the cup, and the cup drops and stays down in the next shot.
+  const s = compile(make([{ id: 'box', parts: [box([0.7, 0.6, 0.7])], at: [0.9, 0, 1.1] }, { id: 'cup', prop: 'paper-cup', at: [0.9, 0.6, 1.1] }], [
+    { location: 'park', frames: 90, events: [{ do: 'take', who: 'a', object: 'box' }] },
+    { location: 'park', characters: [{ id: 'a' }] },
+  ]));
+  const cup = (f) => evaluate(s, f).objects.find((o) => o.id === 'cup').at[1];
+  assert.ok(Math.abs(cup(0) - 0.6) < 0.05, String(cup(0)));
+  const drop = Array.from({ length: 90 }, (_, f) => cup(f));
+  assert.ok(drop.some((y) => y > 0.1 && y < 0.5), 'seen falling');
+  assert.ok(cup(89) < 0.05 && cup(120) < 0.05);
+  assert.deepEqual(kinds(s), []);
+});
+test('the floating check covers people as well', () => {
+  const s = compile(make([], [{ location: 'park' }]));
+  assert.deepEqual(defectsOf(s), []);
+  s.shots[0].actors.get('a').position.initial[1] = 0.5;
+  assert.ok(defectsOf(s).some((d) => d.kind === 'floating' && d.ids[0] === 'a'));
+});
+
+// People who do things with things and with each other, anywhere.
+export function anyStory(seed) {
+  const r = random('sense' + seed);
+  const pick = (list) => list[Math.floor(r() * list.length)];
+  const near = (n) => +((r() - 0.5) * 2 * n).toFixed(2);
+  const location = pick(placeIds.filter((id) => id !== 'town_above'));
+  const [x, z] = [near(2), near(1)];
+  const objects = [
+    { id: 'table', prop: 'table', at: [x, 0, z] },
+    { id: 'chair', prop: 'chair', at: [x, 0, z + 1.2], facing: 180 },
+    { id: 'laptop', prop: 'laptop', at: [near(4), pick([0, 1.12]), near(2)] },
+    { id: 'apple', prop: 'apple', at: [x + near(0.5), 1.12, z] },
+    { id: 'letter', prop: 'note', holder: 'b' },
+  ];
+  const deeds = {
+    type: [{ do: 'act', who: 'a', action: 'sit', target: 'chair' }, { do: 'act', who: 'a', action: 'type', target: 'laptop' }],
+    stand: [{ do: 'act', who: 'a', action: 'type', target: 'laptop' }],
+    read: [{ do: 'act', who: 'b', action: 'read' }],
+    take: [{ do: 'take', who: 'a', object: 'apple', id: 't' }, { do: 'act', who: 'a', action: 'eat', at: { after: 't' } }],
+    give: [{ do: 'give', who: 'b', object: 'letter', to: 'a' }],
+    throw: [{ do: 'act', who: 'b', action: 'throw', target: [near(3), 0, near(2)] }],
+    walk: [{ do: 'move', who: 'a', to: [near(4), 0, near(2)] }, { do: 'move', who: 'b', to: 'a', at: 0.5 }],
+  };
+  const deed = pick(Object.keys(deeds));
+  return { deed, location, project: make(objects, [
+    { location, frames: 170, caption: 'look at this', speaker: pick(['a', 'b']), characters: [{ id: 'a', at: [near(2), 0, near(1.5)] }, { id: 'b', at: [near(2), 0, near(1.5)] }], events: deeds[deed] },
+    { location, frames: 60, caption: 'and then', speaker: pick(['a', 'b']), characters: [{ id: 'a' }, { id: 'b' }], camera: { type: 'close', target: ['a'] } },
+  ]) };
+}
+test('people at work, at tables, giving, throwing and walking behave in random scenes everywhere', () => {
+  const count = {};
+  const left = [];
+  for (let seed = 0; seed < 40; seed++) {
+    const { deed, location, project } = anyStory(seed);
+    for (const d of defectsOf(compile(project))) {
+      count[d.kind] = (count[d.kind] ?? 0) + 1;
+      if (!['covered', 'unseen', 'cut'].includes(d.kind)) left.push([seed, deed, location, d.kind, ...d.ids, d.amount].join(' '));
+    }
+  }
+  const sum = (...kinds) => kinds.reduce((n, k) => n + (count[k] ?? 0), 0);
+  // Before attention, use and support were rules, these were 100, 25 and more.
+  assert.equal(sum('gaze', 'seat', 'unstable', 'floating', 'intersecting', 'worn'), 0, left.join('\n'));
+  assert.ok(sum('use', 'through', 'crowded') <= 12, left.join('\n'));
+  assert.ok(sum('covered', 'unseen', 'cut') <= 40, JSON.stringify(count));
+});
+test('a throw lets go of what can be seen, and it stays where it lands', () => {
+  const things = [{ id: 'apple', prop: 'apple', holder: 'a' }, { id: 'ball', prop: 'ball', holder: 'a' }];
+  const s = compile(make(things, [
+    { location: 'park', frames: 90, events: [{ do: 'set', target: 'apple', visible: false }, { do: 'act', who: 'a', action: 'throw', target: [2, 0, 2.5] }] },
+    { location: 'park', characters: [{ id: 'a' }] },
+  ]));
+  const [end, later] = [89, 130].map((f) => evaluate(s, f).objects.find((o) => o.id === 'ball').at);
+  assert.ok(Math.hypot(end[0] - 2, end[2] - 2.5) < 0.6, String(end));
+  assert.deepEqual(end, later);
+  assert.deepEqual(evaluate(s, 89).actors[0].held, []);
+  assert.deepEqual(defectsOf(s), []);
 });

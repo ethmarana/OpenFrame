@@ -590,7 +590,7 @@ test('what someone holds does not come and go between the cuts of a scene', () =
   const { episode } = direct({ ...demo, objects: [phone], scenes }, script);
   const scene = compile(episode);
   let t = 0;
-  const held = episode.shots.map((s) => [s.location, evaluate(scene, (t += s.frames) - 3).actors[0].held.length]);
+  const held = episode.shots.map((s) => [s.location, [evaluate(scene, (t += s.frames) - 3)].flatMap((e) => [...e.actors, ...e.hidden])[0].held.length]);
   const office = held.filter(([p]) => p === 'principal_office').map(([, c]) => c);
   assert.ok(office.length > 1 && office.every((c) => c === 1), 'in every cut of the scene that shows it');
   assert.equal(held[0][1], 0, 'not before');

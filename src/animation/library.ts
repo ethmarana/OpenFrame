@@ -455,18 +455,20 @@ const table = {
   type: {
     about: 'types on a keyboard or laptop; combine with sit',
     layer: 'upper', mode: 'loop', length: 60, key: 12, uses: [...upper, 'eyes'], target: 'optional',
-    play: ({ f, t, target }) => {
+    play: ({ f, t, target, seat }) => {
       const busy = ramp(f, 8, 12) * (0.35 + 0.65 * ramp(Math.sin(t * 1.7 + 1), -0.7, -0.3)); // short pauses to think
       const tap = (d: number) => busy * Math.max(0, Math.sin(t * 17 + (d === 1 ? 0 : 2.6)));
       const go = ramp(f, 0, 9);
+      // On a high desk the hands come from below, not from under the chin.
+      const high = target ? ramp(target[1] - (seat || HIP), 0.35, 0.55) : 0;
       return {
-        torso: [0.1 * go, 0, 0],
+        torso: [(0.1 - 0.13 * high) * go, 0, 0],
         head: [(0.12 + 0.03 * Math.sin(t * 5) * busy) * go, 0.1 * rest(t * 1.4, 1.5) * go, 0],
         gaze: [0.5 * rest(t * 1.4, 1.5), -0.5 * go],
         arms: both((d) => {
           const [x, y, z] = [d * (0.27 + 0.03 * Math.sin(t * 5.3 + d)), 0.075 * tap(d), 0.02 * Math.sin(t * 7 + 2 * d)];
           return target
-            ? { to: [target[0] + x, target[1] + 0.14 + y, target[2] - 0.05 + z] }
+            ? { to: [target[0] + x, target[1] + 0.14 - 0.12 * high + y, target[2] - 0.05 + z] }
             : { at: [x, 0.4 + 1.3 * y, 0.62 + z] };
         }),
       };

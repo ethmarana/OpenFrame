@@ -1,6 +1,6 @@
-import { bump, ramp } from './curves.ts';
+import { bump, ramp, rest } from './curves.ts';
 import { beltGait, gaitOf, type Gait } from './gaits.ts';
-import { blendFoot, entries, GRIP, isGait, library, towards, type ActionName, type ArmGoal, type Body, type Context, type Feeling } from './library.ts';
+import { blendFoot, entries, GRIP, isGait, library, type ActionName, type ArmGoal, type Body, type Context, type Feeling } from './library.ts';
 import { clamp, clearOf, fromTorso, handOf, HIP, legOf, mix, reach, toTorso, turnX, type Arm, type Foot, type Trunk, type Vec } from './rig.ts';
 
 // Everything is a function of the requested frame so playback, scrubbing and
@@ -26,9 +26,10 @@ type Layers = {
   hold?: number; // 0..1, right arm raised to carry
   load?: Vec; // size of what is held
   base?: { min: Vec; max: Vec }; // the room it takes up around the point it is held by
-  speaking?: number; // yaw towards the listener, for someone who talks over what they are doing
-  heed?: Vec; // what someone on a seat turns their head to, in their own space
-  heeding?: number; // 0..1
+  // What has their attention, in their own space, or what is in their hands; before
+  // and after it last changed, `since` frames ago.
+  attend?: { from: Vec | 'hands' | null; to: Vec | 'hands' | null; since: number };
+  seed?: number; // keeps two people from glancing about together
   release?: number; // 1..0, lets a gesture settle before it ends
   expression?: string;
 };
@@ -113,6 +114,10 @@ export function gaitAct(action: 'walk' | 'run' | 'sneak' | 'treadmill', f: numbe
   return action === 'run' ? gaitOf('run', u, clamp(span * 0.1, 1.2, 4.8)) : gaitOf('sneak', u, clamp(span * 0.025, 0.5, 2.1));
 }
 
+// Gestures that need the head for themselves, and how much of it.
+const HEADSTRONG: Partial<Record<ActionName, number>> = { sleep: 1, lie: 1, fall: 1, dance: 1, wish: 1, facepalm: 1, bow: 1, sneeze: 1, cry: 0.6, laugh: 0.4, think: 0.5 };
+const NECK = 1.05; // sixty degrees
+
 export function perform(acts: Act[], f: number, layers: Layers = {}) {
   const { clock = f, hold = 0, load = [0.4, 0.3, 0.3], moving = layers.gait ? 1 : 0, release = 1, expression = 'neutral' } = layers;
   const t = clock / 30;
@@ -156,7 +161,7 @@ export function perform(acts: Act[], f: number, layers: Layers = {}) {
       frames: act.end - act.start,
       target: act.target,
       side: act.side ?? (act.target && act.target[0] < 0 ? -1 : 1),
-      seat: act.seat ?? 0,
+      seat: act.seat ?? acts.findLast((a) => a.seat !== undefined && a.start <= f && f < a.end)?.seat ?? 0,
       load,
       partner: act.partner,
       leads: act.leads ?? true,
@@ -216,11 +221,6 @@ export function perform(acts: Act[], f: number, layers: Layers = {}) {
     // A hand with something in it stays out of gestures that bring it to the body or
     // the face, unless they are about what it holds.
     if (hold > 0.5 && !library[act.action].object && !act.target && part.arms?.right && 'at' in part.arms.right) part.arms = { ...part.arms, right: undefined };
-    // Nobody talks to their knitting: they look up while they speak.
-    if (layers.speaking !== undefined && (act.action === 'knit' || act.action === 'read' || act.action === 'phone')) {
-      part.head = [-0.02, layers.speaking, 0];
-      part.gaze = [0, 0];
-    }
     hip = add(hip, part.hip, w * free);
     torso = add(torso, part.torso, w);
     head = add(head, part.head, w);
@@ -240,14 +240,39 @@ export function perform(acts: Act[], f: number, layers: Layers = {}) {
     weights[act.action] = Math.max(weights[act.action] ?? 0, w);
     if (act.action === 'react' || act.action === 'gasp') pop = w * Math.sin(Math.PI * Math.min(1, context.f / 13));
   }
-  // Gestures go on under a turned head.
-  if (layers.heed) {
-    const [yaw, pitch] = towards(layers.heed),
-      w = layers.heeding ?? 1;
-    const [a, b] = [clamp(-Math.abs(yaw), -0.95, 0), Math.sign(yaw)];
-    torso = add(torso, [0, 0.25 * yaw, 0], w);
-    head = [mix(head[0], pitch + 0.3 * head[0], w), mix(head[1], -a * b + 0.5 * head[1], w), head[2]];
-    gaze = blend(gaze, [clamp(0.5 * yaw, -0.5, 0.5), 0], w);
+  // 4. Eyes, then head, then shoulders go to what has their attention. Gestures go on
+  // under it, unless they are about the head themselves.
+  if (layers.attend) {
+    const { from, to, since } = layers.attend;
+    const own = Math.max(0, ...Object.entries(weights).map(([a, w]) => w! * (HEADSTRONG[a as ActionName] ?? 0)));
+    const at = (goal: Vec | 'hands' | null): Vec => {
+      if (!goal) return [0, 0, 0];
+      const [x, y, z] = goal === 'hands' ? [0, 0.45, 0.62] : toTorso(goal, { hip: [hip[0], HIP + hip[1] + air, hip[2]], torso });
+      const [dy, flat] = [y - HEAD[1], Math.hypot(x, z)];
+      // Something right underneath or behind is not worth breaking a neck for.
+      return [Math.atan2(x, z), -Math.atan2(dy, Math.max(0.2, flat)), 1];
+    };
+    const [a, b] = [at(from), at(to)];
+    const [quick, slow] = [ramp(since, 0, 5), ramp(since, 1, 13)];
+    const w = mix(a[2], b[2], slow) * (1 - own);
+    // Coming from nothing, start from straight ahead rather than from the side.
+    const blended = (k: 0 | 1, u: number) => mix(a[2] ? a[k] : 0, b[2] ? b[k] : 0, u);
+    const shoulders = clamp(0.3 * blended(0, slow), -0.35, 0.35) * (weights.type ? 0.4 : 1);
+    torso = add(torso, [0, shoulders, 0], w);
+    const nod = Math.max(weights.nod ?? 0, weights.shake ?? 0);
+    // The eyes go first, and the last bit of the way is theirs.
+    const left = blended(0, slow) - shoulders;
+    const yaw = clamp(left - Math.sign(left) * Math.min(0.3, 0.5 * Math.abs(left)), -NECK, NECK);
+    const pitch = clamp(0.55 * blended(1, slow), -0.5, 0.14);
+    const keep = mix(0.3, 1, nod);
+    head = [mix(head[0], pitch + keep * Math.min(head[0], 0.1 + nod), w), mix(head[1], yaw + keep * head[1], w), head[2]];
+    // Now and then a glance at the keys.
+    const keys = (weights.type ?? 0) * ramp(Math.sin(t * 1.9 + (layers.seed ?? 0)), 0.72, 0.86);
+    gaze = blend(gaze, [clamp((blended(0, quick) - shoulders - yaw) / 0.5, -1, 1), clamp(-(blended(1, quick) - pitch) / 0.6 - 0.8 * keys, -1, 1)], mix(a[2], b[2], quick) * (1 - own));
+    // Nothing in particular: small idle glances to the side.
+    const idle = layers.seed === undefined ? 0 : (1 - w) * (1 - own);
+    const glance = rest(t * 0.9 + (layers.seed ?? 0), 2.6);
+    gaze = add(gaze, [0.45 * glance, 0], idle);
   }
   if (layers.turning) {
     // Pivot by lifting one foot after the other rather than spinning on both.
@@ -258,7 +283,7 @@ export function perform(acts: Act[], f: number, layers: Layers = {}) {
     ];
   }
 
-  // 4. With the trunk settled, turn hand targets into angles.
+  // 5. With the trunk settled, turn hand targets into angles.
   const breath = 0.017 * Math.sin(t * 3.7);
   const waist: Vec = [hip[0], HIP + hip[1] + air, hip[2]];
   const trunk: Trunk = { hip: [waist[0], waist[1] + breath, waist[2]], torso };

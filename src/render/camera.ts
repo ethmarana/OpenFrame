@@ -39,6 +39,7 @@ export type Shot = {
   scenery?: () => readonly Solid[];
   ceiling?: () => number; // how high the room is, asked for once per shot
   speaker?: string; // who talks, and belongs in a wide shot
+  busy?: string[]; // whoever does something in this shot, or has it done to them
   round?: boolean; // the place is complete on all sides, so any direction works
   quiet?: number; // frame at which the last word of the shot ends
   storefront?: boolean; // show the shop above the character in wide shots
@@ -344,7 +345,7 @@ function screenOf(eye: Vec, aim: Aim, fov: number) {
 }
 // What the finished picture looks like: bulky things close to the lens, somebody cut to
 // an arm or half a head by its edge, and people stacked behind the face it is about.
-function clutter(shot: Set, stage: Stage, ids: string[], eye: Vec, aim: Aim, fov: number) {
+function clutter(shot: Set, stage: Stage, ids: string[], eye: Vec, aim: Aim, fov: number, hide: string[] = []) {
   const { back } = axes(aim);
   const rect = screenOf(eye, aim, fov);
   const cube = (s: Subject): Box => {
@@ -355,7 +356,7 @@ function clutter(shot: Set, stage: Stage, ids: string[], eye: Vec, aim: Aim, fov
   const near = leads.length ? Math.min(...leads.map((r) => r.depth)) : Infinity;
   let cost = 0;
   for (const s of stage.people) {
-    if (ids.includes(s.id)) continue;
+    if (ids.includes(s.id) || hide.includes(s.id)) continue;
     const head = rect(cube(s));
     const parts = [bodyBox(s, 0.4), armBox(s, 0), armBox(s, 1)].flatMap((b) => rect(b) ?? []);
     const area = Math.max(0, ...parts.map((r) => share(r, PICTURE)));
@@ -625,10 +626,18 @@ function plan(shot: Set): Plan & { awkward?: number } {
         // The chest as well, or the slats of a chair back would do.
         [headOf(x).center, ...((x.lift ?? 0) < -0.2 && !reclined(x) ? [bodyPoint(x, 1.4)] : [])].flatMap((p) => [-0.42, 0.42].map((k) => add(p, axes({ yaw, pitch: 0 }).right, k * x.scale))),
       );
+      // Close on one of two people face to face, the other steps out of the way of the
+      // lens, as on a film set.
+      const hide = !intimate || !shot.round ? [] : [...new Set(looks.flatMap((f) => {
+        const s = shot.stage(f);
+        const eye = at(s);
+        const to = seen(s).filter((x) => !x.object).flatMap((x) => [headOf(x).center, bodyPoint(x, 1.5)]);
+        return s.people.filter((x) => !ids.includes(x.id) && [bodyBox(x, 0.6), armBox(x, 0), armBox(x, 1)].some((b) => inside(b, eye, 0.3) || to.some((p) => blocks(b, eye, p)))).map((x) => x.id);
+      }))];
       const awkward =
-        looks.reduce((n, f, i) => n + trouble(shot, [f], (s) => ({ eye: add(at(s), drift[i]), seen: seen(s), spots: cheeks(s) })), 0) / looks.length;
+        looks.reduce((n, f, i) => n + trouble(shot, [f], (s) => ({ eye: add(at(s), drift[i]), seen: seen(s), spots: cheeks(s), skip: hide })), 0) / looks.length + (hide.length ? 0.6 : 0);
       // Show as many faces as possible, and stand close when the shot is about them.
-      const away = faces.reduce((n, a) => n + Math.max(0, Math.abs(wrap(yaw - a)) / deg - (facesAway ? 45 : 50)) / 40, 0) / faces.length;
+      const away = faces.reduce((n, a) => n + Math.max(0, Math.abs(wrap(yaw - a)) / deg - (facesAway ? 45 : 50)) / 40, 0) / faces.length + (shot.round ? 0.8 * faces.filter((a) => Math.abs(wrap(yaw - a)) > 95 * deg).length : 0);
       const middleOf = shot.stage(when[when.length >> 1]);
       let cost =
         awkward +
@@ -638,7 +647,7 @@ function plan(shot: Set): Plan & { awkward?: number } {
         (away || 0) * (facesAway ? 2 : intimate ? (lying ? 1 : 1.5) : 0.8) +
         (intimate ? distance / 12 : 0) +
         (eye[1] + (follow ? home[1] : 0) < 0.15 ? 2 : 0);
-      if (!best || cost < best.cost) cost += clutter(shot, middleOf, ids, at(middleOf), { yaw, pitch: tiltUsed }, fov);
+      if (!best || cost < best.cost) cost += clutter(shot, middleOf, ids, at(middleOf), { yaw, pitch: tiltUsed }, fov, hide);
       if (!best || cost < best.cost - 1e-9)
         best = {
           yaw,
@@ -651,6 +660,7 @@ function plan(shot: Set): Plan & { awkward?: number } {
           sway: style.sway,
           punch: type === 'reaction' ? 0.09 : 0,
           ids,
+          ...(hide.length ? { hide } : {}),
           cost,
           awkward,
         };
@@ -1124,6 +1134,33 @@ function fisheye(shot: Shot, f: number, shake: number): View {
   return { ...lens, position: add(from(turn, f / Math.max(1, shot.frames - 1)), jolt), target: add(center, jolt), subjects: [], hide: [] };
 }
 
+// Half a person at the edge of a picture that is about someone else is a mistake, not
+// company: when their head never gets into it, the rest of them steps out as well.
+const strays = new WeakMap<Shot['stage'], { key: string; ids: string[] }>();
+function strayers(shot: Shot, { ids, hide }: Plan) {
+  const key = shot.type + '|' + shot.targets + '|' + shot.frames;
+  const known = strays.get(shot.stage);
+  if (known?.key === key) return known.ids;
+  strays.set(shot.stage, { key, ids: [] }); // looked at as if nobody had stepped out
+  if (!shot.round || !shot.targets.length || shot.type === 'over-shoulder' || shot.type === 'first-person') return [];
+  const looks = [0, shot.frames >> 1, shot.frames - 1].map((f) => ({ camera: shoot(shot, f), people: shot.stage(f).people }));
+  const out = looks[0].people
+    .filter(({ id }) => !ids.includes(id) && !hide?.includes(id) && id !== shot.speaker && !shot.busy?.includes(id))
+    .filter(({ id }) =>
+      looks.every(({ camera, people }) => {
+        const s = people.find((x) => x.id === id);
+        const { center, radius } = s ? headOf(s) : { center: [0, 0, 0] as Vec, radius: 0 };
+        const at = s && project(camera, center);
+        if (!s || !at) return true;
+        const room = radius / (2 * at.depth * Math.tan((camera.fov * deg) / 2));
+        return at.x < -0.2 * room || at.x > 1 + 0.2 * room || at.y < -0.2 * room || at.y > 1;
+      }),
+    )
+    .map((s) => s.id);
+  strays.set(shot.stage, { key, ids: out });
+  return out;
+}
+
 type View = { extra: number; position: Vec; target: Vec; fov: number; bend?: number; subjects: Subject[]; hide: string[] };
 export function shoot(shot: Shot, f: number, shake = 0): View {
   if (shot.type === 'fly') return fly(shot, f);
@@ -1195,7 +1232,7 @@ export function shoot(shot: Shot, f: number, shake = 0): View {
     fov,
     // Who the camera is on; the first is the point of focus.
     subjects: p.ids.flatMap((id) => find(now, id) ?? []),
-    hide: p.hide ?? [],
+    hide: [...(p.hide ?? []), ...strayers(shot, p)],
   };
 }
 
