@@ -19,6 +19,44 @@ For large architectural changes, present a brief plan before implementing. For s
 - Inspect only the relevant reference images.
 - Never commit or upload reference images.
 
+# CURRENT DIRECTION (2026-12-28)
+
+This section wins wherever anything below disagrees with it.
+
+**Pipeline.** The user writes the entire script: the words, the surroundings
+and the scenes in order. The AI does not write or reword the story. It stages
+the script: models, scenes, cuts, captions, voice and sound. The scenes appear
+in the OpenFrame app, and one button takes a script to a finished MP4.
+
+**Speech.** The narrator reads by default. A character speaks only where the
+script says so.
+
+**No API key required.** The default is the Claude Code or Codex the user is
+already signed in to. Provider API keys stay optional.
+
+**Visual target.** `references/style_target/` holds frames from the target
+video. Match its production quality and pacing:
+- About one cut per second, with many inserts of hands, objects, phones and photos
+- One bold uppercase word at a time, with key words colored by meaning
+- Dark, warm, directional light with glow, soft shadows and shallow focus
+- Characters with detailed hair, illustrated faces and textured clothing
+- Rooms filled with detailed, textured objects
+- Readable acting: gripping, reacting, looking
+
+Match the style, not the content. Never copy that creator's characters, story
+or watermark.
+
+**Models.** The user supplies the main characters as imported 3D models (GLB or
+GLTF). Use those first. Only when the library lacks something may the AI create
+it, as validated data, and the result is saved for reuse. Primitives cannot
+reach the target's hair and clothing, so detailed assets are imported. Every
+asset must be the user's own or licensed, with its source recorded.
+
+**Voice.** The narrator in the target video is unidentified. Do not guess a
+name. Do not clone a real person's voice without their permission.
+
+**Order of work.** Follow the roadmap in DEVELOPMENT.md, not section 21.
+
 # OpenFrame — General-Purpose 3D Animation Engine
 
 You are the lead software architect and graphics engineer responsible
@@ -27,11 +65,12 @@ automated 3D animation engine.
 
 ## 1. Project objective
 
-OpenFrame should allow anyone to connect their own LLM API key, enter
-a natural-language prompt, and automatically generate a complete,
-polished, narrated 3D animated video.
+OpenFrame should allow anyone to use the AI assistant they already have, enter
+their complete script, and automatically generate a complete,
+polished, narrated 3D animated video from it.
 
-Our quality benchmark is:
+The visual target is described under CURRENT DIRECTION. The technical
+benchmark for the pipeline is:
 
 https://github.com/playlikemen/roblox-reels-skill
 
@@ -60,8 +99,8 @@ work locally.
 
 The intended pipeline is:
 
-User prompt
-→ LLM story generation
+User's complete script
+→ LLM staging, with the wording unchanged
 → Structured scene direction JSON
 → Schema validation
 → Scene construction
@@ -255,7 +294,8 @@ hardcoded scene components.
 
 ## 6. Character engine
 
-Preserve the existing Town character direction and improve it.
+Keep the Town and Classic characters working as built-in stand-ins.
+Main characters are the user's imported models.
 
 Target a polished, original, blocky 3D aesthetic with:
 
@@ -286,6 +326,9 @@ Implement a modular character customization system supporting:
 - Outfit combinations
 - Character variations
 - Persistent identity across scenes
+
+Imported characters must be rigged or split into parts so that every
+animation works on them. Validate this on import and explain any problem.
 
 Create a procedural background character generator.
 
@@ -637,7 +680,8 @@ Ensure captions never accidentally cover important facial features.
 
 ## 16. AI director architecture
 
-Upgrade the director into a general-purpose scene planner.
+Upgrade the director into a general-purpose scene planner. It stages the
+user's script and never invents or rewrites the story.
 
 It should understand:
 
@@ -825,18 +869,7 @@ Respect third-party licenses and preserve required attribution.
 
 ## 21. Implementation priorities
 
-Implement in this order:
-
-Phase 1 — General-purpose scene schema and runtime.
-Phase 2 — Multiple characters and independent animation channels.
-Phase 3 — Spatial movement, interactions and object ownership.
-Phase 4 — Modular world generation and environmental expansion.
-Phase 5 — Character customization and facial animation.
-Phase 6 — Cinematic cameras, lighting and rendering quality.
-Phase 7 — Prop library, NPCs and procedural effects.
-Phase 8 — AI director integration and structured planning.
-Phase 9 — Audio, captions and automated quality assurance.
-Phase 10 — Desktop editor integration and optimization.
+The order of work is the roadmap in DEVELOPMENT.md.
 
 Prioritize functional engine improvements over cosmetic UI changes.
 
@@ -844,7 +877,8 @@ Build vertical slices that can actually be rendered and tested.
 
 ## 22. Definition of success
 
-A user should eventually be able to type:
+A user should eventually be able to paste a complete script. For a story
+with this premise:
 
 "In this town, every time someone tells a lie, they grow one foot
 taller. A teenager discovers that lying can make him famous, but
@@ -852,8 +886,8 @@ eventually becomes too tall to enter his own house."
 
 OpenFrame should automatically:
 
-1. Write an engaging story.
-2. Create consistent characters.
+1. Keep the user's words and scene order.
+2. Use the user's characters and keep them consistent.
 3. Construct the town.
 4. Populate the environment.
 5. Direct multiple characters.
@@ -878,16 +912,11 @@ different stories.
 
 Work autonomously and systematically.
 
-Start by auditing the current repository and studying the reference
-repository.
+The audit and scene runtime are done; do not repeat them. Read DEVELOPMENT.md
+for the current state, then continue with the next roadmap step the user asks for.
 
-Create DEVELOPMENT.md containing the architecture, implementation
-roadmap, completed features and remaining work.
-
-Keep CLAUDE.md updated with enduring architectural decisions.
-
-Then implement Phase 1 and continue through subsequent phases as
-usage permits.
+Keep DEVELOPMENT.md current. Keep CLAUDE.md updated with enduring
+architectural decisions.
 
 Do not claim a feature is complete merely because its interface
 or schema exists. Verify that it actually works in the renderer.

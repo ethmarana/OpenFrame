@@ -1,6 +1,6 @@
 # OpenFrame development notes
 
-Status: the scene runtime and the script pipeline are done (2026-12-28). Next is AI-built surroundings. The audit sections below describe commit `418b550`, before that work.
+Status: the scene runtime and the script pipeline are done (2026-12-28). Next is roadmap step 2, captions and cutting. The audit sections below describe commit `418b550`, before that work.
 
 ## Scene runtime (step 1)
 
@@ -35,7 +35,7 @@ Render a project with `npm run scene -- episodes/handover.json` (add `--full` fo
 **Limits of this step**
 - One caption, and so one speaker, per shot. One voice per project, so a speaking character sounds like the narrator.
 - Version 1 projects always move the mouth, even for narration.
-- An actor can walk, gesture and carry at once, but plays one gesture at a time. Full channels are step 2.
+- An actor can walk, gesture and carry at once, but plays one gesture at a time. Full channels are step 7.
 - Hand-overs switch owner at the midpoint; hands do not reach the exact object. No collision or path avoidance.
 - Raised arms can still leave the frame.
 - Expressions are neutral, surprised and eyes-closed. Classic has no spoken mouth movement, as before.
@@ -65,10 +65,10 @@ script ─ splitScript ─ numbered pieces ─ provider (one call) ─ plan ─ 
 - **One button.** Make my video stages, narrates, renders 1080p and saves to `Movies/OpenFrame`.
 - **One call.** Unknown names, bad ranges, impossible actions and missing words are repaired locally (`repair`) and mentioned in the notes.
 - **Length follows the script.** Shots marked `auto` last as long as their line and actions need (`settle`, at most four seconds beyond the line). Setting the seconds by hand clears `auto`. The limit is still two minutes and 60 scenes.
-- **Gaps are reported.** Characters and places without a match appear as "Not in the library yet". Steps 2 and 3 replace that note with real models.
+- **Gaps are reported.** Characters and places without a match appear as "Not in the library yet". Steps 5 and 6 replace that note with real models.
 - The plan schema has no optional or union fields, so one schema suits all three providers.
 
-Verified: 44 tests; the real desktop app driven from script to storyboard, save, reopen, edit and 540p export with the real narrator and a **mocked** AI reply; 23 stills of three old projects identical. A live run through Claude Code turned a test script into a finished 1080p video in 67 seconds. Not verified: API-key providers and a full Codex run, whose request reached the service but met the account's usage limit. In that live run a tree partly hid a giant character, and scenery built by the AI could sit out of frame (step 4). The app lists and removes a scene's actions but cannot add or edit them yet.
+Verified: 44 tests; the real desktop app driven from script to storyboard, save, reopen, edit and 540p export with the real narrator and a **mocked** AI reply; 23 stills of three old projects identical. A live run through Claude Code turned a test script into a finished 1080p video in 67 seconds. Not verified: API-key providers and a full Codex run, whose request reached the service but met the account's usage limit. In that live run a tree partly hid a giant character, and scenery built by the AI could sit out of frame (steps 2 and 6). The app lists and removes a scene's actions but cannot add or edit them yet.
 
 The earlier director, which wrote its own story from a short idea, was removed.
 
@@ -146,22 +146,55 @@ Limited comparison: its `SKILL.md`, QA script and part of the pipeline doc and h
 
 **Close the gap:** keyframed gliding cameras, much faster cutting (about one shot per second against our one per three), word-anchored events, toon shading with ink outlines, stickers, music bed, loudness mastering, frame-level QA with contact sheets, separate caption clips.
 
+## Visual target
+
+Set by the owner on 2026-12-28. Frames are in `references/style_target/` (local only, never committed). The clip carries the watermark @tsumazi and was posted by @stickman.deadzone.
+
+| | Target video | OpenFrame now |
+| --- | --- | --- |
+| Cuts | About 85 in 100 s (automatic count), median 0.9 s | One every 2–3 s |
+| Captions | One bold uppercase word, dark outline, moved to clear the subject | Up to 3 words, yellow highlight, fixed height |
+| Caption color | White by default. Green for objects, red for danger or emphasis, pink for the girlfriend, blue for the second character's lines | One highlight color |
+| Characters | Detailed hair, illustrated faces, knitted and stitched clothing | Plain blocks, simple faces |
+| Places | Dense textured interiors, plus a street, kitchen and bedroom | Six simple sets |
+| Light | Dark, warm, directional; glow, soft shadows, shallow focus | Flat and bright; shadows only in the bakery |
+| Shots | Inserts of hands, latch, phone screen, photos; views through a gap | Mostly full characters |
+| Acting | Gripping, handing over, reaching, small head and eye moves | Nine gestures, blocky hand-overs |
+
+The color meanings are inferred from the frames.
+
+**Limits.** An exact match is not promised. Hair, clothing and dense rooms at that level need imported assets; primitives and AI-written geometry will not reach it. Copy the style, never that creator's characters or story.
+
 ## Roadmap
 
-Reordered on 2026-12-28 to follow the owner's pipeline. It replaces the phase order in CLAUDE.md section 21.
+Reordered on 2026-12-28 around the owner's pipeline and the visual target. It replaces the phase order in CLAUDE.md.
 
 > The user writes the entire script, the surroundings and the scenes in order. The AI turns that into models, scenes, cuts, captions, voice and sound. The scenes then appear in the OpenFrame app.
 
 | Step | Work | Done when |
 | --- | --- | --- |
 | Runtime ✓ | Checks fixed, version 2 scenes, deterministic runtime | Old projects render unchanged |
-| 1 ✓ | Script to scenes, shown and editable in the app | A pasted script becomes a narrated video with its wording intact |
-| 2 | AI-built surroundings from reusable parts (walls, roads, furniture, trees), as data | A script set in a place we have no set for gets one, identical on every visit |
-| 3 | Character and model library | The owner's main characters are used by name; missing ones are created once, saved and reused |
-| 4 | Acting, cameras, lighting: animation channels, framing, expressions | No cropped limbs; characters act together convincingly |
-| Later | Music, loudness, QA report, single-scene regeneration, render cancel, NPCs | |
+| 1 ✓ | Script to scenes in the app, one-button video, Claude Code or Codex instead of a key | A pasted script becomes a narrated video with its wording intact |
+| 2 | Captions, cutting and close-ups: one-word colored captions, several shots per line, inserts of hands and objects, phone and photo screens | A test script averages about one cut per second and captions never cover a face |
+| 3 | Narration: full-quality voice model, more voices, speech that flows across cuts, optional ElevenLabs | The owner approves a voice; cuts are not audible in the speech |
+| 4 | Lighting and materials: shadows everywhere, warm and dark presets, glow, shallow focus, fabric and wood | The same scene next to a target frame reads as the same style |
+| 5 | Model import and library: GLB/GLTF characters and props, checks on import, saved and reused by name | One imported character walks, holds, talks and reacts through a whole video |
+| 6 | Detailed rooms and places assembled from the library | A place described in a script is built, and is identical on every visit |
+| 7 | Acting: gripping hands, expressions, reactions, eye direction, more actions such as typing | Hands meet objects and faces carry the emotion |
+| Later | Crowds, city-scale views, music, loudness, QA report, single-scene regeneration, render cancel | |
 
-**Library rule (step 3).** The owner designs the main characters. The AI must use those first. It creates a model only when the script needs something the library lacks, and the result is saved for later videos. Still to decide: how the owner authors characters (in-app editor or imported files).
+**Library rule.** The owner supplies the main characters and the AI must use those first. It creates a model only when the script needs something the library lacks, and the result is saved for later videos.
+
+**Architecture note for step 2.** A shot currently owns one line of narration. Cutting several times inside a line needs narration separated from shots, which step 3 also needs for flowing speech. Design that change once.
+
+**Voice findings**
+- The app uses `model_quantized.onnx` (92 MB), a compressed Kokoro model. The full model is 325 MB. It offers 2 of 28 English voices and speaks each shot separately.
+- Samples comparing them are in `output/voices/` (local only). No default has been chosen.
+- The target's narrator is unidentified. The clip mixes music and several voices, so a pitch comparison was inconclusive, and web searches found nothing. Suggested to the owner: ask the creator, or use ElevenLabs' similar-voice search.
+
+**Open questions for the owner**
+- Are there existing character models, or can they be made in Blender?
+- Which narrator voice?
 
 ### Design constraints for step 1
 - Word anchors are only known after narration, so resolve in this order: narrate, fit durations, resolve anchors, evaluate.
@@ -172,4 +205,4 @@ Reordered on 2026-12-28 to follow the owner's pipeline. It replaces the phase or
 
 ## Completed and remaining
 
-Completed: audit, runtime, step 1. Remaining: steps 2–4 and later work.
+Completed: audit, runtime, step 1. Remaining: steps 2–7 and later work.
