@@ -5,7 +5,7 @@ Status (2026-12-28): packages A, C, D, E, F and G, object placement (`src/scene/
 Main goal, set by the user on 2026-12-28: solidify the reasoning and physics of the engine, so nothing looks out of place, floats or defies common sense (someone at a laptop looks at its screen). Other models are made with Codex on another computer; this session reviews, connects and merges them. Sophie is made here, by a subagent, at the user's request.
 
 In progress on branches, resume in this order:
-1. `quant-mesh`, round 2: seated faces hidden by chairs, screens or hands, head tilt while knitting, phone inserts, blocked cameras, half-empty room wides.
+1. Done: `quant-mesh`, round 2 (merged 2026-12-28).
 2. `quant-mesh`, common sense. Each rule is behaviour in the engine plus an independent check in `src/scene/defects.ts`:
    - Attention: eyes, head and shoulders follow what a person uses, talks to or listens to.
    - Use: people face, reach and touch what they use, and sit on their seats.
@@ -14,12 +14,16 @@ In progress on branches, resume in this order:
    - Continuity: people and things stay where the last shot left them.
 3. Restage and render the quant script with sound effects on, and inspect it.
 
-- Sophie (curls, face, tiered dress) is merged. Known: forehead seam lines up close, curl bits through a hand at her face, an arm corner through Dino's sleeve in a hug. Not tried on real furniture or in a full video.
+- Sophie (curls, face, tiered dress) is merged. Known: forehead seam lines up close, curl bits through a hand at her face, an arm corner through Dino's sleeve in a hug. In the first samples, pale hair and skin glow too much in warm lamp light, and her arms hide her face while typing.
 
 Polish phase, asked for by the user on 2026-12-28, after the steps above. The user likes the lighting; its standard is the reference videos in `references/style_target/`. Change it only to get closer to them.
 4. Write at least five sample scripts of different kinds in `tests/samples/` (original stories; home, school, street, shop, office, outdoors; dialogue, crowds, held, worn and carried things, sitting, eating, giving, vehicles, screens, a giant). Stage each live, run `defects.ts` on it, and render it.
 5. The review agent goes through every sample video shot by shot. Each error is traced to its cause and fixed in the engine, never in the sample, with a test. Render and review all samples again. Repeat until a full round finds no blocker or obvious error, then try new scripts that were not used for fixing.
 6. While anything looks wrong in the test videos, keep polishing: find the underlying cause and fix it in the engine (repeated by the user on 2026-12-28). Then continue the roadmap below with the next unfinished steps: importing and saving models in the app, regenerating one scene, the automatic quality report, background people, music and loudness. Narration stays on hold.
+
+What the plan lacks is added in `src/ai/sense.mjs`: chairs for people who sit at a table, a laptop within reach of whoever types, unplaced things in the hands of whoever uses them first, and held things only in scenes that need them (judged per scene). `callers()` in `src/ai/director.mjs` keeps people on a video call or a phone out of the room. A custom object's `text` is written on its largest box.
+
+Samples: five scripts are in `tests/samples/`; the first drafts are in `output/for-review/samples/` and their findings went to `quant-mesh`.
 
 Kingdom and City models (branch `models/kingdom-and-city`, made with Codex on another computer) were reviewed and merged on 2026-12-28:
 - The entries in `public/library` are built in through `src/library/files.ts`, and the places in `models/places` through `src/places/data/delivered.ts`. A new delivery must be added to those two files and to `locations` in `src/timeline.ts`, or nothing uses it.
