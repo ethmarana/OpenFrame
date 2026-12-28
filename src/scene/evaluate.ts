@@ -307,6 +307,22 @@ export function heldAt(a: Pick<Performer, 'm' | 'position' | 'facing' | 'scale'>
   return outside(fromTorso(a.m.held.at.map((v, k) => v + from[k]) as Vec, a.m.trunk), { at: a.position, facing: a.facing, scale: a.scale });
 }
 
+// The screen of something held, as it is in the world.
+function panelInHand(a: Performer, o: Performer['held'][number]): Panel | undefined {
+  const screen = roomOf(o).screen;
+  if (!screen) return;
+  const g = o.item?.attach.grip ?? [0, 0, 0];
+  const [pitch, yaw] = a.m.held.turn;
+  const world = (p: Vec) => {
+    const from = turnX(turnY(p.map((v, k) => ((v - g[k]) * o.scale) / a.scale) as Vec, yaw), pitch);
+    return outside(fromTorso(a.m.held.at.map((v, k) => v + from[k]) as Vec, a.m.trunk), { at: a.position, facing: a.facing, scale: a.scale });
+  };
+  const [x, y, z] = screen.center;
+  const center = world([x, y, z]);
+  const ahead = world([x, y, z + 1]).map((v, k) => v - center[k]);
+  return { center, size: screen.size.map((v) => v * o.scale) as [number, number], yaw: Math.atan2(ahead[0], ahead[2]), pitch: Math.atan2(ahead[1], Math.hypot(ahead[0], ahead[2])) };
+}
+
 // What the camera sees of the same stage. A shot is framed from several of its
 // frames, so each result is kept; it depends only on the project and the frame.
 const views = new WeakMap<CompiledShot, Shot['stage']>();
@@ -328,7 +344,11 @@ function viewOf(scene: CompiledScene, compiled: CompiledShot) {
           }),
           ...actors.flatMap((a) =>
             // Something held to read is turned towards its holder.
-            a.held.map((o) => objectOf(o.id, roomOf(o), { at: heldAt(a, o), facing: a.facing + a.m.held.turn[1], scale: o.scale }, a.id)),
+            a.held.map((o) => {
+              const it = objectOf(o.id, roomOf(o), { at: heldAt(a, o), facing: a.facing + a.m.held.turn[1], scale: o.scale }, a.id);
+              const screen = panelInHand(a, o);
+              return screen ? { ...it, object: { ...it.object!, screen } } : it;
+            }),
           ),
           ...actors.flatMap((a) =>
             a.worn.map((o) => ({ ...objectOf(o.id, roomOf(o), { at: wornAt(a, o), facing: a.facing, scale: o.scale * a.scale }, a.id), worn: true })),

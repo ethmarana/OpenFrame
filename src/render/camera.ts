@@ -320,12 +320,11 @@ type Rect = { left: number; right: number; top: number; bottom: number; depth: n
 const share = (a: Rect, b: Rect) =>
   Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
 const PICTURE: Rect = { left: 0, right: 1, top: 0, bottom: 1, depth: 0 };
-// What the finished picture looks like: bulky things close to the lens, somebody cut to
-// an arm or half a head by its edge, and people stacked behind the face it is about.
-function clutter(shot: Set, stage: Stage, ids: string[], eye: Vec, aim: Aim, fov: number) {
+// Where boxes land in the picture, or null for those behind the lens.
+function screenOf(eye: Vec, aim: Aim, fov: number) {
   const { back, right, up } = axes(aim);
   const tall = Math.tan((fov * deg) / 2);
-  const rect = (b: Box): Rect | null => {
+  return (b: Box): Rect | null => {
     const out: Rect = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity, depth: 0 };
     let ahead = false;
     for (let i = 0; i < 8; i++) {
@@ -342,6 +341,12 @@ function clutter(shot: Set, stage: Stage, ids: string[], eye: Vec, aim: Aim, fov
     }
     return ahead ? out : null;
   };
+}
+// What the finished picture looks like: bulky things close to the lens, somebody cut to
+// an arm or half a head by its edge, and people stacked behind the face it is about.
+function clutter(shot: Set, stage: Stage, ids: string[], eye: Vec, aim: Aim, fov: number) {
+  const { back } = axes(aim);
+  const rect = screenOf(eye, aim, fov);
   const cube = (s: Subject): Box => {
     const { center: c, radius: r } = headOf(s);
     return { min: [c[0] - 0.8 * r, c[1] - r, c[2] - 0.8 * r], max: [c[0] + 0.8 * r, c[1] + r, c[2] + 0.8 * r] };
@@ -503,6 +508,9 @@ function plan(shot: Set): Plan & { awkward?: number } {
         return plan({ ...shot, type: 'low', targets: type === 'over-shoulder' ? [to, actor] : [to] });
       // A giant's shoulder would hide someone small, so look down through its eyes.
       if (type === 'first-person' || (!other.object && from.scale > 1.4 * other.scale)) return throughOr(actor, to);
+      // Across a counter the far one would be small behind a wall of back.
+      const apart = sub(headOf(other).center, headOf(from).center);
+      if (shot.round && !other.object && Math.hypot(...apart) > 2.9 * from.scale) return plan({ ...shot, type: 'close', targets: [to] });
       const over = overShoulder(shot, when, actor, to, limit);
       // No room behind them.
       return over.cost < 3 ? over : plan({ ...shot, type: other.object ? 'insert' : 'close', targets: [to] });
@@ -675,6 +683,10 @@ function insert(shot: Set, when: number[], thing: string | undefined, person: st
   const last = lead.at(-1);
   if (!last) return { ...style, yaw: 0, pitch: 0.2, distance: 4, aim: [0, 1, 0], follow: false, punch: 0, ids: [] };
   if (last.object?.screen && !last.object.holder) return onScreen(shot, when, last, last.object.screen);
+  if (last.object?.screen && limit > 120 * deg) {
+    const own = inHand(shot, when, last);
+    if (own) return own;
+  }
   const size: Vec = last.object?.size ?? [0.5, 0.5, 0.5];
   const held = lead.some((s) => s.object?.holder) || !last.object;
   const frame = Math.max(...size) > 1.2 ? { side: 0.92, top: 0.2, bottom: 0.8 } : style.frame;
@@ -687,7 +699,7 @@ function insert(shot: Set, when: number[], thing: string | undefined, person: st
   const [, height] = spot(stages[0]);
   // Only its reader sees the screen of a phone, so look past their shoulder.
   const reader = last.object?.lit && limit > 120 * deg ? find(stages.at(-1)!, last.object.holder!) : undefined;
-  const pitch = reader ? 40 : flat ? 58 : held ? 9 : height < 0.7 ? 26 : 14;
+  const pitch = reader ? 24 : flat ? 58 : held ? 9 : height < 0.7 ? 26 : 14;
   // Loose objects face the audience unless they were turned; held ones face away from
   // their holder.
   const thin = !held && size[0] < 0.4 * size[2] ? 60 * deg : 0;
@@ -728,7 +740,7 @@ function insert(shot: Set, when: number[], thing: string | undefined, person: st
       const awkward = trouble(shot, [when[0], when.at(-1)!], (s) => ({
         eye: at(s),
         seen: thing ? [seenAt(s)].flatMap((x) => x ?? []) : [],
-        skip: reader ? [] : [person],
+        skip: reader ? [reader.id] : [person],
         // Look at its edges too, so nothing covers half of it.
         spots: [-0.6, 0.6].flatMap((k) => [
           add(spot(s), right, k * Math.max(size[0], size[2])),
@@ -752,6 +764,37 @@ function insert(shot: Set, when: number[], thing: string | undefined, person: st
         };
     }
   return best!;
+}
+
+// A phone as its holder sees it: upright and filling the picture, from right in front
+// of their face. Null when it is not held up to be read.
+function inHand(shot: Set, when: number[], thing: Subject): Plan | null {
+  const stage = shot.stage(when[when.length >> 1]);
+  const [it, holder] = [find(stage, thing.id), find(stage, thing.object!.holder!)];
+  const panel = it?.object?.screen;
+  if (!panel || !holder || panel.pitch < 12 * deg || panel.pitch > 80 * deg) return null;
+  const face = headOf(holder).center;
+  const { center, yaw } = panel;
+  const [w, h] = panel.size;
+  const k = holder.scale;
+  // A little more from above than square on, which clears the chest.
+  for (const more of [0, 8, 16, 24])
+    for (const distance of [1.5, 1.2, 1, 0.85, 0.7].map((d) => d * k)) {
+      const pitch = Math.min(80 * deg, panel.pitch + more * deg);
+      const { back, up } = axes({ yaw, pitch });
+      const eye = add(center, back, distance);
+      const [dx, dy, dz] = sub(eye, face);
+      const ahead = dx * Math.sin(holder.facing) + dz * Math.cos(holder.facing);
+      if (Math.abs(dy) < 0.75 * k && ahead < 0.46 * k) continue; // in the head
+      if (dy <= -0.4 * k && ahead < 0.42 * k) continue; // in the chest
+      const tall = Math.max(w / (0.62 * 2 * distance * VIEW.aspect), h / (0.58 * 2 * distance));
+      const fov = (2 * Math.atan(tall)) / deg;
+      if (fov > 66) continue;
+      const aim = add(center, up, 0.05 * distance * tall);
+      const hide = stage.people.filter((s) => s.id !== holder.id && [bodyBox(s, 0.6), armBox(s, 0), armBox(s, 1)].some((b) => inside(b, eye, 0.3) || blocks(b, eye, center))).map((s) => s.id);
+      return { yaw, pitch, distance, aim, follow: false, fov, creep: 0.04, sway: 0.5, punch: 0, ids: [thing.id], hide };
+    }
+  return null;
 }
 
 // Straight at a screen, closing in until it fills the width of the picture. Whoever
@@ -793,14 +836,21 @@ function overShoulder(shot: Set, when: number[], from: string, to: string, limit
   const ahead: Vec = [(q[0] - p[0]) / flat, 0, (q[2] - p[2]) / flat];
   const behind = 2.15 * a.scale;
   // Step aside until the two heads are far enough apart on screen.
-  const apart = (s: number) => Math.atan2(s, behind) - Math.atan2(s, behind + flat);
-  let side = 0.4 * a.scale;
-  while (apart(side) < across * 1.32 && side < 2.4 * a.scale) side += 0.05 * a.scale;
+  const aside = (back: number) => {
+    const apart = (s: number) => Math.atan2(s, back) - Math.atan2(s, back + flat);
+    let side = 0.4 * a.scale;
+    while (apart(side) < across * 1.32 && side < 2.4 * a.scale) side += 0.05 * a.scale;
+    return side;
+  };
+  const near = (eye: Vec, aim: Aim) => {
+    const rect = screenOf(eye, aim, fov);
+    return Math.max(...[bodyBox(a, 0.45), armBox(a, 0), armBox(a, 1)].map((b) => share(rect(b) ?? { ...PICTURE, right: 0 }, PICTURE)));
+  };
   let best: (Plan & { cost: number }) | undefined;
   for (const d of [1, -1])
-    for (const [lift, step] of [[0.12, 1], [0.55, 1], [0.12, 0.72], [0.7, 0.72]]) {
+    for (const [lift, step] of [[0.12, 1], [0.55, 1], [0.12, 0.72], [0.7, 0.72], [0.3, 0.55], [0.75, 0.55]]) {
       const out: Vec = [-ahead[2] * d, 0, ahead[0] * d];
-      const eye = add(add(add(p, ahead, -behind * step), out, side * step), [0, lift * a.scale, 0]);
+      const eye = add(add(add(p, ahead, -behind * step), out, aside(behind * step)), [0, lift * a.scale, 0]);
       const line = sub(q, eye);
       const level = Math.hypot(line[0], line[2]);
       // Turn a little toward the near shoulder, which pushes the far face off center.
@@ -818,7 +868,9 @@ function overShoulder(shot: Set, when: number[], from: string, to: string, limit
         // Between equals, show the far face from its front.
         (b.object ? 0 : Math.abs(wrap(yaw - b.facing)) / 6) +
         lift / 4 +
-        (1 - step);
+        // The near one is a frame for the far one, not the subject.
+        6 * Math.max(0, near(eye, { yaw, pitch }) - 0.24) +
+        distance / 8;
       if (!best || cost < best.cost - 1e-9)
         best = {
           yaw,
