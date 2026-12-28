@@ -9,11 +9,11 @@ export const hairStyles = [
 ] as const;
 export const headwearKinds = ['dino', 'cap', 'beanie', 'police', 'headphones', 'bow', 'headband', 'sunhat', 'hardhat'] as const;
 export const topStyles = ['tee', 'shirt', 'sweater', 'hoodie', 'blazer', 'jacket', 'vest', 'sundress'] as const;
-export const patterns = ['plain', 'plaid', 'stripes', 'dots', 'stars', 'knit', 'denim'] as const;
+export const patterns = ['plain', 'plaid', 'stripes', 'dots', 'stars', 'knit', 'denim', 'crinkle'] as const;
 export const prints = ['none', 'star', 'heart', 'bolt', 'flower', 'planet', 'smile', 'band', 'text'] as const;
 export const bottomStyles = ['trousers', 'shorts', 'skirt', 'overalls'] as const;
 export const shoeStyles = ['sneakers', 'boots', 'formal', 'slippers'] as const;
-export const accessoryKinds = ['apron', 'backpack', 'badge', 'belt', 'earrings', 'necklace', 'radio', 'scarf', 'watch', 'coat', 'hivis', 'patches', 'shawl', 'stethoscope'] as const;
+export const accessoryKinds = ['apron', 'backpack', 'badge', 'belt', 'earrings', 'necklace', 'radio', 'scarf', 'watch', 'coat', 'hivis', 'patches', 'shawl', 'stethoscope', 'pendant', 'drops', 'bracelet'] as const;
 
 // Names a scene can use for a face. The first three are what scenes accept today.
 export const faceExpressions = [
@@ -49,6 +49,8 @@ export const lookSchema = z.strictObject({
   hair: z.strictObject({
     style: z.enum(hairStyles),
     color: hex.default('#1d1a21'),
+    // Color at the scalp. Only ringlets show it; without it they darken by themselves.
+    roots: hex.optional(),
     // A second color for one front lock.
     streak: hex.optional(),
     length: z.number().min(0.6).max(1.4).default(1),

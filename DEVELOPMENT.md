@@ -2,7 +2,7 @@
 
 Status (2026-12-28): packages A, C, D, E, F and G, object placement (`src/scene/placement.ts`, `defects.ts`, `wear.ts`) and the second set of models, screens, places and cameras are merged. 182 tests pass. The user's one-minute script staged live as 62 shots with nothing reported missing; its 1080p render took about 95 seconds.
 
-Main goal, set by the user on 2026-12-28: solidify the reasoning and physics of the engine, so nothing looks out of place, floats or defies common sense (someone at a laptop looks at its screen). Models, Sophie included, are made with Codex on another computer; this session only reviews, connects and merges them.
+Main goal, set by the user on 2026-12-28: solidify the reasoning and physics of the engine, so nothing looks out of place, floats or defies common sense (someone at a laptop looks at its screen). Other models are made with Codex on another computer; this session reviews, connects and merges them. Sophie is made here, by a subagent, at the user's request.
 
 In progress on branches, resume in this order:
 1. `quant-mesh`, round 2: seated faces hidden by chairs, screens or hands, head tilt while knitting, phone inserts, blocked cameras, half-empty room wides.
@@ -14,7 +14,7 @@ In progress on branches, resume in this order:
    - Continuity: people and things stay where the last shot left them.
 3. Restage and render the quant script with sound effects on, and inspect it.
 
-`quant-sophie` (`3af2e7b`) is paused and unreviewed; Codex owns the models now.
+- Sophie (curls, face, tiered dress) is merged. Known: forehead seam lines up close, curl bits through a hand at her face, an arm corner through Dino's sleeve in a hug. Not tried on real furniture or in a full video.
 
 Polish phase, asked for by the user on 2026-12-28, after the steps above. The user likes the lighting; its standard is the reference videos in `references/style_target/`. Change it only to get closer to them.
 4. Write at least five sample scripts of different kinds in `tests/samples/` (original stories; home, school, street, shop, office, outdoors; dialogue, crowds, held, worn and carried things, sitting, eating, giving, vehicles, screens, a giant). Stage each live, run `defects.ts` on it, and render it.

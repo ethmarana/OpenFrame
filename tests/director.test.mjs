@@ -550,3 +550,49 @@ test('the castle and the mansion stand in their places, and are not offered as p
   assert.ok(!everything.props.some((p) => ['sunspire_keep', 'laurel_estate', 'crawl_scout'].includes(p.id)));
   assert.ok(everything.models.some((m) => m.id === 'sol_knight') && everything.places.some((p) => p.id === 'manor_dining'));
 });
+test('people at a table get chairs, their laptop is in reach, and nothing is in hand too early', () => {
+  const at = (id, x) => ({ id, spot: '', at: [x, 0, x < 0 ? 90 : -90] });
+  const thing = (id, prop, patch) => ({ id, ...custom, prop, screen: 'none', text: '', where: '', place: 'school_cafeteria', at: [0, 0, 0], parts: [], ...patch });
+  const objects = [
+    thing('board', 'table'),
+    thing('machine', 'laptop', { at: [-6, 0] }),
+    thing('present', 'gift', { place: 'manor_dining', where: 'Kit', at: [] }),
+  ];
+  const n = demo.scenes.length;
+  const scenes = demo.scenes.map((s, i) => ({
+    ...s, place: i === n - 1 ? 'manor_dining' : 'school_cafeteria', cast: [at('Kit', -1), at('The Seller', 1)], speaker: '',
+    actions: i ? [] : [act({ do: 'sit', who: 'Kit' }), act({ do: 'sit', who: 'The Seller' }), act({ do: 'type', who: 'Kit', to: 'machine' })],
+    shots: [cut('', 'wide')],
+  }));
+  const run = (text) => direct({ ...demo, objects, scenes }, splitScript(text)).episode;
+  const episode = run(source);
+  const chairs = episode.objects.filter((o) => o.prop === 'chair');
+  assert.equal(chairs.length, 2);
+  assert.ok(chairs[0].at[0] < -1.1 && chairs[1].at[0] > 1.1, 'one on each side');
+  assert.deepEqual(chairs.map((c) => c.facing), [90, -90]);
+  assert.ok(Math.hypot(...episode.objects.find((o) => o.id === 'machine').at.filter((_, i) => i !== 1)) < 1.3, 'on their table');
+  const scene = compile(episode);
+  const held = (i) => evaluate(scene, episode.shots.slice(0, i).reduce((t, s) => t + s.frames, 0) + 5).actors.find((a) => a.id === 'kit').held.map((o) => o.id);
+  assert.deepEqual(held(0), []);
+  assert.deepEqual(held(episode.shots.findIndex((s) => s.location === 'manor_dining')), ['present']);
+  // The script has the last word.
+  assert.equal(run(source.replace('a busy market', 'they sit on the floor')).objects.filter((o) => o.prop === 'chair').length, 0);
+});
+test('what someone holds does not come and go between the cuts of a scene', () => {
+  const phone = { id: 'mobile', ...custom, prop: 'phone', screen: 'none', text: '', where: 'Kit', place: 'school_cafeteria', at: [], parts: [] };
+  const stand = [{ id: 'Kit', spot: '', at: [0, 0] }];
+  const scene1 = (say, place, shots, actions = []) => ({ ...base, place, cast: stand, say: say.map(at), shots, actions, speaker: '' });
+  const scenes = [
+    scene1(['Kit only wanted one apple.'], 'classroom', [cut('', 'wide'), cut('wanted', 'close', 'Kit')]),
+    scene1(['It cost $3.50, sadly.', 'Thanks! I love it.'], 'principal_office', [cut('', 'wide'), cut('sadly', 'insert', 'mobile'), cut('Thanks', 'close', 'Kit')]),
+    scene1(['Then he grew.'], 'classroom', [cut('', 'wide')], [act({ do: 'phone', who: 'Kit' })]),
+  ];
+  const { episode } = direct({ ...demo, objects: [phone], scenes }, script);
+  const scene = compile(episode);
+  let t = 0;
+  const held = episode.shots.map((s) => [s.location, evaluate(scene, (t += s.frames) - 3).actors[0].held.length]);
+  const office = held.filter(([p]) => p === 'principal_office').map(([, c]) => c);
+  assert.ok(office.length > 1 && office.every((c) => c === 1), 'in every cut of the scene that shows it');
+  assert.equal(held[0][1], 0, 'not before');
+  assert.equal(held.at(-1)[1], 1, 'back when it is used again');
+});

@@ -11,6 +11,7 @@ import * as actions from './manifest/actions.mjs';
 import * as captions from './manifest/captions.mjs';
 import * as shots from './manifest/shots.mjs';
 import { indexOf, nameBook, plain, wordsOf } from './manifest/tools.mjs';
+import { makeSense } from './sense.mjs';
 import { isMarked, pieceText, problemWith, rolesOf, splitScript, wording } from './script.mjs';
 
 export const MAX_SCRIPT = 12000;
@@ -197,7 +198,7 @@ export function director(offered = {}) {
     else notes.push(...silent.map((t) => 'Not spoken: ' + t));
     const { project, dropped } = repair(
       oneInHand(
-        present({
+        makeSense(present({
         version: 2,
         title: title.trim().slice(0, 96) || 'Untitled film',
         voice: null,
@@ -206,7 +207,7 @@ export function director(offered = {}) {
         ...(made.length ? { places: made } : {}),
         objects: things.map(({ parts, drawn, later, ...o }) => ({ ...o, ...drawn })),
         shots: built,
-      }),
+      }), offer, script.source ?? script.text),
       ),
     );
     if (dropped + lost)
