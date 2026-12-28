@@ -578,3 +578,21 @@ test('people at a table get chairs, their laptop is in reach, and nothing is in 
   // The script has the last word.
   assert.equal(run(source.replace('a busy market', 'they sit on the floor')).objects.filter((o) => o.prop === 'chair').length, 0);
 });
+test('what someone holds does not come and go between the cuts of a scene', () => {
+  const phone = { id: 'mobile', ...custom, prop: 'phone', screen: 'none', text: '', where: 'Kit', place: 'school_cafeteria', at: [], parts: [] };
+  const stand = [{ id: 'Kit', spot: '', at: [0, 0] }];
+  const scene1 = (say, place, shots, actions = []) => ({ ...base, place, cast: stand, say: say.map(at), shots, actions, speaker: '' });
+  const scenes = [
+    scene1(['Kit only wanted one apple.'], 'classroom', [cut('', 'wide'), cut('wanted', 'close', 'Kit')]),
+    scene1(['It cost $3.50, sadly.', 'Thanks! I love it.'], 'principal_office', [cut('', 'wide'), cut('sadly', 'insert', 'mobile'), cut('Thanks', 'close', 'Kit')]),
+    scene1(['Then he grew.'], 'classroom', [cut('', 'wide')], [act({ do: 'phone', who: 'Kit' })]),
+  ];
+  const { episode } = direct({ ...demo, objects: [phone], scenes }, script);
+  const scene = compile(episode);
+  let t = 0;
+  const held = episode.shots.map((s) => [s.location, evaluate(scene, (t += s.frames) - 3).actors[0].held.length]);
+  const office = held.filter(([p]) => p === 'principal_office').map(([, c]) => c);
+  assert.ok(office.length > 1 && office.every((c) => c === 1), 'in every cut of the scene that shows it');
+  assert.equal(held[0][1], 0, 'not before');
+  assert.equal(held.at(-1)[1], 1, 'back when it is used again');
+});

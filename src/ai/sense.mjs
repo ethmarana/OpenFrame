@@ -1,4 +1,5 @@
 import { compile, pointAt } from '../scene/compile.ts';
+import { tools } from './manifest/actions.mjs';
 import { onTop } from './manifest/models.mjs';
 
 // Common sense a plan can lack: a seat under whoever sits, a machine within reach of
@@ -88,24 +89,39 @@ function reach(project, props, places) {
   return moved.size ? { ...project, objects: project.objects.map((o) => moved.get(o.id) ?? o) } : project;
 }
 
-// Out of sight until the scene that needs it, and away afterwards, unless it was
-// taken or given: that belongs to the story.
+// Out of sight in the scenes that have no use for it. What was taken or given stays
+// once it is there: that belongs to the story. A scene is judged as a whole, so
+// nothing comes and goes between two cuts.
 function hands(project) {
+  const scenes = [];
+  project.shots.forEach((s, i) => {
+    if (scenes.length && s.location === project.shots[i - 1].location) scenes.at(-1).push(i);
+    else scenes.push([i]);
+  });
   const before = project.shots.map(() => []);
+  const events = project.shots.flatMap((s) => s.events);
   for (const o of project.objects) {
-    if (!o.holder || project.shots.some((s) => s.events.some((e) => e.do === 'set' && e.target === o.id && e.visible !== undefined))) continue;
-    const named = (s) => s.events.some((e) => e.object === o.id || e.target === o.id) || [s.camera.target ?? []].flat().includes(o.id);
+    if (!o.holder || events.some((e) => e.do === 'set' && e.target === o.id && e.visible !== undefined)) continue;
+    const others = project.objects.filter((x) => x !== o && x.holder === o.holder);
+    // Reading needs what they read, not the cup in their other hand.
+    const uses = (e) => {
+      const tool = e.do === 'act' && e.who === o.holder && tools[e.action];
+      return tool && (o.prop === tool || !others.some((x) => x.prop === tool));
+    };
     const holds = (s) => s.characters.some((c) => c.id === o.holder);
-    const uses = project.shots.flatMap((s, i) => (named(s) || (s.location === o.location && holds(s)) ? [i] : []));
-    if (!uses.length) continue;
-    const seen = project.shots.findIndex(holds);
-    if (seen >= 0 && seen < uses[0]) {
-      before[seen].push({ do: 'set', target: o.id, visible: false, at: 0 });
-      before[uses[0]].push({ do: 'set', target: o.id, visible: true, at: 0 });
-    }
-    const passed = project.shots.some((s) => s.events.some((e) => e.object === o.id && ['take', 'give', 'put'].includes(e.do)));
-    const after = uses.at(-1) + 1;
-    if (!passed && after < project.shots.length) before[after].push({ do: 'set', target: o.id, visible: false, at: 0 });
+    const needs = (s) =>
+      s.events.some((e) => e.object === o.id || e.target === o.id || uses(e)) || [s.camera.target ?? []].flat().includes(o.id) || (s.location === o.location && holds(s));
+    const wanted = scenes.map((lines) => lines.some((i) => needs(project.shots[i])));
+    if (!wanted.includes(true)) continue;
+    const passed = scenes.findIndex((lines) => lines.some((i) => project.shots[i].events.some((e) => e.object === o.id && ['take', 'give', 'put'].includes(e.do))));
+    let shown = true;
+    scenes.forEach((lines, n) => {
+      const line = lines.find((i) => holds(project.shots[i]));
+      const visible = wanted[n] || (passed >= 0 && n > passed);
+      if (visible === shown || (line === undefined && !visible)) return;
+      before[visible ? lines[0] : line].push({ do: 'set', target: o.id, visible, at: 0 });
+      shown = visible;
+    });
   }
   if (!before.some((l) => l.length)) return project;
   return { ...project, shots: project.shots.map((s, i) => ({ ...s, events: [...before[i], ...s.events] })) };
