@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from 'react';
+import { Euler, Matrix4, Vector3 } from 'three';
 import type { Shot } from '../timeline';
 import { Block as B } from '../Blocks';
 import { looks, palette } from './wardrobe';
@@ -147,6 +148,16 @@ function Body({
   // A single raised knee pushes a skirt or an apron out, like a stride does.
   const kneeOut = Math.max(0, ...legs.map(({ top, knee }) => (knee ? knee[2] - top[2] : 0))) / unit;
   const sway = Math.max(stride, 1.8 * kneeOut * Math.max(0, 1 - 2 * lap));
+  // The legs as the torso sees them, for cloth that has to lie over them.
+  const turned = new Matrix4().makeRotationFromEuler(new Euler(...m.torso)).transpose();
+  const seen = legs.map(({ top, knee, ankle }) =>
+    [top, ...(knee ? [knee] : []), ankle].map(([x, y, z]) => {
+      const v = new Vector3(x - m.hip[0], y, z - m.hip[2]).divideScalar(unit);
+      v.y -= 2 + rise + breath;
+      const at = v.applyMatrix4(turned);
+      return [at.x, at.y - 0.989, at.z] as Vec;
+    }),
+  );
   // The soft shadow lies under the feet, and stretches under a body on the floor.
   const feetAt = (legs[0].foot[2] + legs[1].foot[2]) / 2;
   const down = Math.max(0, Math.min(1, (0.6 - legs[0].top[1]) / 0.3));
@@ -220,7 +231,7 @@ function Body({
       >
         <group position={[0, 0.989, 0]}>
           {look && cloth ? (
-            <BuiltTorso look={look} cloth={cloth} stride={sway} lap={lap} rise={(legs[0].top[1] - m.altitude - 2 * unit - bounce) / unit} />
+            <BuiltTorso look={look} cloth={cloth} legs={seen} stride={sway} lap={lap} rise={(legs[0].top[1] - m.altitude - 2 * unit - bounce) / unit} />
           ) : (
             <Jacket who={actor} coat={coat} label={label} />
           )}

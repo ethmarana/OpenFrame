@@ -2,9 +2,9 @@ import { useEffect, useLayoutEffect, useMemo } from 'react';
 import { BufferGeometry, CanvasTexture, Color, SRGBColorSpace, Texture, Vector2 } from 'three';
 import { Block as B } from '../Blocks';
 import { drawFace, flush } from './face';
-import { beardMesh, hairOf } from './hair';
+import { beardMesh, drape, hairOf } from './hair';
 import { Bow, Headwear } from './Headwear';
-import { extrusion, fabric, outline, shade, skirtMesh, slab, torsoTexture } from './cloth';
+import { extrusion, fabric, frill, layOver, outline, shade, skirtMesh, slab, strands, torsoTexture } from './cloth';
 import { sides, type Motion } from './shared';
 import type { FaceExpression, Look } from './look';
 
@@ -74,8 +74,9 @@ export function useCloth(look: Look) {
 type Cloth = ReturnType<typeof useCloth>;
 
 // `lap` is the angle between the torso and legs folded forward, as in sitting, and
-// `rise` how far the thighs then lie above the bottom of the torso.
-export function BuiltTorso({ look, cloth, stride, lap = 0, rise = 0 }: { look: Look; cloth: Cloth; stride: number; lap?: number; rise?: number }) {
+// `rise` how far the thighs then lie above the bottom of the torso. `legs` run from hip
+// to ankle in the torso's space.
+export function BuiltTorso({ look, cloth, stride, lap = 0, rise = 0, legs }: { look: Look; cloth: Cloth; stride: number; lap?: number; rise?: number; legs?: Vec[][] }) {
   const over90 = Math.sin(Math.min(Math.PI / 2, lap));
   const { top, bottoms, body, accessories } = look;
   const depth = depthOf(look);
@@ -85,13 +86,16 @@ export function BuiltTorso({ look, cloth, stride, lap = 0, rise = 0 }: { look: L
   const has = (kind: string) => accessories.find((a) => a.kind === kind);
   const [apron, backpack, badge, belt, necklace, radio, scarf] = ['apron', 'backpack', 'badge', 'belt', 'necklace', 'radio', 'scarf'].map(has);
   const [coat, hivis, patches, shawl, stethoscope] = ['coat', 'hivis', 'patches', 'shawl', 'stethoscope'].map(has);
+  const pendant = has('pendant');
   const parts = useParts(
     () => ({
       torso: slab(1.985, 1.997, depth, 0.05, width, 10, true),
       skirt: bottoms.style === 'skirt' ? skirtMesh(open ? 0.93 : 1.02, 0.28, bottoms.ruffles) : null,
+      frill: top.style === 'sundress' ? frill(z) : null,
+      frillBack: top.style === 'sundress' ? frill(-z) : null,
       shawl: shawl ? fabric(shawl.color, 'knit', shade(shawl.color, 1.2)) : null,
     }),
-    [body, depth, bottoms.style, bottoms.ruffles, open, shawl?.color],
+    [body, depth, bottoms.style, bottoms.ruffles, open, shawl?.color, top.style],
   );
   const front = useMemo(() => {
     const neck = top.style === 'jacket' ? 0.36 : top.style === 'vest' ? 0.42 : 0.4;
@@ -103,6 +107,15 @@ export function BuiltTorso({ look, cloth, stride, lap = 0, rise = 0 }: { look: L
     });
     return pair([...inner, ...edge]);
   }, [top.style, body]);
+  const hem = (open ? -0.96 : -0.86) + (rise - 0.08) * over90;
+  const deep = 1 + 0.62 * stride;
+  const skirt = bottoms.ruffles ? parts.skirt : null;
+  const hanging = useMemo(() => skirt && Float32Array.from(skirt.attributes.position.array), [skirt]);
+  useLayoutEffect(() => {
+    if (!skirt || !hanging || !legs || lap >= 1.1) return;
+    const [sin, cos] = [Math.sin(lap), Math.cos(lap)];
+    layOver(skirt, hanging, deep, legs.map((leg) => leg.map(([x, y, z]) => [x, cos * (y - hem) - sin * z, sin * (y - hem) + cos * z])));
+  });
   const trim = top.trim ?? shade(top.color, 0.72);
   const collared = top.style === 'shirt' || top.style === 'blazer' || (top.style === 'vest' && top.neck !== 'none');
   const over = z + (open ? 0.07 : 0.02);
@@ -181,9 +194,45 @@ export function BuiltTorso({ look, cloth, stride, lap = 0, rise = 0 }: { look: L
           <Bow color={top.neckColor} />
         </group>
       )}
+      {[parts.frill, parts.frillBack].map((g, i) => g && (
+        <mesh key={i} receiveShadow geometry={g}>
+          <meshStandardMaterial color={trim} roughness={0.92} side={2} />
+        </mesh>
+      ))}
+      {top.style === 'sundress' && (
+        // The drawstring ends in a small bow with long tails.
+        <group position={[0, -0.32, z + 0.05]} scale={0.62}>
+          {sides.map((d) => (
+            <group key={d} position={[d * 0.05, -0.02, -0.03]} rotation={[0, 0, d * 0.16]}>
+              <B at={[0, -0.27, 0]} size={[0.05, 0.54, 0.03]} radius={0.012} color={trim} />
+              <B at={[0, -0.58, 0]} size={[0.095, 0.16, 0.05]} radius={0.02} color={trim} />
+            </group>
+          ))}
+          <Bow color={trim} />
+        </group>
+      )}
+      {pendant && (
+        <>
+          {/* A fine chain that lies on the chest, with an oval stone in a setting. */}
+          <mesh castShadow position={[0, 1, z + 0.012]} rotation={[-0.03, 0, Math.PI]} scale={[1.42, 1, 1]}>
+            <torusGeometry args={[0.4, 0.0105, 8, 48, Math.PI]} />
+            <meshStandardMaterial color={pendant.trim} roughness={0.28} metalness={0.35} />
+          </mesh>
+          <group position={[0, 0.575, z + 0.026]}>
+            <mesh castShadow scale={[0.098, 0.066, 0.026]}>
+              <sphereGeometry args={[1, 28, 16]} />
+              <meshStandardMaterial color={pendant.trim} roughness={0.28} metalness={0.35} />
+            </mesh>
+            <mesh position={[0, 0, 0.014]} scale={[0.074, 0.045, 0.026]}>
+              <sphereGeometry args={[1, 28, 16]} />
+              <meshStandardMaterial color={pendant.color} roughness={0.15} />
+            </mesh>
+          </group>
+        </>
+      )}
       {/* On a seat the thighs carry the cloth, so the hanging part goes. */}
       {parts.skirt && lap < 1.1 && (
-        <mesh castShadow receiveShadow geometry={parts.skirt} position={[0, (open ? -0.96 : -0.86) + (rise - 0.08) * over90, 0]} rotation={[-lap, 0, 0]} scale={[1, 1, 1 + 0.62 * stride]}>
+        <mesh castShadow receiveShadow geometry={parts.skirt} position={[0, hem, 0]} rotation={[-lap, 0, 0]} scale={[1, 1, deep]}>
           <meshStandardMaterial map={cloth.bottom} roughness={0.92} side={2} />
         </mesh>
       )}
@@ -357,7 +406,30 @@ export function BuiltTorso({ look, cloth, stride, lap = 0, rise = 0 }: { look: L
 // Hangs from the shoulder. The hand is the last part of the block.
 export function BuiltArm({ look, cloth, side }: { look: Look; cloth: Cloth; side: number }) {
   const { top, skin, accessories } = look;
-  if (top.style === 'sundress' && top.sleeves === 'none') return <Limb at={[0, -0.54, 0]} size={[0.945, 1.98, 0.947]} radius={0.07} color={skin} />;
+  const bracelet = side === 1 && accessories.find((a) => a.kind === 'bracelet');
+  const links = bracelet && (
+    // Links around the square wrist, every second one turned.
+    <group position={[0, -1.14, 0]}>
+      {Array.from({ length: 28 }, (_, i) => {
+        const edge = Math.floor(i / 7),
+          x = ((i % 7) - 3) * 0.141,
+          turn = (edge * Math.PI) / 2;
+        return (
+          <mesh key={i} castShadow position={[Math.cos(turn) * x + Math.sin(turn) * 0.488, 0.012 * Math.sin(i * 1.7), Math.cos(turn) * 0.488 - Math.sin(turn) * x]} rotation={[i % 2 ? 0.9 : 0, turn, 0]} scale={[1.5, 0.8, 1]}>
+            <torusGeometry args={[0.046, 0.013, 6, 14]} />
+            <meshStandardMaterial color={bracelet.trim} roughness={0.28} metalness={0.35} />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+  if (top.style === 'sundress' && top.sleeves === 'none')
+    return (
+      <>
+        <Limb at={[0, -0.54, 0]} size={[0.945, 1.98, 0.947]} radius={0.07} color={skin} />
+        {links}
+      </>
+    );
   const long = top.sleeves === 'long';
   const cuff = top.sleeves === 'none' ? 0.1 : long ? 1.5 : 0.864;
   const trim = top.trim ?? shade(top.color, 0.72);
@@ -367,6 +439,7 @@ export function BuiltArm({ look, cloth, side }: { look: Look; cloth: Cloth; side
       <Limb at={[0, 0.451 - cuff / 2, 0]} size={[0.971, cuff, 0.974]} map={cloth.sleeve} />
       <B at={[0, 0.488 - cuff, 0]} size={[0.985, long ? 0.13 : 0.08, 0.988]} color={openTop(look) ? (top.style === 'jacket' ? trim : top.inner) : trim} radius={0.025} />
       <Limb at={[0, -0.54 - cuff / 2, 0]} size={[0.945, 1.98 - cuff, 0.947]} radius={0.07} color={skin} />
+      {links}
       {watch && (
         <>
           <B at={[0, -1.17, 0]} size={[0.975, 0.13, 0.977]} radius={0.03} color={watch.color} />
@@ -389,7 +462,9 @@ export function BuiltLeg({ look, cloth, length, part = 'leg', lap = 0 }: { look:
         {part !== 'thigh' && <B at={[0, -length / 2 + 0.17, 0]} size={[0.997, 0.08, 0.995]} color={shade(bottoms.color, 0.8)} radius={0.02} />}
       </>
     );
-  const cut = Math.min(length, bottoms.style === 'shorts' ? 1.08 : 0.4 + 1.5 * Math.min(1, lap)); // a skirt covers the thighs when sitting
+  // A skirt covers the thighs when sitting. A tiered one also has a lining.
+  const lining = !bottoms.ruffles ? 0.4 : part === 'thigh' ? length : 0.92;
+  const cut = Math.min(length, bottoms.style === 'shorts' ? 1.08 : lining + 1.5 * Math.min(1, lap));
   const sock = shoes.socks && part !== 'thigh' ? (bottoms.style === 'skirt' ? 0.92 : 0.5) : 0;
   return (
     <>
@@ -452,21 +527,22 @@ const skull = [
 ].map(([x, y]) => new Vector2(x, y));
 
 export function BuiltFace({ look, m, open, expression }: { look: Look; m: Motion; open: number; expression: FaceExpression }) {
+  const fine = look.face.iris ? 4 : 2; // pixels per unit; detailed eyes need more
   const texture = useMemo(() => {
     const c = document.createElement('canvas');
-    c.width = 768;
-    c.height = 512;
+    c.width = 384 * fine;
+    c.height = 256 * fine;
     const map = new CanvasTexture(c);
     map.colorSpace = SRGBColorSpace;
     map.anisotropy = 4;
     return map;
-  }, []);
+  }, [fine]);
   useLayoutEffect(() => () => texture.dispose(), [texture]);
   useLayoutEffect(() => {
     const c = texture.image.getContext('2d')!;
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.clearRect(0, 0, 768, 512);
-    c.setTransform(2, 0, 0, 2, 384, 248);
+    c.clearRect(0, 0, 384 * fine, 256 * fine);
+    c.setTransform(fine, 0, 0, fine, 192 * fine, 124 * fine);
     drawFace(c, { look: look.face, expression, open, blink: m.blink, gaze: Math.max(-1.6, Math.min(1.6, m.headYaw + 1.3 * m.gaze[0])), surprise: m.surprise, dance: m.dance });
     texture.needsUpdate = true;
   }, [texture, m, look.face, open, expression]);
@@ -535,13 +611,25 @@ export function BuiltHead({ look, m, open, expression }: { look: Look; m: Motion
   const parts = useParts(
     () => ({
       hair: look.headwear?.kind === 'dino' ? null : hairOf(look),
+      strands: look.hair.style === 'ringlets' ? strands() : null,
       beard: beard === 'mustache' || beard === 'full' ? beardMesh(beard, beardColor ?? look.hair.color) : null,
     }),
     [JSON.stringify([look.hair, look.headwear, beard, beardColor, look.body, look.top.style])],
   );
+  const loose = look.hair.style === 'ringlets' && parts.hair;
+  const rest = useMemo(
+    () => loose && { p: Float32Array.from(loose.attributes.position.array), n: Float32Array.from(loose.attributes.normal.array) },
+    [loose],
+  );
+  useLayoutEffect(() => {
+    if (!loose || !rest) return;
+    const arms = sides.map((side) => ({ ...m.arm(side), shift: m.arm(side).shift.map((v) => v / 0.485), side }));
+    drape(loose, rest, look.head, [m.pitch, m.headYaw, m.tilt], arms);
+  }, [loose, rest, m, look.head]);
   const [tint, amount] = flush[expression] ?? [look.skin, 0];
   const skin = useMemo(() => '#' + new Color(look.skin).lerp(new Color(tint), amount).getHexString(), [look.skin, tint, amount]);
   const earrings = look.accessories.find((a) => a.kind === 'earrings');
+  const drops = look.accessories.find((a) => a.kind === 'drops');
   return (
     <group position={[0, 0.51 * (look.head - 1), 0]} scale={look.head}>
       <mesh castShadow receiveShadow>
@@ -551,7 +639,7 @@ export function BuiltHead({ look, m, open, expression }: { look: Look; m: Motion
       <BuiltFace look={look} m={m} open={open} expression={expression} />
       {parts.hair && parts.hair.index!.count > 0 && (
         <mesh castShadow receiveShadow geometry={parts.hair}>
-          <meshStandardMaterial vertexColors roughness={0.5} />
+          <meshStandardMaterial vertexColors map={parts.strands} roughness={parts.strands ? 0.42 : 0.5} />
         </mesh>
       )}
       {parts.beard && (
@@ -561,6 +649,19 @@ export function BuiltHead({ look, m, open, expression }: { look: Look; m: Motion
       )}
       {look.glasses && <Glasses {...look.glasses} />}
       {look.headwear && <Headwear hat={look.headwear} />}
+      {drops &&
+        sides.map((d) => (
+          <group key={d} position={[d * 0.575, -0.27, 0.3]}>
+            <mesh castShadow>
+              <sphereGeometry args={[0.026, 14, 10]} />
+              <meshStandardMaterial color={drops.trim} roughness={0.28} metalness={0.35} />
+            </mesh>
+            <mesh castShadow position={[0, -0.075, 0]} scale={[0.03, 0.05, 0.03]}>
+              <sphereGeometry args={[1, 16, 12]} />
+              <meshStandardMaterial color={drops.color} roughness={0.15} />
+            </mesh>
+          </group>
+        ))}
       {earrings &&
         sides.map((d) => (
           <mesh key={d} castShadow position={[d * 0.63, -0.22, 0.08]}>

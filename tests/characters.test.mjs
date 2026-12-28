@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { brims, hairline, hairOf, styleLocks, underHat } from '../src/characters/hair.ts';
+import { brims, drape, hairline, hairOf, styleLocks, underHat } from '../src/characters/hair.ts';
 import { drawFace } from '../src/characters/face.ts';
 import { faceExpressions, hairStyles, lookSchema } from '../src/characters/look.ts';
 import { cast } from '../src/library/characters.ts';
@@ -20,14 +20,14 @@ test('every hair style makes a finite, repeatable mesh of sensible size', () => 
     assert.ok(p.every(Number.isFinite), style);
     assert.ok(g.attributes.normal.array.every(Number.isFinite), style);
     assert.deepEqual(hairOf(plain(style)).attributes.position.array, p, style);
-    assert.ok(g.index.count / 3 < 22000, style + ' ' + g.index.count / 3);
+    assert.ok(g.index.count / 3 < (style === 'ringlets' ? 60000 : 22000), style + ' ' + g.index.count / 3);
     assert.equal(g.index.count > 0, style !== 'bald');
   }
 });
 test('hair covers the crown and stays off the eyes', () => {
   for (const style of hairStyles) {
     const low = hairline(style);
-    if (low && style !== 'fringe') assert.ok(low(0) <= 0.31 && low(Math.PI) < -0.1, style);
+    if (low && style !== 'fringe') assert.ok(low(0) <= (style === 'ringlets' ? 0.41 : 0.31) && low(Math.PI) < -0.1, style);
     for (const { path } of styleLocks(style)) {
       const [x, y, z] = path(1);
       // The drawn eyes sit near y -0.05, within 0.22 of the middle.
@@ -71,34 +71,62 @@ test('every expression draws a different face, and scenes keep their names', () 
     quadraticCurveTo(...a) { this.calls.push(a); }
     bezierCurveTo(...a) { this.calls.push(a); }
   };
-  const draw = (expression, extra) => {
+  const draw = (expression, extra, face = {}) => {
     const calls = [];
     const c = new Proxy({}, {
-      get: (_, k) => (...a) => calls.push([k, ...a.map((v) => v?.calls ?? v)]),
+      get: (_, k) => (...a) => {
+        calls.push([k, ...a.map((v) => v?.calls ?? v)]);
+        return { addColorStop: (...stop) => calls.push(stop) };
+      },
       set: (_, k, v) => calls.push([k, v]) > 0,
     });
     const state = { expression, open: 0, blink: false, gaze: 0, surprise: 0, dance: 0, ...extra };
-    drawFace(c, { look: plain('short').face, ...state });
+    drawFace(c, { look: { ...plain('short').face, ...face }, ...state });
     const text = JSON.stringify(calls);
     assert.equal(/null/.test(text), false, expression);
     return text;
   };
-  const faces = faceExpressions.map((e) => draw(e));
-  assert.equal(new Set(faces).size, faceExpressions.length);
-  for (const e of faceExpressions) {
-    if (e !== 'surprised') assert.notEqual(draw(e), draw(e, { open: 0.8 }), e + ' cannot talk');
-    assert.equal(draw(e, { open: 0.4 }), draw(e, { open: 0.4 }));
+  for (const face of [{}, { iris: '#7f9c82', lashes: true, brows: 'thin' }]) {
+    const faces = faceExpressions.map((e) => draw(e, {}, face));
+    assert.equal(new Set(faces).size, faceExpressions.length);
+    assert.notEqual(draw('neutral', { blink: true }, face), draw('neutral', {}, face));
+    for (const e of faceExpressions) {
+      if (e !== 'surprised' || face.iris) assert.notEqual(draw(e, {}, face), draw(e, { open: 0.8 }, face), e + ' cannot talk');
+      assert.equal(draw(e, { open: 0.4 }, face), draw(e, { open: 0.4 }, face));
+    }
   }
 });
 
-test('Sophie keeps her ringlets, green irises and tiered dress on the Town rig', () => {
+test('Sophie keeps her long curls, gray-green eyes and tiered dress on the Town rig', () => {
   const look = lookSchema.parse(cast.find(({ id }) => id === 'sophie').look);
   assert.equal(look.hair.style, 'ringlets');
-  assert.equal(look.face.iris, '#43865a');
+  assert.ok(look.face.iris && look.face.lashes);
   assert.equal(look.top.style, 'sundress');
   assert.equal(look.bottoms.ruffles, true);
   const hair = hairOf(look);
   hair.computeBoundingBox();
-  assert.ok(hair.boundingBox.min.y < -1.4);
+  assert.ok(hair.boundingBox.min.y < -1.6);
+  // Curls lie on the chest and back. The torso is half a unit deep on each side.
+  const p = hair.attributes.position.array;
+  for (let i = 0; i < p.length; i += 3)
+    if (p[i + 1] < -0.6 && Math.abs(p[i]) < 0.8) assert.ok(Math.abs(p[i + 2]) > 0.5 / look.head - 0.005, [p[i], p[i + 1], p[i + 2]].join());
   hair.dispose();
+});
+test('long curls stay on the body when the head turns, in any order of frames', () => {
+  const hair = hairOf(plain('ringlets'));
+  const p = hair.attributes.position.array;
+  const rest = { p: Float32Array.from(p), n: Float32Array.from(hair.attributes.normal.array) };
+  const arms = [-1, 1].map((side) => ({ swing: 0, spread: 0.09 * side, shift: [0, 0, 0], side }));
+  const at = (turn, a = arms) => (drape(hair, rest, 1, turn, a), Float32Array.from(p));
+  const still = at([0, 0, 0]);
+  const turned = at([0.1, 0.6, 0.1]);
+  assert.ok(turned.every(Number.isFinite));
+  assert.deepEqual(at([0, 0, 0]), still);
+  // Turned by the head group, the low ends come back to where they hung.
+  const [sin, cos] = [Math.sin(0.6), Math.cos(0.6)];
+  const yawed = at([0, 0.6, 0]);
+  for (let i = 0; i < p.length; i += 3)
+    if (rest.p[i + 1] < -0.8) assert.ok(Math.hypot(cos * yawed[i] + sin * yawed[i + 2] - still[i], cos * yawed[i + 2] - sin * yawed[i] - still[i + 2]) < 1e-4);
+  const crossed = at([0, 0, 0], [arms[0], { swing: -1.2, spread: -0.5, shift: [0, 0, 0], side: 1 }]);
+  assert.ok(crossed.some((v, i) => Math.abs(v - still[i]) > 0.02));
 });

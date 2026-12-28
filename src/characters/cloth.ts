@@ -68,6 +68,19 @@ function tile(color: string, pattern: Pattern, accent: string) {
         g.stroke();
       }
   }
+  else if (pattern === 'crinkle') {
+    // Gauzy cotton: soft uneven creases that run down the cloth.
+    for (let i = 0; i < 46; i++) {
+      const x = (i + 0.7 * rnd(i + 70)) * (TILE / 46);
+      g.strokeStyle = i % 2 ? shade(color, 0.8) : shade(color, 1.4);
+      g.globalAlpha = 0.25 + 0.4 * rnd(i + 90);
+      g.lineWidth = 1.5 + 2 * rnd(i + 110);
+      g.beginPath();
+      for (let y = 0; y <= TILE; y += 16) g.lineTo(x + 2.2 * Math.sin((y / TILE) * Math.PI * 2 * (1 + (i % 3)) + i), y);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+  }
   // Woven grain keeps large flat areas from looking like plastic.
   const denim = pattern === 'denim';
   for (let i = 0; i < 2600; i++) {
@@ -88,6 +101,25 @@ function finish(c: HTMLCanvasElement, repeat = false) {
   return map;
 }
 export const fabric = (color: string, pattern: Pattern, accent: string) => finish(tile(color, pattern, accent), true);
+
+// Fine lines along a lock of hair, multiplied with its color.
+export function strands() {
+  const [c, g] = canvas(128, 256);
+  g.fillStyle = '#f4f2ee';
+  g.fillRect(0, 0, 128, 256);
+  for (let i = 0; i < 150; i++) {
+    const dark = rnd(i + 40) > 0.45;
+    g.strokeStyle = dark ? 'rgba(150,92,40,' + (0.04 + 0.13 * rnd(i + 200)) + ')' : 'rgba(255,255,255,0.5)';
+    g.lineWidth = 0.6 + 1.3 * rnd(i + 400);
+    const x = rnd(i) * 128,
+      bow = 5 * (rnd(i + 600) - 0.5);
+    g.beginPath();
+    g.moveTo(x, 0);
+    g.bezierCurveTo(x + bow, 85, x + bow, 170, x, 256); // meets itself when it repeats
+    g.stroke();
+  }
+  return finish(c, true);
+}
 
 const PX = 256; // per rig unit on the shirt front
 // Front and back of the torso, side by side, each two units square.
@@ -138,14 +170,15 @@ export function torsoTexture({ top, skin }: Look) {
       }
       g.lineTo(x + 413, 0);
       g.fill();
-      g.strokeStyle = trim;
-      g.lineWidth = 10;
-      g.stroke();
     }
-    for (let y = 196; y < 330; y += 18) {
-      for (const d of [-1, 1]) stitch([256, y, 256 + d * 48, y - 12, 256 + d * 108, y - 17], 4, shade(top.color, 0.86));
-    }
-    stitch([256, 180, 256, 339], 9, trim);
+    // Gathered toward a drawstring down the front.
+    for (let y = 192; y < 318; y += 11)
+      for (const d of [-1, 1]) {
+        const reach = 60 + 90 * rnd(y + d);
+        stitch([256 + d * 6, y, 256 + d * reach * 0.5, y - 9 - 4 * rnd(y), 256 + d * reach, y - 24], 2.5 + 2 * rnd(y + 3), shade(top.color, y % 2 ? 0.78 : 0.87));
+      }
+    stitch([250, 184, 254, 330], 4, shade(top.color, 0.72));
+    stitch([262, 184, 258, 330], 4, shade(top.color, 0.72));
   }
   if (top.style === 'tee' || top.style === 'sweater' || open) {
     // Neckline under the chin.
@@ -374,6 +407,81 @@ export function skirtMesh(length: number, flare: number, ruffles = false) {
         b = a + around + 1;
       index.push(a, b, a + 1, b, b + 1, a + 1);
     }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(p, 3));
+  g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+  g.setIndex(index);
+  g.userData.around = around + 1;
+  g.computeVertexNormals();
+  return g;
+}
+
+// Lays a hanging skirt over raised legs, so that no knee comes through. Each leg is
+// a line of parts from hip to ankle in the skirt's space, half a unit thick.
+export function layOver(g: BufferGeometry, rest: Float32Array, deep: number, legs: [number, number, number][][]) {
+  const p = g.attributes.position.array as Float32Array;
+  p.set(rest);
+  const edges = legs.map((points) => ({
+    x: points[0][0],
+    lines: points.slice(1).flatMap(([, y2, z2], i) => {
+      const [, y1, z1] = points[i];
+      const n = Math.hypot(y2 - y1, z2 - z1) || 1;
+      const [ty, tz] = [(y2 - y1) / n, (z2 - z1) / n];
+      const corner = (along: number, out: number) => (along ? [y2 + ty * 0.2 - tz * out, z2 + tz * 0.2 + ty * out] : [y1 - tz * out, z1 + ty * out]);
+      const box = [corner(0, 0.56), corner(1, 0.56), corner(1, -0.56), corner(0, -0.56)];
+      return box.map((a, k) => [a, box[(k + 1) % 4]]);
+    }),
+  }));
+  const row = 3 * (g.userData.around as number);
+  let reach = 0;
+  for (let i = 0; i < p.length; i += 3) {
+    // How far this height of the skirt reaches by itself. All of it stretches as one,
+    // which keeps the folds and the rounded sides.
+    if (i % row === 0) {
+      reach = 0;
+      for (let k = i + 2; k < i + row; k += 3) reach = Math.max(reach, rest[k] * deep);
+    }
+    const [x, y, z] = [p[i], p[i + 1], p[i + 2] * deep];
+    const side = z >= 0 ? 1 : -1;
+    let far = 1;
+    for (const leg of edges) {
+      const near = Math.min(1, Math.max(0, (0.95 - Math.abs(x - leg.x)) / 0.35));
+      if (!near) continue;
+      for (const [[ay, az], [by, bz]] of leg.lines) {
+        if ((ay - y) * (by - y) > 0 || ay === by) continue;
+        const at = side * (az + ((bz - az) * (y - ay)) / (by - ay));
+        far = Math.max(far, 1 + ((at + 0.1) / reach - 1) * near);
+      }
+    }
+    p[i + 2] = (z * far) / deep;
+  }
+  g.attributes.position.needsUpdate = true;
+  g.computeVertexNormals();
+}
+
+// A gathered strip that stands along the neckline of a sundress, front or back.
+export function frill(z: number) {
+  const p: number[] = [],
+    uv: number[] = [],
+    index: number[] = [];
+  const n = 200;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    // The painted neckline, in the units of the torso.
+    const x = (99 + 314 * t) / 256 - 1,
+      y = 1 - (110 + 70 * Math.sin(t * Math.PI)) / 256;
+    const wave = Math.sin(t * Math.PI * 34) + 0.4 * Math.sin(t * 57);
+    for (const [j, [up, out]] of [[-0.065, 0.012], [-0.025, 0.02], [0.05, 0.04 + 0.014 * wave], [0.068, 0.034 + 0.02 * wave]].entries()) {
+      p.push(x + 0.012 * wave * (j > 1 ? 1 : 0), y + up + (j > 1 ? 0.012 * Math.sin(t * 90) : 0), Math.sign(z) * (Math.abs(z) + out));
+      uv.push(t * 2.4, j * 0.06);
+    }
+    if (i)
+      for (let j = 0; j < 3; j++) {
+        const a = (i - 1) * 4 + j,
+          b = a + 4;
+        index.push(...(z > 0 ? [a, b, a + 1, b, b + 1, a + 1] : [a, a + 1, b, b, a + 1, b + 1]));
+      }
+  }
   const g = new BufferGeometry();
   g.setAttribute('position', new Float32BufferAttribute(p, 3));
   g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
