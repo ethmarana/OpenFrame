@@ -216,14 +216,13 @@ How the roadmap splits between subagents. Rules for the lead and the agents are 
 
 ```
 Foundation (lead) ✓
-   ├─ C Light and materials      ┐
-   ├─ E Characters and library   ├─ wave 1, in parallel
-   ├─ A Captions and graphics    ┘
-   │
-   ├─ D Shots, cutting, director  (after wave 1)
-   │
-   ├─ F Places   ┐ later, not started
-   └─ G Acting   ┘
+   ├─ A Captions and graphics       ┐
+   ├─ C Light and materials         │
+   ├─ E Characters and library      │ running in parallel,
+   ├─ D Shots, cutting, director    │ each in its own files
+   ├─ F Places                      │
+   └─ G Acting                      ┘
+Integration (lead): open the shared enums, connect the parts, live run in the app
 ```
 
 B Narration is on hold and blocks nothing.
@@ -250,10 +249,10 @@ Paths marked * are created by the foundation or the package. Each package also o
 | C Light and materials | 4 | `src/render/Light.tsx`, new `src/render/light/`, `Blocks.tsx`, `src/scenes/` | Every mood in the contract looks like the style frames: shaped light, soft shadows, glow, shallow focus. Render time is measured |
 | D Shots, cutting, director | 2 | `src/render/camera.ts`, `CameraRig.tsx`, `src/ai/director.mjs`, `script.mjs`, new `src/ai/manifest/` | The test story averages about one cut per second with inserts, subjects stay in frame, and the AI uses what A, C and E built |
 | E Characters and library | 5 | `src/characters/`, `src/props/`, new `src/library/` | Dino has shorter hair and is ready for approval; a varied supporting cast matches him; created or imported models are saved and reused by name |
-| F Places | 6 | later | |
-| G Acting | 7 | later | |
+| F Places | 6 | new `src/places/` | A connected town with street, park, school and house, built from reusable parts as data, with named spots to stand and sit, looks complete from every normal camera |
+| G Acting | 7 | `src/animation/` | Sitting, running, typing, drinking, reading, phone use, falling, hugging and more read clearly; hands reach targets; feet do not slide |
 
-**Shared, lead only:** `src/scene/`, `src/animation/`, `src/timeline.ts`, `src/Reel.tsx`, `src/render/Stage.tsx`, `src/ai/providers.mjs`, `assistants.mjs`, `app/`, `scripts/`, package files, `episodes/`, the docs, and existing tests. A package may update an existing test only for behavior it was asked to change.
+**Shared, lead only:** `src/scene/`, `src/timeline.ts`, `src/Reel.tsx`, `src/render/Stage.tsx`, `src/ai/providers.mjs`, `assistants.mjs`, `app/`, `scripts/`, package files, `episodes/`, the docs, and existing tests. A package may update an existing test only for behavior it was asked to change.
 
 ### Contracts
 
@@ -292,9 +291,9 @@ Report: commit hash; what works, with evidence; what failed or was not tested;
 
 ### Merge order and gates
 
-1. Wave 1 merges E, then A, then C, because C changes how everything looks. D follows alone.
+1. Merge one at a time, in this order where possible: E, G, F, A, D, then C, because C changes how everything looks.
 2. After each merge: `npm run check`, `npm run compare`, `npm run build`, and the test script's contact sheet beside the target frames.
-3. After each wave: one live script-to-MP4 run in the real app, shown to the user before the next wave starts.
+3. After all are merged: one live script-to-MP4 run in the real app, shown to the user.
 4. A package that fails its "finished when" goes back to its agent with the evidence. It is not merged half-working.
 
 ### Needed from the user

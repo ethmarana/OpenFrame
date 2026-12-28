@@ -73,8 +73,9 @@ and briefs are in DEVELOPMENT.md under "Parallel work plan".
 - Finish and commit the foundation before starting any parallel package.
 - Give each agent one package, using the brief template. Agents start with no
   memory of the conversation, so the brief must stand on its own.
-- Run at most three building agents at once, and only on packages whose
-  dependencies are merged. Every agent uses the user's plan limits.
+- Run as many agents as there are packages with separate files and settled
+  contracts, up to six while they render on one Mac. The user approved this on
+  2026-12-28. Every agent uses the user's plan limits.
 - Own all shared files. Decide contract changes; agents only request them.
 - Merge one package at a time. After each merge run the checks and the
   comparison, and look at a rendered preview yourself. An agent's
