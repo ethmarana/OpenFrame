@@ -363,7 +363,7 @@ function ringlets(length: number, v: number, clear: { front: number; back: numbe
     curl(d, { a: 1.32, root: 0.16, hang: [0.74, 0.6], end: -1.15, out: 0.2, lift: 0.03, from: 0.08, size: 1.12 });
     curl(d, { a: 1.13, root: 0.24, hang: [0.51, 0.62], end: -1.55, out: 0.11, lift: 0.022, from: 0.0, size: 0.98 });
     curl(d, { a: 1.42, root: 0.1, hang: [0.95, 0.62], end: -0.9, out: 0.33, lift: 0.03, from: 0.14, size: 1.12 });
-    curl(d, { a: 1.25, root: 0.2, hang: [0.66, 0.84], end: -1.3, out: 0.28, lift: 0.03, from: 0.06, size: 1.05 });
+    curl(d, { a: 1.25, root: 0.2, hang: [0.67, 0.75], end: -1.3, out: 0.28, lift: 0.03, from: 0.06, size: 1.05 });
     curl(d, { a: 1.2, root: 0.33, end: -0.44, out: 0.16, lift: -0.02, from: -0.02, size: 1.05, flat: 0.17 });
     // Two loose waves beside the parting.
     for (const [i, z] of [0.1, -0.12].entries()) {
@@ -753,7 +753,9 @@ export function drape(g: BufferGeometry, rest: { p: Float32Array; n: Float32Arra
         if (l <= low || l >= high) far = 0;
         else if (Math.abs(go) > 1e-6) far = Math.min(far, ((go > 0 ? high : low) - l) / go);
       }
-      if (far < 0.75) q[0] -= side * far;
+      // Hair near the edge moves aside. What is deep inside stays behind the arm,
+      // because moving it that far would smear the curl.
+      if (far < 0.45) q[0] -= side * far * (1 - smooth(0.15, 0.45, far));
     }
     p[i] = (m[0] * q[0] + m[1] * q[1] + m[2] * q[2]) / size;
     p[i + 1] = (m[3] * q[0] + m[4] * q[1] + m[5] * q[2] - lift) / size;
