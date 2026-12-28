@@ -81,7 +81,7 @@ const drift = (t: number, k = 1) => Math.sin(t * 1.3 * k) * 0.6 + Math.sin(t * 2
 function meeting({ partner }: Context, level: number, apart: number): Vec {
   const { distance, scale } = partner ?? { distance: apart, scale: 1 };
   const uneven = ramp(Math.max(scale, 1 / scale), 1.05, 1.35);
-  return [0, mix(level * (0.5 + 0.5 * scale), 1.3 * Math.min(1, scale), uneven), distance / 2];
+  return [0, mix(level * (0.5 + 0.5 * scale), 1.45 * Math.min(1, scale), uneven), distance / (1 + scale)];
 }
 const upper: Channel[] = ['torso', 'head', 'left arm', 'right arm'];
 const legs: Channel[] = ['root', 'left leg', 'right leg'];

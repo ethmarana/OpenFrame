@@ -410,9 +410,12 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
             if (typeof other !== 'string' || !actors.has(other) || other === e.who) return fail('needs another character');
             const mate = actors.get(other)!;
             const [one, two] = [sizeOf(e.who, f), sizeOf(other, f)];
-            if (Math.max(one, two) > 2 * Math.min(one, two)) return fail(`${e.who} and ${other} are too different in size for a ${e.action}`);
+            const ratio = Math.max(one, two) / Math.min(one, two);
+            const hug = e.action === 'hug';
+            if (ratio > (hug ? 2 : 1.7)) return fail(`${e.who} and ${other} are too different in size for a ${e.action}`);
             const goal = pointAt(mate.position, limit);
-            const gap = (distance * (one + two)) / 2;
+            // The taller one of an uneven pair bends down, which takes some room.
+            const gap = ((distance * (one + two)) / 2) * (hug || ratio < 1.2 ? 1 : 1.15);
             const start = approach(e.who, goal, gap, f);
             const mine = pointAt(actor.position, start);
             face(e.who, goal, start);
