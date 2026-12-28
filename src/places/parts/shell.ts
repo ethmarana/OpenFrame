@@ -50,7 +50,8 @@ function drawOpening(b: Builder, o: Opening, y: number) {
   for (const s of sides) trim([s * (w / 2 + t / 2 - 0.03), y, 0], [t, h, deep]);
   trim([0, y + h - 0.03, 0], [w + t * 2 + 0.12, t + 0.04, deep + 0.06]);
   if (o.kind === 'window') {
-    trim([0, y - 0.12, 0.08], [w + t * 2 + 0.16, 0.12, deep + 0.26]);
+    // A deep sill would stick out through the curtains.
+    trim([0, y - 0.12, o.curtains ? 0 : 0.08], [w + t * 2 + 0.16, 0.12, deep + (o.curtains ? 0.02 : 0.26)]);
     const cols = o.bars,
       rows = Math.max(1, Math.round((h / w) * cols));
     b.sheet('glass', '#dff3ff', [w, h], [0, y + h / 2, 0]);

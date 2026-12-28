@@ -157,3 +157,36 @@ export function laid(list: Piece[]): Piece[] {
   }
   return found;
 }
+
+// Two faces of an improvised object in the same plane flicker through each other
+// as the camera moves. The later part is lifted clear, as if laid on top.
+const LIFT = 0.008;
+const settledParts = new WeakMap<Parts, Parts>();
+export function unfight(parts: Parts): Parts {
+  const known = settledParts.get(parts);
+  if (known) return known;
+  let list = parts;
+  const rooms = parts.map((p) => boundsOf([p]));
+  for (let j = 1; j < parts.length && parts.length <= 80; j++) {
+    const by: Vec = [0, 0, 0];
+    for (const k of [2, 0, 1])
+      for (const side of ['max', 'min'] as const) {
+        if (k === 1 && side === 'min') continue; // undersides are not seen
+        const out = side === 'max' ? 1 : -1;
+        for (let round = 0; round < 4; round++) {
+          const clash = rooms.slice(0, j).some(
+            (r) =>
+              Math.abs(rooms[j][side][k] + by[k] - r[side][k]) < LIFT * 0.6 &&
+              [0, 1, 2].every((n) => n === k || Math.min(rooms[j].max[n], r.max[n]) - Math.max(rooms[j].min[n], r.min[n]) > 0.01),
+          );
+          if (!clash) break;
+          by[k] += out * LIFT;
+        }
+      }
+    if (!by.some(Boolean)) continue;
+    rooms[j] = { min: rooms[j].min.map((v, k) => v + by[k]) as Vec, max: rooms[j].max.map((v, k) => v + by[k]) as Vec };
+    list = list.map((p, i) => (i === j ? { ...p, at: p.at.map((v, k) => v + by[k]) as Vec } : p));
+  }
+  settledParts.set(parts, list);
+  return list;
+}

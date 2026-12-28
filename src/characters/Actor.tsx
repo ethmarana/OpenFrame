@@ -137,7 +137,8 @@ export function Actor({
             {worn && <group position={[0, 0.66, 0]}>{worn.torso}</group>}
             <group position={[0, 2.035, -m.pop * 0.092]} rotation={[m.pitch, m.headYaw, m.tilt]}>
               <Head who={actor} m={m} frame={frame} />
-              {worn?.head}
+              {/* The Classic head is this much larger than the Town one. */}
+              {worn && <group scale={1.65}>{worn.head}</group>}
             </group>
           </group>
         </group>

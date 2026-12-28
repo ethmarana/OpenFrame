@@ -8,7 +8,7 @@ import { placeIds } from '../src/places/registry.ts';
 import { hiddenLayers } from '../src/places/stage.ts';
 import { stageOf } from '../src/places/registry.ts';
 import { sceneSchema } from '../src/scene/schema.ts';
-import { join } from '../src/scene/shape.ts';
+import { join, unfight } from '../src/scene/shape.ts';
 import { fitOf } from '../src/scene/wear.ts';
 
 const box = (size, at = [0, 0, 0], more = {}) => ({ shape: 'box', size, color: '#888888', at, ...more });
@@ -83,6 +83,9 @@ test('people on the same mark step apart, and gaps in an object close', () => {
   assert.ok(Math.abs(cabin.at[1] - 0.5) < 0.04);
   const sparks = [box([0.1, 0.1, 0.1]), box([0.1, 0.1, 0.1], [0.3, 0.3, 0]), box([0.1, 0.1, 0.1], [-0.3, 0.5, 0]), box([0.1, 0.1, 0.1], [0, 0.9, 0])];
   assert.deepEqual(join(sparks), sparks);
+  // Two pictures in the same plane of a screen would flicker.
+  const [, one, two] = unfight([box([2, 1, 0.1]), box([1, 0.5, 0.1], [0, 0.2, 0]), box([0.8, 0.5, 0.1], [0.3, 0.3, 0])]);
+  assert.ok(one.at[2] > 0.004 && two.at[2] > one.at[2] + 0.004);
 });
 
 test('worn things turn, bend and grow with the body, and come off again', () => {

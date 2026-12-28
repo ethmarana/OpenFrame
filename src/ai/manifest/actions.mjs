@@ -125,7 +125,7 @@ export const area = {
         if (!want || at < 0) continue;
         const { actors, objects, timed } = compiled[at];
         const { start } = timed.find((t) => t.event === e);
-        const holding = [...objects.values()].some((o) => o.holds.some((h, i) => h.holder === e.who && h.start <= start + 18 && (o.holds[i + 1]?.start ?? Infinity) > start));
+        const holding = [...objects.values()].some((o) => o.holds.some((h, i) => h.holder === e.who && !h.worn && h.start <= start + 18 && (o.holds[i + 1]?.start ?? Infinity) > start));
         const thing = props.some((p) => p.id === want) ? { prop: want } : want === 'apple' ? apple : null;
         if (holding || !thing || spare.some((o) => o.who === e.who && project.shots.slice(o.line, line + 1).every((x) => x.location === s.location))) continue;
         const [x, y, z] = pointAt(actors.get(e.who).position, start);

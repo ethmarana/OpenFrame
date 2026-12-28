@@ -109,7 +109,7 @@ export const town: SetInput = {
     { part: 'bench', at: [44, 0, -8.6], width: 3.4 },
     { part: 'bollard', at: [35, 0, -4.7], repeat: { count: 5, step: [2.9, 0, 0] } },
     { part: 'market_stall', at: [53, 0, -7.4], goods: 'fruit' },
-    { part: 'bunting', at: [30, 6.6, -4.4], length: 26, sag: 1.1 },
+    { part: 'bunting', at: [26.4, 5.25, -4.9], length: 28, sag: 1.1 },
     car(-17, -2.4, 0, '#c8443c'),
     car(10, -2.7, 0, '#d8a02f'),
     car(-27, 2.4, 180, '#e6b13c', 'saloon'),

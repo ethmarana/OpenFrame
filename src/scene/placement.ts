@@ -8,7 +8,7 @@ import type { Staged } from '../places/stage.ts';
 import { drawnScale, numberAt, pointAt, valueAt, type CompiledScene, type CompiledShot, type Vec } from './compile.ts';
 import type { PlacedProject, PlacedShot } from './places.ts';
 import type { SceneObject } from './schema.ts';
-import { boxesOf, boxOf, boxOfSolid, covers, grown, join, laid, liesFlat, moved, overlap, piecesOf, reachOf, roomOfPieces, type Box, type Piece } from './shape.ts';
+import { boxesOf, boxOf, boxOfSolid, covers, grown, join, laid, liesFlat, moved, overlap, piecesOf, reachOf, roomOfPieces, unfight, type Box, type Piece } from './shape.ts';
 
 // Puts every loose object on something and out of everything else, once per project.
 // The saved file keeps what its author wrote; only the compiled copy changes. An
@@ -26,11 +26,11 @@ export type Ground = { fixed: Box[]; small: Small[]; tops: Top[]; floor: Top[]; 
 const grounds = new WeakMap<object, Ground>();
 const none: Ground = { fixed: [], small: [], tops: [], floor: [], walls: [] };
 export function groundOf({ place, location }: Pick<PlacedShot, 'place' | 'location'>): Ground {
-  const staged: Staged | undefined = place && stageOf(place);
-  const key = staged ?? painted[location];
+  const key = place ?? painted[location];
   if (!key) return none;
   let found = grounds.get(key);
   if (found) return found;
+  const staged: Staged | undefined = place && stageOf(place);
   found = { fixed: [], small: [], tops: [], floor: [], walls: [] };
   if (!staged) for (const b of painted[location]) found.fixed.push(boxOfSolid(b));
   for (const s of staged?.solids ?? []) {
@@ -50,6 +50,21 @@ export function groundOf({ place, location }: Pick<PlacedShot, 'place' | 'locati
   }
   found.walls = (staged?.walls ?? []).filter((w) => w.layer !== 'top').map(({ at, into }) => ({ at, into }));
   grounds.set(key, found);
+  return found;
+}
+// A place without some of its small things. The same request gives the same object,
+// so nothing is built twice while a project is edited.
+const emptied = new WeakMap<Place, Map<string, Place>>();
+function without(place: Place, ground: Ground, out: Set<number>): Place {
+  const list = [...(place.cleared ?? []), ...out].sort((a, b) => a - b);
+  const known = emptied.get(place) ?? new Map<string, Place>();
+  emptied.set(place, known);
+  let found = known.get(list.join());
+  if (!found) {
+    found = { ...place, cleared: list };
+    known.set(list.join(), found);
+    grounds.set(found, { ...ground, small: ground.small.filter((s) => !out.has(s.loose)) });
+  }
   return found;
 }
 const floorAt = ({ floor }: Ground, x: number, z: number) =>
@@ -289,7 +304,7 @@ export function settle(draft: CompiledScene): Placement {
   // Close gaps in improvised objects, and turn a keyboard towards whoever types on it.
   let objects = project.objects.map((o) => {
     if (o.parts) {
-      const parts = join(o.parts);
+      const parts = unfight(join(o.parts));
       if (parts !== o.parts) o = { ...o, parts };
     }
     if (o.facing !== undefined || !o.at || !draft.props.get(o.id)) return o;
@@ -353,7 +368,7 @@ export function settle(draft: CompiledScene): Placement {
     if (shot.place) {
       const mine = done.filter((d) => linesOf(d.thing.id).length).flatMap((d) => boxesOfThing(d.thing).map((b) => grown(b, 0.1)));
       const out = new Set(ground.small.filter((s) => mine.some((b) => overlap(b, s.box) > 0)).map((s) => s.loose));
-      if (out.size) cleared.set(location, { ...shot.place, cleared: [...(shot.place.cleared ?? []), ...out].sort((a, b) => a - b) });
+      if (out.size) cleared.set(location, without(shot.place, ground, out));
     }
   }
   objects = objects.map((o) => (final.has(o.id) ? { ...o, at: final.get(o.id)! } : o));

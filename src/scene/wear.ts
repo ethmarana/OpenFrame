@@ -36,5 +36,5 @@ export function fitOf(o: Pick<SceneObject, 'id' | 'parts'>, item?: PropItem): Wo
   if (hat || (!/chain|necklace|medal|tie\b|scarf|badge|sign|collar/.test(said) && Math.min(w, d) > 0.4 && h < 1.2 * w)) return place('head', [0, CROWN, 0], [mid[0], min[1], mid[2]], clamp(0.72 / Math.max(w, d), 0.5, 1.8));
   // A loop goes round the neck. Anything flatter lies on the chest.
   const loop = d > 0.5 * w;
-  return loop ? place('torso', [0, 0.95, 0], [mid[0], max[1], mid[2]], clamp(0.66 / d, 0.5, 1.8)) : place('torso', [0, 0.97, FRONT], [mid[0], max[1], min[2]], clamp(0.62 / w, 0.6, 1.8));
+  return loop ? place('torso', [0, 1.0, 0], [mid[0], max[1], mid[2]], clamp(0.76 / d, 0.5, 1.8)) : place('torso', [0, 0.97, FRONT], [mid[0], max[1], min[2]], clamp(0.62 / w, 0.6, 1.25));
 }
