@@ -1,5 +1,7 @@
 // Neutral version 1 projects. Saved files in this format must keep opening.
-import { actions, actors, cameras, locations } from '../src/timeline.ts';
+import { actors, cameras, locations } from '../src/timeline.ts';
+// Every action version 1 files could hold when they were written.
+const actions = ['idle', 'walk', 'wave', 'look', 'point', 'jump', 'dance', 'wish', 'react', 'treadmill'];
 const make = (title, shots) => ({ title, actor: 'avi', scene: 'harbor', voice: null, shots });
 const shot = (i, frames, patch) => ({
   frames,

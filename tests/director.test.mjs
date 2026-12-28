@@ -294,6 +294,6 @@ test('the two-minute sample covers every frame, actor, action, scene and camera'
   }
   assert.equal(sets.actor.size, actors.length);
   assert.equal(sets.scene.size, locations.length);
-  assert.equal(sets.action.size, Math.min(actions.length, film.shots.length));
+  assert.equal(sets.action.size, 10);
   assert.equal(sets.camera.size, 5);
 });
