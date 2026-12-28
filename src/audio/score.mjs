@@ -5,6 +5,7 @@ import { SR, perFrame, cuesFor, addEffects } from './effects.mjs';
 
 const lead = 0.05,
   tail = 0.12;
+const MAX_BREATH = 380; // characters in one recording
 
 // Keep cuts unless a line overruns. Share the deficit proportionally across
 // spare frames. Rounding cumulative totals preserves the exact requested end.
@@ -97,7 +98,21 @@ export function utterances(ep) {
     if (shot.continues && last?.at(-1) === i - 1) last.push(i);
     else groups.push([i]);
   });
-  return groups;
+  // The narrator accepts about 440 characters at once. Pause at a full stop or
+  // comma if there is one, so a long run never stops the video.
+  const text = (i) => ep.shots[i].caption.trim();
+  const size = (g) => g.reduce((n, i) => n + text(i).length + 1, 0);
+  return groups.flatMap((group) => {
+    const parts = [];
+    while (size(group) > MAX_BREATH && group.length > 1) {
+      let fits = 1;
+      while (size(group.slice(0, fits + 1)) <= MAX_BREATH) fits++;
+      const pause = group.slice(0, fits).findLastIndex((i) => /[.!?,;:…]["”']?$/.test(text(i))) + 1;
+      parts.push(group.slice(0, pause || fits));
+      group = group.slice(pause || fits);
+    }
+    return [...parts, group];
+  });
 }
 // Share the words of one utterance between its shots by counting letters, which
 // survives a narrator that joins or splits words differently from the text.

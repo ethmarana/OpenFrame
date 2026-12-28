@@ -9,7 +9,7 @@ import { walk } from '../src/animation/walk.ts';
 import { compile } from '../src/scene/compile.ts';
 import { evaluate } from '../src/scene/evaluate.ts';
 import { migrate } from '../src/scene/migrate.ts';
-import { checkAny, checkScene } from '../src/scene/project.ts';
+import { checkAny, checkScene, repair, settle } from '../src/scene/project.ts';
 import { sceneSchema } from '../src/scene/schema.ts';
 import { short, film, long, treadmill } from './fixtures.mjs';
 
@@ -184,4 +184,33 @@ test('narration and the audio cache accept version 2', async () => {
   const [shot] = r.episode.shots;
   assert.equal(audioKey({ ...r.episode, shots: [{ ...shot, camera: { type: 'close' } }] }), key);
   assert.notEqual(audioKey({ ...r.episode, shots: [{ ...shot, events: [] }] }), key);
+});
+
+test('automatic lengths settle once and stay put', () => {
+  const walk = { do: 'move', who: 'a', to: [30, 0, 0] };
+  for (const events of [[walk], [{ do: 'act', who: 'a', action: 'wave', at: { fromEnd: 0.5 } }]]) {
+    const once = settle(sceneSchema.parse(make([{ auto: true, frames: 60, events }])));
+    const again = settle(settle(once));
+    assert.equal(again.shots[0].frames, once.shots[0].frames);
+    assert.ok(once.shots[0].frames <= 180);
+  }
+});
+
+test('deleting a scene never leaves a project that cannot be saved', () => {
+  const project = sceneSchema.parse(
+    make([{ location: 'pines', camera: { type: 'insert', target: ['b', 'box'] }, speaker: 'b', characters: [{ id: 'b' }] }]),
+  );
+  const { project: fixed } = repair(project);
+  assert.deepEqual(checkScene(fixed).shots[0].camera, { type: 'insert', target: ['b'] });
+});
+
+test('heads follow a jump and an insert finds a held object', () => {
+  const jump = scene([{ events: [{ do: 'act', who: 'a', action: 'jump' }] }]);
+  const top = (f) => evaluate(jump, f).heads.find((h) => h.id === 'a').top;
+  assert.ok(top(17) < top(0) - 0.02);
+  const insert = scene([{ camera: { type: 'insert', target: 'box' } }]);
+  const [subject] = evaluate(insert, 0).subjects;
+  assert.equal(subject.id, 'box');
+  assert.equal(subject.object.holder, 'a');
+  assert.ok(subject.at[1] > 1 && subject.at[0] < -2);
 });

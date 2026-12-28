@@ -1,4 +1,4 @@
-import { checkProject, duration, MAX_FRAMES, MIN_CUT, type Episode } from '../timeline.ts';
+import { checkProject, duration, FPS, MAX_FRAMES, MIN_CUT, type Episode } from '../timeline.ts';
 import type { Word } from '../audio/captions.ts';
 import { compile } from './compile.ts';
 import { sceneSchema, type SceneEvent, type SceneProject } from './schema.ts';
@@ -27,7 +27,22 @@ export function checkScene(data: unknown): SceneProject {
 export function repair(project: SceneProject, words: Word[] = []) {
   let dropped = 0;
   for (;;) {
-    const { failed } = compile(project, words);
+    const { failed, absent } = compile(project, words);
+    if (absent.length) {
+      // Someone or something was deleted elsewhere: fall back to framing everyone.
+      const gone = (line: number, id: string) => absent.some((a) => a.line === line && a.id === id);
+      const shots = project.shots.map((s, line) => {
+        const targets = [s.camera.target ?? []].flat().filter((id) => !gone(line, id));
+        return {
+          ...s,
+          speaker: s.speaker && gone(line, s.speaker) ? undefined : s.speaker,
+          camera: { type: s.camera.type, ...(targets.length ? { target: targets } : {}) },
+        };
+      });
+      dropped += absent.length;
+      project = { ...project, shots };
+      continue;
+    }
     if (!failed.length) return { project, dropped };
     // Events waiting on a failed one get another chance once it is gone.
     const now = failed.filter((x) => x.word || typeof x.event.at !== 'object' || !('after' in x.event.at));
@@ -49,13 +64,20 @@ export function repair(project: SceneProject, words: Word[] = []) {
   }
 }
 
-// Give automatic shots time to finish their actions, up to four extra seconds.
+// A comfortable length for a line before its narration exists.
+export function readingFrames({ caption, continues }: { caption: string; continues?: boolean }) {
+  const count = caption.split(/\s+/).filter(Boolean).length;
+  return count ? Math.max(continues ? 12 : 45, Math.round((count / 2.6) * FPS) + 8) : 60;
+}
+
+// Give automatic shots time to finish their actions: at most four seconds more
+// than their line needs. The limit does not depend on earlier builds.
 export function settle(project: SceneProject, wordsFor: (p: SceneProject) => Word[] = () => []) {
-  const base = project.shots.map((s) => s.frames);
+  const limit = project.shots.map((s) => Math.max(s.frames, readingFrames(s) + 120));
   for (let i = 0; i < 24; i++) {
     const { shots } = compile(project, wordsFor(project));
     const next = shots.map(({ shot, wants }, n) =>
-      shot.auto ? Math.max(shot.frames, Math.min(wants, base[n] + 120)) : shot.frames,
+      shot.auto ? Math.max(shot.frames, Math.min(wants, limit[n])) : shot.frames,
     );
     if (next.every((f, n) => f === project.shots[n].frames)) break;
     project = { ...project, shots: project.shots.map((s, n) => ({ ...s, frames: next[n] })) };

@@ -4,7 +4,7 @@
 //   npm run compare               render them again and show what changed
 import { bundle } from '@remotion/bundler';
 import { openBrowser, renderStill, selectComposition } from '@remotion/renderer';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { tile } from './png.mjs';
 import { checkAny } from '../src/scene/project.ts';
@@ -38,11 +38,12 @@ async function stills(file) {
   const composition = await selectComposition({ ...shared, id: 'Reel' });
   let at = 0;
   const middles = inputProps.shots.map((s) => (at += s.frames) - Math.ceil(s.frames / 2));
-  const frames = option('frames')?.split(',').map(Number) ?? middles;
+  const chosen = option('frames')?.split(',').map(Number);
+  const frames = chosen ?? middles;
   const found = [];
-  for (const frame of frames) {
+  for (const [i, frame] of frames.entries()) {
     const { buffer } = await renderStill({ ...shared, composition, frame, scale });
-    found.push({ name: basename(file, '.json') + '-' + String(frame).padStart(4, '0'), buffer });
+    found.push({ name: basename(file, '.json') + (chosen ? '-frame' + frame : '-shot' + String(i + 1).padStart(2, '0')), buffer });
   }
   return found;
 }
@@ -52,33 +53,40 @@ function sheet(cells, out, columns) {
   console.log('Saved ' + out);
 }
 
-if (compare) {
-  const kept = resolve('output/compare-base');
-  const save = args.includes('--save');
-  if (save) rmSync(kept, { recursive: true, force: true });
-  mkdirSync(kept, { recursive: true });
-  const changed = [];
-  let total = 0;
-  for (const file of files.length ? files : ['episodes/story.json', 'episodes/handover.json', 'tests/version1.json'])
-    for (const still of await stills(file)) {
-      total++;
-      const path = kept + '/' + still.name + '.png';
-      if (save) writeFileSync(path, still.buffer);
-      else if (!existsSync(path)) changed.push({ ...still, name: still.name + ' new' });
-      else {
-        const before = readFileSync(path);
-        if (!before.equals(still.buffer))
-          changed.push({ name: still.name + ' before', buffer: before }, { name: still.name + ' after', buffer: still.buffer });
+try {
+  if (compare) {
+    const kept = resolve('output/compare-base');
+    const save = args.includes('--save');
+    if (save) rmSync(kept, { recursive: true, force: true });
+    mkdirSync(kept, { recursive: true });
+    const changed = [];
+    let total = 0;
+    const seen = new Set();
+    for (const file of files.length ? files : ['episodes/story.json', 'episodes/handover.json', 'tests/version1.json'])
+      for (const still of await stills(file)) {
+        total++;
+        seen.add(still.name + '.png');
+        const path = kept + '/' + still.name + '.png';
+        if (save) writeFileSync(path, still.buffer);
+        else if (!existsSync(path)) changed.push({ ...still, name: still.name + ' new' }, { ...still, name: '(same)' });
+        else {
+          const before = readFileSync(path);
+          if (!before.equals(still.buffer))
+            changed.push({ name: still.name + ' before', buffer: before }, { name: still.name + ' after', buffer: still.buffer });
+        }
       }
+    if (!save && !files.length)
+      for (const name of readdirSync(kept)) if (!seen.has(name)) console.log('Gone: ' + name);
+    if (save) console.log('Saved ' + total + ' stills to compare against.');
+    else if (changed.length) sheet(changed, base + '/changes.png', 8);
+    else console.log('All ' + total + ' stills are identical.');
+  } else {
+    for (const file of files.length ? files : ['episodes/story.json']) {
+      const cells = await stills(file);
+      sheet(cells, base + '/' + basename(file, '.json') + '.png', Math.min(6, cells.length));
     }
-  if (save) console.log('Saved ' + total + ' stills to compare against.');
-  else if (changed.length) sheet(changed, base + '/changes.png', 8);
-  else console.log('All ' + total + ' stills are identical.');
-} else {
-  for (const file of files.length ? files : ['episodes/story.json']) {
-    const cells = await stills(file);
-    sheet(cells, base + '/' + basename(file, '.json') + '.png', Math.min(6, cells.length));
   }
+} finally {
+  await browser.close({ silent: true });
+  rmSync(bundled, { recursive: true, force: true });
 }
-await browser.close({ silent: true });
-rmSync(bundled, { recursive: true, force: true });
