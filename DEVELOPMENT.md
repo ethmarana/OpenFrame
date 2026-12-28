@@ -7,6 +7,11 @@ In progress on branches, resume in this order:
 2. Restage and render the script, with sound effects on, and inspect it. The masterclass screen is held about 3 seconds too long (a pan followed by an insert of the same screen).
 3. `quant-sophie` (`3af2e7b`): first rebuild of Sophie's hair, face and dress; not yet reviewed. Also fix the hole on top of the bun style.
 
+Polish phase, asked for by the user on 2026-12-28, after the three steps above. The lighting is approved: do not change it.
+4. Write at least five sample scripts of different kinds in `tests/samples/` (original stories; home, school, street, shop, office, outdoors; dialogue, crowds, held, worn and carried things, sitting, eating, giving, vehicles, screens, a giant). Stage each live, run `defects.ts` on it, and render it.
+5. The review agent goes through every sample video shot by shot. Each error is traced to its cause and fixed in the engine, never in the sample, with a test. Render and review all samples again. Repeat until a full round finds no blocker or obvious error, then try new scripts that were not used for fixing.
+6. Then continue the roadmap below with the next unfinished steps: importing and saving models in the app, regenerating one scene, the automatic quality report, background people, music and loudness. Narration stays on hold.
+
 Known flaws, not started:
 - Scenery can block a wide shot: in the test video a park sign covers the top of the first shot.
 - A flash can white out an insert, captions can cover a held object in an insert, and the last wide shot may show someone from behind.
