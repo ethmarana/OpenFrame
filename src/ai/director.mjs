@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAX_SHOTS } from '../timeline.ts';
+import { MAX_SECONDS, MAX_SHOTS } from '../timeline.ts';
 import { MAX_CAPTION } from '../scene/schema.ts';
 import { compile } from '../scene/compile.ts';
 import { evaluate } from '../scene/evaluate.ts';
@@ -10,10 +10,19 @@ import * as light from './manifest/light.mjs';
 import * as actions from './manifest/actions.mjs';
 import * as captions from './manifest/captions.mjs';
 import * as shots from './manifest/shots.mjs';
-import { nameBook, wordsOf } from './manifest/tools.mjs';
-import { pieceText, wording } from './script.mjs';
+import { indexOf, nameBook, plain, wordsOf } from './manifest/tools.mjs';
+import { isMarked, pieceText, problemWith, rolesOf, splitScript, wording } from './script.mjs';
 
 export const MAX_SCRIPT = 12000;
+// Splits a script, or explains why it cannot become a video. Costs nothing.
+export function readScript(prompt) {
+  const text = String(prompt ?? '').trim();
+  if (text.length > MAX_SCRIPT)
+    return { error: 'Use a script of up to ' + MAX_SCRIPT.toLocaleString('en-US') + ' characters.' };
+  const script = splitScript(text);
+  const error = problemWith(script, MAX_SECONDS);
+  return error ? { error } : { script };
+}
 
 // Everything the AI may use. Each list lives beside the words that explain it and
 // the code that turns it into scene data, in src/ai/manifest/.
@@ -70,7 +79,7 @@ export function director(offered = {}) {
   // mistakes are fixed here, without another API call.
   function direct(raw, script) {
     const parsed = plan.parse(raw);
-    const { title, characters, directions, missing } = parsed;
+    const { title, characters, missing } = parsed;
     // From here on the offer includes any place this script asked for.
     const { scenes, objects, made, lost: unknown, offer } = places.area.settle(parsed, given);
     const library = models.area.carries({ characters, objects }, offer);
@@ -89,7 +98,8 @@ export function director(offered = {}) {
     });
     const person = (id) => (people.has(names.get(id)) ? names.get(id) : undefined);
 
-    const { ordered, used } = inOrder(scenes, script);
+    const roles = rolesOf(script, characters.flatMap((c) => [c.id, c.model]));
+    const { ordered, used } = inOrder({ scenes, characters }, script, roles);
     let lost = 0; // actions naming someone or something that does not exist
     const takes = ordered.map((s) => {
       const caption = wording(script, s.say);
@@ -163,11 +173,12 @@ export function director(offered = {}) {
 
     if (!built.length) throw Error('The AI returned no scenes. Try again.');
     if (built.length > MAX_SHOTS) throw Error('The script needs more than ' + MAX_SHOTS + ' scenes. Shorten it.');
-    const listed = new Set(directions);
-    script.pieces.forEach((_, i) => {
-      if (!used.has(i + 1) && !listed.has(i + 1))
-        notes.push('Left out of the video: “' + pieceText(script, i + 1) + '”');
-    });
+    // Nothing the user wrote disappears without a word.
+    const silent = script.pieces.flatMap((_, i) =>
+      used.has(i + 1) || roles[i].role === 'note' ? [] : ['“' + pieceText(script, i + 1).replace(/\s+/g, ' ') + '”'],
+    );
+    if (isMarked(roles) && silent.length) notes.push('Not spoken, taken as directions: ' + silent.join(' '));
+    else notes.push(...silent.map((t) => 'Not spoken: ' + t));
     const { project, dropped } = repair(
       oneInHand(
         present({
@@ -190,23 +201,68 @@ export function director(offered = {}) {
 }
 export const { plan, instructions, direct } = director();
 
-// Restore the script's order and use each piece once. Silent scenes stay behind
-// the line before them.
-function inOrder(scenes, script) {
-  const used = new Set();
-  let key = 0;
-  const ordered = scenes
-    .map((s) => {
-      const say = [...new Set(s.say.filter((n) => n >= 1 && n <= script.pieces.length))].sort((a, b) => a - b);
-      if (say.length) key = say[0];
-      return { ...s, say, key };
-    })
-    .sort((a, b) => a.key - b.key)
-    .flatMap((s) => {
-      const say = s.say.filter((n) => !used.has(n) && used.add(n));
-      return !say.length && s.say.length ? [] : [{ ...s, say }]; // only repeated lines
-    });
-  return { ordered, used };
+// Put the spoken pieces in the script's order, each of them once. Lines the script
+// marks as narration or speech are spoken even if the plan forgot them. A scene whose
+// lines have others in between is split there, and goes on where it left off.
+function inOrder(plan, script, roles) {
+  const scenes = plan.scenes.map((s) => ({ ...s }));
+  const owner = new Map(); // piece -> scene
+  scenes.forEach((s, k) => {
+    for (const n of s.say) if (n >= 1 && n <= script.pieces.length && !owner.has(n)) owner.set(n, k);
+  });
+  const known = scenes.length;
+  roles.forEach(({ role, by }, i) => {
+    const n = i + 1;
+    if (owner.has(n) || (role !== 'narration' && role !== 'speech')) return;
+    const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+    const speaker = by ? (plan.characters.find((c) => same(c.id, by) || same(c.model, by))?.id ?? '') : '';
+    let before = n - 1;
+    while (before && !owner.has(before)) before--;
+    const k = owner.get(before) ?? 0;
+    if (scenes[k] && scenes[k].speaker === speaker && scenes[k].say.length) return void owner.set(n, k);
+    if (!scenes[k]) return;
+    // Another voice in the same place.
+    const cast = scenes[k].cast.map((c) => ({ ...c, spot: 'stay', at: [] }));
+    scenes.push({ ...scenes[k], speaker, cast, say: [n], shots: [], actions: [], keywords: [], graphics: [] });
+    owner.set(n, scenes.length - 1);
+  });
+  const runs = [];
+  for (const n of [...owner.keys()].sort((a, b) => a - b)) {
+    const k = owner.get(n);
+    if (runs.at(-1)?.k === k) runs.at(-1).say.push(n);
+    else runs.push({ k, say: [n] });
+  }
+  const seen = new Set();
+  const ordered = runs.map(({ k, say }) => {
+    const scene = scenes[k];
+    const first = !seen.has(k);
+    seen.add(k);
+    const whole = first && runs.filter((r) => r.k === k).length === 1;
+    return { k, scene: { ...(whole ? scene : partOf(scene, wordsOf(wording(script, say)), first)), say } };
+  });
+  // Silent scenes stay behind the scene they followed.
+  for (let k = 0; k < known; k++) {
+    if (scenes[k].say.length) continue;
+    let before = k - 1;
+    while (before >= 0 && !ordered.some((o) => o.k === before)) before--;
+    const at = ordered.findLastIndex((o) => o.k === before);
+    ordered.splice(at + 1, 0, { k, scene: scenes[k] });
+  }
+  return { ordered: ordered.map((o) => o.scene), used: new Set(owner.keys()) };
+}
+// What belongs to some of a scene's words. The first part also gets whatever is not
+// tied to a word; the others find everyone where they were.
+function partOf(scene, words, first) {
+  const here = (on) => (plain(on) ? indexOf(words, on) >= 0 : first);
+  let kept = false; // "+" waits for the action before it, so it goes with it
+  const cast = first ? scene.cast : scene.cast.map((c) => ({ ...c, spot: 'stay', at: [] }));
+  return {
+    ...scene,
+    cast,
+    shots: scene.shots.filter((s) => here(s.on)),
+    actions: scene.actions.filter((a) => (a.on.trim() === '+' ? kept : (kept = here(a.on)))),
+    graphics: scene.graphics.filter((g) => here(g.on)),
+  };
 }
 
 // Whether a scene picks up in the middle of the sentence the one before it began.

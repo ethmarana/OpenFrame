@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import { FPS, MIN_CUT } from '../../timeline.ts';
 import { sceneCameras } from '../../scene/schema.ts';
+import { secondsOf } from '../script.mjs';
 import { indexOf, line, plain } from './tools.mjs';
+export { secondsOf };
 
 const about = {
   wide: 'whole bodies and the place',
@@ -43,12 +45,10 @@ const PAUSE = /[.,!?;:…—]["”')\]]*$/;
 const STOP = /[.!?…]["”')\]]*$/;
 export const hangs = (word) => small.has(plain(word)) && !PAUSE.test(word);
 const limp = (word) => weak.has(plain(word)) && !PAUSE.test(word);
-// Rough speaking time in seconds, before any narration exists.
-export const secondsOf = (words) =>
-  words.reduce((t, w) => t + 0.1 + 0.036 * plain(w).length + (STOP.test(w) ? 0.2 : PAUSE.test(w) ? 0.14 : 0), 0);
 const SHORT = 0.58, // the least that reads as a shot
   LONG = 1.45, // more than this gets another cut
-  READ = 1.9; // time to read a graphic
+  READ = 1.9, // time to read a graphic
+  MOST = 40; // planned shots considered in one scene
 // Neither may one word of the next sentence hang on: "Careful. It" / "makes".
 const clean = (words, at) =>
   at > 0 &&
@@ -60,14 +60,26 @@ const length = (words, a, b) => secondsOf(words.slice(a, b));
 // Put each planned shot on its word. Cuts that would hang or flash by move a word
 // or two, or go, whichever changes the plan least. Weighs every combination, so
 // one awkward cut does not push all the later ones off their words.
-export function placeCuts(words, planned) {
+export function placeCuts(words, given) {
   const n = words.length;
+  // No scene needs more shots than words, whatever the plan says.
+  const planned = given.slice(0, Math.min(MOST, Math.max(1, n)));
+  const spoken = [0];
+  for (const w of words) spoken.push(spoken.at(-1) + secondsOf([w]));
+  const flash = (a, b) => 14 * Math.max(0, SHORT - (spoken[b] - spoken[a]));
+  // Where each shot may start, and how far that is from what was asked.
   const wanted = planned.map((shot) => {
     const all = [];
     for (let at = indexOf(words, shot.on); at >= 0; at = indexOf(words, shot.on, at + 1)) all.push(at);
-    return all;
+    const places = [];
+    for (let to = 1; to < n; to++) {
+      if (!clean(words, to)) continue;
+      // A shot whose word is not spoken may land anywhere.
+      const off = all.length ? Math.min(...all.map((w) => (to <= w ? 0.35 : 2.2) * Math.abs(w - to))) : 0.5;
+      if (off <= 2.5) places.push({ to, off: off + (limp(words[to - 1]) ? 0.4 : 0) });
+    }
+    return places;
   });
-  const flash = (a, b) => 14 * Math.max(0, SHORT - length(words, a, b));
   // The price of leaving out some shots. An insert shows what the words name.
   const skip = (a, b) => planned.slice(a, b).reduce((n, s) => n + (s.camera === 'insert' ? 3.2 : 1.8), 0);
   // plans[i] holds, per position, the cheapest way to have shot i start there.
@@ -78,15 +90,15 @@ export function placeCuts(words, planned) {
     for (const [at, here] of plans[i]) {
       const total = here.cost + flash(at, n) + skip(i + 1);
       if (total < best.cost) best = { cost: total, i, at };
-      for (let j = i + 1; j < planned.length; j++)
-        for (let to = at + 1; to < n; to++) {
-          if (!clean(words, to)) continue;
-          // A shot whose word is not spoken may land anywhere.
-          const off = wanted[j].length ? Math.min(...wanted[j].map((w) => (to <= w ? 0.35 : 2.2) * Math.abs(w - to))) : 0.5;
-          if (off > 2.5) continue;
-          const cost = here.cost + skip(i + 1, j) + flash(at, to) + off + (limp(words[to - 1]) ? 0.4 : 0);
+      // Leaving out more than a few in a row is never worth it.
+      for (let j = i + 1; j < Math.min(planned.length, i + 9); j++) {
+        const left = here.cost + skip(i + 1, j);
+        for (const { to, off } of wanted[j]) {
+          if (to <= at) continue;
+          const cost = left + flash(at, to) + off;
           if (cost < (plans[j].get(to)?.cost ?? Infinity)) plans[j].set(to, { cost, from: { i, at } });
         }
+      }
     }
   }
   const cuts = [];

@@ -6,7 +6,7 @@ import type { SceneProject } from './scene/schema.ts';
 export const FPS = 30;
 export const MAX_SECONDS = 120;
 export const MAX_FRAMES = MAX_SECONDS * FPS;
-export const MAX_SHOTS = 60;
+export const MAX_SHOTS = 150;
 export const MIN_SHOT = 15;
 export const MIN_CUT = 6; // shortest shot inside a running sentence
 export const actors = ['avi', 'echo', 'luna', 'kit', 'milo', 'chef', 'dino'] as const;

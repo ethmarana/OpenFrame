@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { direct, director, everything } from '../src/ai/director.mjs';
+import { direct, director, everything, readScript } from '../src/ai/director.mjs';
 import { area as actionArea, fromActing } from '../src/ai/manifest/actions.mjs';
 import { fromLibrary } from '../src/ai/manifest/models.mjs';
 import { area as placeArea } from '../src/ai/manifest/places.mjs';
@@ -132,8 +132,9 @@ test('the script is staged with its exact words, speakers and carried state', ()
   assert.ok(episode.shots.every((s) => s.mood === 'sunny'));
 });
 test('model mistakes are repaired or reported locally', () => {
+  // The script marks this line as narration, so it is spoken although the plan forgot it.
   const lost = direct({ ...demo, scenes: demo.scenes.slice(0, 2) }, script);
-  assert.ok(lost.notes.some((n) => n.includes('Then he grew.')));
+  assert.deepEqual(sentences(lost.episode), sentences(direct(demo, script).episode));
   const shuffled = direct({ ...demo, scenes: [...demo.scenes].reverse() }, script);
   assert.deepEqual(sentences(shuffled.episode), sentences(direct(demo, script).episode));
   const repeated = direct({ ...demo, scenes: [...demo.scenes, demo.scenes[2]] }, script);
@@ -288,7 +289,7 @@ test('long stories cannot smuggle fields or exceed project boundaries', () => {
     { frames: 3601 },
   ])
     assert.throws(() => checked({ ...film, shots: [{ ...film.shots[0], ...patch }] }));
-  assert.throws(() => checked({ ...film, shots: Array(61).fill({ ...film.shots[0], frames: 15 }) }));
+  assert.throws(() => checked({ ...film, shots: Array(MAX_SHOTS + 1).fill({ ...film.shots[0], frames: 15 }) }));
   assert.throws(() => checked({ ...film, key: 'secret' }));
 });
 test('motions are frame deterministic and jumps land on the floor', () => {
@@ -454,4 +455,64 @@ test('a gesture that needs something in the hand gets it', () => {
   assert.deepEqual(evaluate(compiled, 20).actors[0].held.map((o) => o.id), [given.objects[0].id]);
   assert.ok(Math.abs(evaluate(compiled, 20).actors[0].facing - Math.PI / 2) < 1e-6, 'without turning around');
   assert.equal(actionArea.supply(given, everything, { wave: 'cup' }), given, 'and only once');
+});
+
+const prose = splitScript('One is here. Two is here. Three is here. Four is here.');
+const plainPlan = (scenes, more = {}) => ({ ...demo, objects: [], characters: demo.characters.slice(0, 1), scenes, directions: [], missing: [], ...more });
+const spokenIn = (episode) => episode.shots.map((s) => s.caption).filter(Boolean).join(' ');
+test('nothing the user wrote disappears without a word', () => {
+  // Plain prose filed as a direction is reported.
+  const filed = direct(plainPlan([{ ...base, cast: [kit], say: [1, 2] }], { directions: [3, 4] }), prose);
+  assert.deepEqual(filed.notes, ['Not spoken: “Three is here.”', 'Not spoken: “Four is here.”']);
+  // In a marked script, narration and speech are always spoken by the right voice.
+  const text = `Scene 1: A quiet street.
+Narrator: He waited (for hours). Then it rained.
+A cat walks by.
+Kit whispers: "Come back." He sighs.
+KIT: I miss her.
+[Fade out]
+Narrator: The end.`;
+  const marked = splitScript(text);
+  const { episode, notes } = direct(
+    plainPlan([{ ...base, cast: [kit], say: [marked.pieces.findIndex((_, i) => pieceText(marked, i + 1) === 'He waited') + 1] }], {
+      directions: marked.pieces.map((_, i) => i + 1),
+    }),
+    marked,
+  );
+  assert.deepEqual(sentences(episode), [
+    [undefined, 'He waited Then it rained.'],
+    ['kit', 'Come back. I miss her.'],
+    [undefined, 'The end.'],
+  ]);
+  assert.deepEqual(notes, ['Not spoken, taken as directions: “A cat walks by.” “He sighs.”']);
+});
+test('lines are spoken in the order of the script, whatever the plan says', () => {
+  const crossed = [
+    { ...base, cast: [kit], say: [1, 3], shots: [cut('', 'wide'), cut('Three', 'close', 'Kit')], actions: [act({ do: 'wave', who: 'Kit', on: 'Three' })] },
+    { ...base, cast: [kit], say: [4, 2] },
+  ];
+  const { episode, notes } = direct(plainPlan(crossed), prose);
+  assert.equal(spokenIn(episode), 'One is here. Two is here. Three is here. Four is here.');
+  assert.deepEqual(notes, []);
+  const waving = episode.shots.find((s) => s.events.some((e) => e.action === 'wave'));
+  assert.ok(waving.caption.includes('Three'), 'its action moved with the line');
+});
+test('hopeless scripts are refused before the AI is asked', async () => {
+  const ask = (text) => generate({ provider: 'claude' }, text, fetch, () => assert.fail('must not ask'));
+  const long = 'I walked down the old road and saw a man with a red hat. '.repeat(60);
+  assert.match((await ask(long)).error, /takes about \d+ seconds to read.*120 seconds.*Cut about \d+ words/);
+  assert.match((await ask('彼は言った。猫がいる！とても長い文章です。'.repeat(14))).error, /English/);
+  assert.match((await ask('猫'.repeat(300))).error, /English/);
+  assert.match((await ask('x'.repeat(300))).error, /no spaces/);
+  assert.match((await ask('   ')).error, /Write the script/);
+  // Directions do not count toward the length.
+  const directed = 'He walks on and on down the road.\n'.repeat(60) + 'Narrator: Hello.';
+  assert.equal(readScript(directed).error, undefined);
+});
+test('a runaway plan is staged quickly', () => {
+  const shots = Array.from({ length: 600 }, () => cut('is', 'wide'));
+  const actions = Array.from({ length: 5000 }, () => act({ do: 'jump', who: 'Kit', on: 'is' }));
+  const start = performance.now();
+  direct(plainPlan([{ ...base, cast: [kit], say: [1, 2, 3, 4], shots, actions }]), prose);
+  assert.ok(performance.now() - start < 3000);
 });
