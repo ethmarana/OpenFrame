@@ -98,13 +98,18 @@ test('every built-in model is valid, unique and measured', () => {
   assert.ok(listItems(builtIn, 'prop').length >= 12);
   for (const item of builtIn) {
     assert.deepEqual(checkItem(item), { ok: true, item }, item.id);
-    assert.ok(item.size.every((v) => v > 0 && v < 5), item.id);
+    // Whole buildings come as model files.
+    assert.ok(item.size.every((v) => v > 0 && v < (item.model.type === 'gltf' ? 20 : 7)), item.id);
     for (const at of Object.values(item.attach)) assert.ok(Math.abs(at[1]) <= item.size[1] + 0.05, item.id);
   }
   for (const item of listItems(builtIn, 'character')) for (const name of ['head', 'eyes', 'left-hand', 'right-hand', 'seat']) assert.ok(item.attach[name]);
   for (const item of listItems(builtIn, 'prop')) {
     if (item.actions.includes('hold')) assert.ok(item.attach.grip, item.id);
     if (item.actions.includes('sit')) assert.ok(item.attach.seat, item.id);
+    if (item.model.type === 'gltf') continue;
+    assert.ok(boundsOf(item.model.parts).min[1] > -0.05, item.id + ' sinks into the ground');
+    // Someone can only change the writing on a prop that has exactly one text.
+    assert.ok(item.model.parts.filter((p) => p.text).length <= 1, item.id);
   }
 });
 test('entries are found by id or name, and by kind', () => {
@@ -145,6 +150,8 @@ test('names and descriptions stay on one line', () => {
 test('turned parts are measured after turning', () => {
   const { min, max } = boundsOf([{ size: [2, 1, 1], at: [0, 0, 0], turn: [0, 0, 90] }]);
   assert.ok(Math.abs(max[1] - min[1] - 2) < 1e-9 && Math.abs(max[0] - min[0] - 1) < 1e-9);
+  const cup = boundsOf([{ shape: 'cylinder', size: [1, 1, 1], at: [0, 0, 0], taper: 1.5 }]);
+  assert.equal(cup.max[0], 0.75);
 });
 test('a GLB prop and character are measured', () => {
   const prop = inspectModel(boxes([['x', [1, 0, 0], [-1, 0, -1], [1, 3, 1], [1, 0, 0]]]), 'prop');
@@ -335,4 +342,12 @@ test('old scene objects keep their saved form, so their narration stays current'
   const checked = checkScene(project({ objects }));
   assert.deepEqual(checked.objects, objects);
   assert.equal(audioKey(checked), audioKey(checkScene(JSON.parse(JSON.stringify(checked)))));
+});
+
+test('the files delivered with the library match their entries', async () => {
+  for (const item of builtIn.filter((i) => i.model.type === 'gltf')) {
+    const { size } = inspectModel(await readFile('public/library/' + item.model.file), item.kind);
+    size.forEach((v, k) => assert.ok(Math.abs(v - item.size[k]) < 0.02, item.id + ' ' + v + ' ' + item.size[k]));
+  }
+  for (const id of ['curb_gold', 'emerald_coin', 'gold-chain']) assert.ok(findProp(builtIn, id).attach.neck, id);
 });

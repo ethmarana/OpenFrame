@@ -34,6 +34,8 @@ export const placeSchema = z.strictObject({
     .max(300)
     .refine((list) => list.reduce((n, p) => n + (p.repeat?.count ?? 1), 0) <= 900, 'Too many repeated parts')
     .default([]),
+  // Small things left out to make room, by the number `stage` gives them.
+  cleared: z.array(z.int().positive()).max(400).optional(),
   // Where people stand, sit or lie. Heights are included in `at`.
   spots: z.array(z.strictObject({ name: id, at: point, facing, pose: z.enum(['stand', 'sit', 'lie']).default('stand') })).max(60).default([]),
   // Where objects rest: the height of the surface is in `at`.

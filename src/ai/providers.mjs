@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { plan, instructions, direct, MAX_SCRIPT } from './director.mjs';
+import { plan, instructions, direct, readScript } from './director.mjs';
 import { ask, assistants, AssistantError } from './assistants.mjs';
-import { splitScript, numbered } from './script.mjs';
+import { numbered } from './script.mjs';
 
 export const credentials = z.strictObject({
   provider: z.enum(['openai', 'anthropic', 'gemini']),
@@ -18,11 +18,10 @@ export const credentials = z.strictObject({
 });
 const { $schema, ...schema } = z.toJSONSchema(plan, { target: 'draft-7' });
 
-const readScript = (prompt) => splitScript(z.string().trim().min(1).max(MAX_SCRIPT).parse(prompt));
-
 export function requestFor(config, prompt) {
   const { provider, key, model } = credentials.parse(config);
-  const script = readScript(prompt);
+  const { script, error } = readScript(prompt);
+  if (error) throw Error(error);
   const input = numbered(script);
   const system = instructions();
   // Room for reasoning plus roughly one scene per piece of script.
@@ -97,12 +96,13 @@ export function readPlan(provider, result) {
 // assistant installed on this computer.
 export async function generate(config, prompt, send = fetch, consult = ask) {
   const local = Object.hasOwn(assistants, config.provider);
-  let request, script;
+  const { script, error } = readScript(prompt);
+  if (error) return { error };
+  let request;
   try {
-    script = readScript(prompt);
     if (!local) request = requestFor(config, prompt);
   } catch {
-    return { error: 'Use a script of up to ' + MAX_SCRIPT.toLocaleString('en-US') + ' characters.' };
+    return { error: 'Check the provider, key and model name.' };
   }
   let raw;
   try {

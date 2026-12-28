@@ -1,6 +1,31 @@
 # OpenFrame development notes
 
-Status: the scene runtime and the script pipeline are done (2026-12-28). Next is the foundation in the parallel work plan, then roadmap step 2. The audit sections below describe commit `418b550`, before that work.
+Status (2026-12-28): packages A, C, D, E, F and G, object placement (`src/scene/placement.ts`, `defects.ts`, `wear.ts`) and the second set of models, screens, places and cameras are merged. 182 tests pass. The user's one-minute script staged live as 62 shots with nothing reported missing; its 1080p render took about 95 seconds.
+
+In progress on branches, resume in this order:
+1. `quant-mesh`: seated faces hidden by chairs, screens or hands, head tilt while knitting, phone inserts, blocked cameras, half-empty room wides.
+2. Restage and render the script, with sound effects on, and inspect it. The masterclass screen is held about 3 seconds too long (a pan followed by an insert of the same screen).
+3. `quant-sophie` (`3af2e7b`): first rebuild of Sophie's hair, face and dress; not yet reviewed. Also fix the hole on top of the bun style.
+
+Polish phase, asked for by the user on 2026-12-28, after the three steps above. The user likes the lighting; its standard is the reference videos in `references/style_target/`. Change it only to get closer to them.
+4. Write at least five sample scripts of different kinds in `tests/samples/` (original stories; home, school, street, shop, office, outdoors; dialogue, crowds, held, worn and carried things, sitting, eating, giving, vehicles, screens, a giant). Stage each live, run `defects.ts` on it, and render it.
+5. The review agent goes through every sample video shot by shot. Each error is traced to its cause and fixed in the engine, never in the sample, with a test. Render and review all samples again. Repeat until a full round finds no blocker or obvious error, then try new scripts that were not used for fixing.
+6. Then continue the roadmap below with the next unfinished steps: importing and saving models in the app, regenerating one scene, the automatic quality report, background people, music and loudness. Narration stays on hold.
+
+Kingdom and City models (branch `models/kingdom-and-city`, made with Codex on another computer) were reviewed and merged on 2026-12-28:
+- The entries in `public/library` are built in through `src/library/files.ts`, and the places in `models/places` through `src/places/data/delivered.ts`. A new delivery must be added to those two files and to `locations` in `src/timeline.ts`, or nothing uses it.
+- The castle and the mansion are props that `withLandmarks()` in `src/ai/manifest/places.mjs` puts in their places. The AI is not offered them, the crawling figure or the demo laptop.
+- The two chains were rebuilt in `src/library/props.ts`, because the delivered rings cut through the chest.
+- Limits: the knights' faces are part of their model, so they always smile. The dragons' wingbeat and the crawl loop in the GLB files are not played.
+
+Known flaws, not started:
+- Scenery can block a wide shot: in the test video a park sign covers the top of the first shot.
+- A flash can white out an insert, captions can cover a held object in an insert, and the last wide shot may show someone from behind.
+- Some shots are under 0.8 s, and conversations do not return to the same angle.
+- The AI may pick an older character (luna) over the new cast when the script uses that name.
+- Notes from `compile()`, such as nothing in hand to drink, do not reach the user.
+- The app cannot yet import or save models; the library code for it exists in `src/library/store.ts`.
+- The Electron window has not been tested by hand since these merges.
 
 The old sample projects, their demo scripts and the example compositions were deleted on 2026-12-28. Tests use the small projects in `tests/fixtures.mjs`; `episodes/handover.json` is the test scene. Results below that name old episodes predate this.
 
@@ -187,12 +212,12 @@ Reordered on 2026-12-28 around the owner's pipeline and the visual target. It re
 | --- | --- | --- |
 | Runtime ✓ | Checks fixed, version 2 scenes, deterministic runtime | Old projects render unchanged |
 | 1 ✓ | Script to scenes in the app, one-button video, Claude Code or Codex instead of a key | A pasted script becomes a narrated video with its wording intact |
-| 2 | Captions, cutting and close-ups: one-to-three-word colored captions, on-screen graphics, several shots per line, inserts of hands and objects, phone and photo screens | A test script averages about one cut per second and captions never cover a face |
+| 2 ✓ | Captions, cutting and close-ups: one-to-three-word colored captions, on-screen graphics, several shots per line, inserts of hands and objects, phone and photo screens | A test script averages about one cut per second and captions never cover a face |
 | 3 (on hold) | Narration: full-quality voice model, more voices, optional ElevenLabs. The user will return to this | The owner approves a voice |
-| 4 | Lighting and materials: shadows everywhere, warm and dark presets, glow, shallow focus, fabric and wood | The same scene next to a target frame reads as the same style |
-| 5 | Main characters and library: original characters built by Claude Code, props, GLB/GLTF import, saved and reused by name | The owner approves the characters; one walks, holds, talks and reacts through a whole video |
-| 6 | Places assembled from the library: first a connected town with street, park, school and house, then others from the script | A place described in a script is built, and is identical on every visit |
-| 7 | Acting: gripping hands, expressions, reactions, eye direction, more actions such as typing | Hands meet objects and faces carry the emotion |
+| 4 ✓ | Lighting and materials: shadows everywhere, warm and dark presets, glow, shallow focus, fabric and wood | The same scene next to a target frame reads as the same style |
+| 5 ✓ | Main characters and library: original characters built by Claude Code, props, GLB/GLTF import, saved and reused by name | The owner approves the characters; one walks, holds, talks and reacts through a whole video |
+| 6 ✓ | Places assembled from the library: first a connected town with street, park, school and house, then others from the script | A place described in a script is built, and is identical on every visit |
+| 7 ✓ | Acting: gripping hands, expressions, reactions, eye direction, more actions such as typing | Hands meet objects and faces carry the emotion |
 | Later | Crowds, city-scale views, music, loudness, QA report, single-scene regeneration, render cancel | |
 
 **Library rule.** Claude Code designs and builds the main characters, and the owner approves them. The AI must use those first when making a video. It creates a model only when the script needs something the library lacks, and the result is saved for later videos.
@@ -311,4 +336,4 @@ Report: commit hash; what works, with evidence; what failed or was not tested;
 
 ## Completed and remaining
 
-Completed: audit, runtime, step 1. Remaining: steps 2–7 and later work.
+Completed: audit, runtime, step 1. Steps 2 and 4–7 followed on 2026-12-28. Remaining: narration (on hold), the known flaws above and later work.

@@ -332,12 +332,13 @@ export function styleLocks(style: Look['hair']['style'], length = 1, volume = 1,
       if (style === 'bun')
         for (let i = 0; i < 14; i++) {
           const t = (i / 14) * Math.PI * 2;
-          const c: Vec = [0, 0.6, -0.42];
+          const r = 0.215 * v,
+            c: Vec = [0, 0.6 + 0.4 * (v - 1), -0.42 + 0.2 * (v - 1)];
           list.push({
             width: 0.1, thick: 0.6, blunt: 0.4, steps: 9,
             path: (u) => {
               const q = t + u * 2.2, e = -0.9 + u * 2.3;
-              return add(c, [Math.cos(q) * Math.cos(e) * 0.215, Math.sin(e) * 0.18, Math.sin(q) * Math.cos(e) * 0.215]);
+              return add(c, [Math.cos(q) * Math.cos(e) * r, Math.sin(e) * r * 0.84, Math.sin(q) * Math.cos(e) * r]);
             },
             face: (p) => unit(add(p, c, -1)),
           });
@@ -368,6 +369,48 @@ export function styleLocks(style: Look['hair']['style'], length = 1, volume = 1,
       for (const d of [-1, 1])
         list.push(fall({ root: [d * 0.06, 0.58, 0.2], a: d * 0.88, end: -0.34, width: 0.1, lift: 0.07, sweep: d * 0.06, layer: 0.02 }));
   }
+  if (style === 'ringlets') {
+    for (const d of [-1, 1]) {
+      // Two swept layers lift away from the center part and turn out at the cheek.
+      for (const k of [0, 1]) {
+        list.push({
+          width: 0.117, thick: 0.39, steps: 18, root: 0.4, shade: 1.12 - k * 0.23,
+          path: (u) => bez([
+            [0, 0.49 + k * 0.05, 0.38],
+            [d * 0.13, 0.6, 0.73],
+            [d * 0.32, 0.14, 0.69],
+            [d * (0.55 + k * 0.08), 0.015, 0.48],
+            [d * 0.7, 0.11 - k * 0.12, 0.32],
+          ], u),
+        });
+      }
+      // Keep the front spirals separate. Fill the back with overlapping curls.
+      const angles = [0.84, 1.17, 1.45, 1.73, 1.95, 2.19, 2.43, 2.67, 2.9, 3.08];
+      angles.forEach((angle, i) => {
+        const seed = i + 42 * d;
+        const lock = fall({
+          root: part(0.02 * d, i, angles.length), a: angle * d,
+          end: -(1.91 - 0.19 * (i % 3) + wild(seed) * 0.18) * length,
+          width: 0.115, layer: 0.045 * (i % 2), lift: 0.115 * v, clear,
+        });
+        // Turn the broad face of each ribbon around its own axis as it drops.
+        const coil = (y: number): Vec => {
+          const a = (0.14 - y) * (17 + wild(seed) * 3) + seed;
+          return [d * Math.cos(a), 0, Math.sin(a)];
+        };
+        const curl = (y: number) => 1 - smooth(-0.32, 0.19, y);
+        list.push({
+          ...lock, steps: 76, thick: 0.24, blunt: 0.46, shade: 0.78 + 0.5 * rnd(seed),
+          face: (p) => mix(outward(p), coil(p[1]), curl(p[1])),
+          path: (u) => {
+            const p = lock.path(u);
+            if (i === 0) p[0] -= d * 0.13 * (1 - smooth(-0.91, -0.34, p[1]));
+            return add(p, coil(p[1]), 0.107 * v * curl(p[1]));
+          },
+        });
+      });
+    }
+  }
   if (brim === Infinity) return list;
   // Under a hat, keep only the part that hangs below it. Each lock starts just
   // inside the hat, flat on the head, and regains its volume below the edge.
@@ -377,6 +420,7 @@ export function styleLocks(style: Look['hair']['style'], length = 1, volume = 1,
     if (start > 0.9 || lock.path(1)[1] > brim - 0.04) return [];
     const path = (u: number) => {
       const p = lock.path(start + (1 - start) * u);
+      if (style === 'ringlets') p[1] = Math.min(brim, p[1]);
       const flat = onScalp(p);
       return mix(p, add(flat, outward(flat), 0.004), smooth(brim - 0.16, brim - 0.01, p[1]));
     };
@@ -472,7 +516,7 @@ export function hairMesh(locks: Lock[], low: ((a: number) => number) | null, col
 }
 
 // Where each hat's edge sits on the head.
-export const brims: Record<string, number> = { cap: 0.3, beanie: 0.2, police: 0.34, sunhat: 0.3 };
+export const brims: Record<string, number> = { cap: 0.3, beanie: 0.2, police: 0.34, sunhat: 0.3, hardhat: 0.3 };
 
 export function hairOf(look: Look) {
   const { style, color, streak, length, volume } = look.hair;
@@ -523,7 +567,7 @@ export function beardMesh(kind: 'mustache' | 'full', color: string) {
         thick: 0.6,
         path: (u) => {
           const p = at(d * (0.012 + 0.2 * u + 0.018 * i * u), -0.142 - 0.007 * i - 0.05 * u * u * (1 + i * 0.12) + 0.012 * Math.sin(Math.PI * u));
-          return add(p, outward(p), 0.012 + 0.02 * Math.sin(Math.PI * u));
+          return add(p, outward(p), -0.012 + 0.018 * Math.sin(Math.PI * u)); // roots under the skin, so no air shows in profile
         },
       });
   if (kind === 'full')
@@ -537,7 +581,7 @@ export function beardMesh(kind: 'mustache' | 'full', color: string) {
           root: 0.12,
           path: (u) => {
             const p = at(a + 0.08 * wild(s + 1) * u, high + (low - high) * u);
-            return add(p, outward(p), 0.0 + 0.055 * Math.sin(Math.PI * Math.min(1, u * 1.1) * 0.8));
+            return add(p, outward(p), -0.045 + 0.085 * Math.sin(Math.PI * Math.min(1, u * 1.1) * 0.8));
           },
         });
       });

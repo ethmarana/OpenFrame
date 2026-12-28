@@ -1,4 +1,5 @@
 import { app, BrowserWindow, ipcMain, dialog, session, shell } from 'electron';
+import { MAX_SECONDS, MAX_SHOTS } from '../src/timeline.ts';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { access, mkdir, rename, rm, writeFile, readFile, stat } from 'node:fs/promises';
@@ -114,10 +115,10 @@ app
       if (src.canceled || !src.filePaths[0]) return { canceled: true };
       try {
         const file = src.filePaths[0];
-        if (!file.toLowerCase().endsWith('.json') || (await stat(file)).size > 256000) throw Error();
+        if (!file.toLowerCase().endsWith('.json') || (await stat(file)).size > 2_000_000) throw Error();
         return { episode: checked(JSON.parse(await readFile(file, 'utf8'))) };
       } catch {
-        return { error: 'Choose a valid storyboard JSON, up to 60 shots and 120 seconds.' };
+        return { error: 'Choose a valid storyboard JSON, up to ' + MAX_SHOTS + ' shots and ' + MAX_SECONDS + ' seconds.' };
       }
     });
     listen('prepare', (data) => mix(data, stage));

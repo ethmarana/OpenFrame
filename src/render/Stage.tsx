@@ -11,12 +11,23 @@ import type { Snapshot } from '../scene/evaluate';
 // Imported model files are served beside the bundle.
 const fileOf = (item?: LibraryItem) =>
   item?.model.type === 'gltf' ? staticFile('library/' + item.model.file) : undefined;
-type Shown = Pick<Snapshot['objects'][number], 'parts' | 'item' | 'text'>;
-function SceneThing({ parts, item, text, held }: Shown & { held?: boolean }) {
-  if (!item) return parts ? <Thing parts={parts} /> : null;
+type Shown = Pick<Snapshot['objects'][number], 'parts' | 'item' | 'text' | 'screen' | 'tiles' | 'grown' | 'lay'>;
+type Live = { clock: number; talking: { id?: string; open: number } }; // what moves on a screen
+type Showing = Shown & { held?: boolean; live: Live };
+function SceneThing({ lay, ...thing }: Showing) {
+  if (!lay) return <Standing {...thing} />;
+  return (
+    <group position={lay} rotation={[-Math.PI / 2, 0, 0]}>
+      <Standing {...thing} />
+    </group>
+  );
+}
+function Standing({ parts, item, text, screen, tiles, grown, held, live }: Omit<Showing, 'lay'>) {
+  const showing = { frame: live.clock, kind: screen, text, tiles, grown, talking: live.talking };
+  if (!item) return parts ? <Thing parts={parts} showing={showing} /> : null;
   return (
     <ModelGuard key={item.id} size={item.size}>
-      <Prop item={item} url={fileOf(item)} held={held} text={text} />
+      <Prop item={item} url={fileOf(item)} held={held} text={text} showing={showing} />
     </ModelGuard>
   );
 }
@@ -25,27 +36,37 @@ function SceneThing({ parts, item, text, held }: Shown & { held?: boolean }) {
 export function Stage({ snapshot, open }: { snapshot: Snapshot; open: number }) {
   const { actors, objects, beat } = snapshot;
   const { shot, local } = beat;
+  const live: Live = { clock: snapshot.frame, talking: { id: shot.speaker, open } };
   return (
     <>
       {objects.map((o) => (
-        <group key={o.id} position={o.at} rotation={[0, o.facing, 0]} scale={o.scale}>
-          <SceneThing {...o} />
+        <group key={o.id} position={o.at} rotation={[o.tip, o.facing, 0, 'YXZ']} scale={o.scale}>
+          <SceneThing {...o} live={live} />
         </group>
       ))}
       {actors.map((a) => {
         const running = a.treadmill !== null;
+        const wornOn = (bone: 'torso' | 'head') =>
+          a.worn
+            .filter((o) => o.bone === bone)
+            .map((o) => (
+              <group key={o.id} position={o.at} scale={o.scale}>
+                <SceneThing {...o} live={live} />
+              </group>
+            ));
         const rig = {
           m: a.m,
           frame: local,
           label: shot.label,
           actor: a.model,
           color: a.color,
+          worn: a.worn.length ? { torso: wornOn('torso'), head: wornOn('head') } : undefined,
           held: a.held.length ? (
             // Objects keep their own size in a larger or smaller hand.
             <group scale={1 / a.scale}>
               {a.held.map((o) => (
                 <group key={o.id} scale={o.scale}>
-                  <SceneThing {...o} held />
+                  <SceneThing {...o} live={live} held />
                 </group>
               ))}
             </group>

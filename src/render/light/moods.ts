@@ -28,6 +28,10 @@ export type Setup = {
   grade: { shadow: RGB; light: RGB; saturation: number; soften: number; contrast: number; vignette: number };
 };
 
+// Walls close by pass a lamp's light around, so a dark room still reads as a room.
+const room = (s: Setup): Setup => ({ ...s, ambient: { ...s.ambient, power: 2.2 * s.ambient.power }, lamp: { ...s.lamp, dark: 0.34 } });
+let lampRoom: Setup | undefined;
+export const setupOf = (mood: keyof typeof setups, indoor = false): Setup => (indoor && mood === 'lamp' ? (lampRoom ??= room(setups.lamp)) : setups[mood]);
 export const setups: Record<Mood, Setup> = {
   sunny: {
     sky: { high: '#0f7fc4', low: '#8fd8e6', cloud: 0.62, stars: 0, disc: null },
@@ -167,7 +171,7 @@ export const setups: Record<Mood, Setup> = {
 
 const night = new Set<SceneShot['location']>(['roof']);
 // Places without trees get no leaf shadows.
-export const treeless = new Set<SceneShot['location']>(['roof', 'harbor']);
+export const treeless = new Set<SceneShot['location']>(['roof', 'harbor', 'town_above']);
 // Shots without a mood get one from where they are and the older `lighting` value.
 export function moodOf({ mood, location, lighting }: Pick<SceneShot, 'mood' | 'location' | 'lighting'>, own?: Mood): Mood {
   if (mood) return mood;

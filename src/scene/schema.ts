@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { paces } from '../animation/gaits.ts';
 import { faceExpressions } from '../characters/look.ts';
-import { itemId, itemSchema, scenePart } from '../library/schema.ts';
+import { itemId, itemSchema, scenePart, screenKinds } from '../library/schema.ts';
 import { ownPlaceSchema } from '../places/project.ts';
 import {
   actions,
@@ -75,6 +75,8 @@ export const eventSchema = z.discriminatedUnion('do', [
   z.strictObject({ ...when, do: z.literal('take'), who: id, object: id }),
   z.strictObject({ ...when, do: z.literal('give'), who: id, object: id, to: id }),
   z.strictObject({ ...when, do: z.literal('put'), who: id, object: id, to: point.optional() }),
+  // Put something on: a chain, a hat, glasses. Taking it off is a `take` or a `put`.
+  z.strictObject({ ...when, do: z.literal('wear'), who: id, object: id }),
   // Lasting changes to a character or object. Only scale animates.
   z.strictObject({
     ...when,
@@ -102,15 +104,21 @@ export const objectSchema = z
     // Or a prop from the library, by id. `text` replaces the writing on it.
     prop: itemId.optional(),
     text: z.string().max(120).optional(),
+    // What its screen shows, for a prop that has one. The words come from `text`, in
+    // parts divided by |. In a class each part is someone's cast id or a name, with
+    // "(muted)" after it if their microphone is off.
+    screen: z.enum(screenKinds).optional(),
     // Starts in someone's hand, or at a point in a location (default: the first shot's).
     holder: id.optional(),
+    wornBy: id.optional(), // or on someone's neck, head or eyes, wherever its model fits
     at: point.optional(),
     location: location.optional(),
     facing: z.number().min(-360).max(360).optional(), // degrees; 0 looks at the camera
   })
   .refine((o) => (o.parts === undefined) !== (o.prop === undefined), 'Give an object either parts or prop')
   .refine((o) => o.text === undefined || o.prop !== undefined, 'Only a prop from the library can take text')
-  .refine((o) => (o.holder === undefined) !== (o.at === undefined), 'Give an object either holder or at');
+  .refine((o) => o.screen === undefined || o.prop !== undefined, 'Only a prop from the library can show a screen')
+  .refine((o) => [o.holder, o.wornBy, o.at].filter((v) => v !== undefined).length === 1, 'Give an object either holder, wornBy or at');
 
 // Contract fields for the packages in DEVELOPMENT.md. The renderer accepts all of
 // them; the AI is offered one only once its manifest file lists it.
@@ -124,6 +132,9 @@ export const sceneCameras = [
   'low',
   'high',
   'reaction', // tighter than close, on the face
+  'fly', // travels down the street or through the place
+  'pan', // rests on the first target until the words end, then turns slowly to the last
+  'black', // nothing at all: a hard cut to black
 ] as const;
 export const graphicSchema = z.strictObject({
   kind: z.enum(['counter', 'comment', 'sound-word', 'rewind', 'end-card']),

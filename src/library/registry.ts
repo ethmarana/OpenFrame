@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { cast } from './characters.ts';
+import { files } from './files.ts';
 import { props } from './props.ts';
 import { itemSchema, partSchema, type CharacterItem, type LibraryItem, type Part, type PropItem } from './schema.ts';
 import { STANDING } from './gltf.ts';
@@ -8,17 +9,18 @@ import { STANDING } from './gltf.ts';
 // replaced. Everything returns new data, so it is safe to use while rendering.
 export type Library = readonly LibraryItem[];
 type Vec = [number, number, number];
-type Placed = Pick<Part, 'size' | 'at' | 'turn'>;
+type Placed = Pick<Part, 'size' | 'at' | 'turn'> & Partial<Pick<Part, 'shape' | 'taper'>>;
 const round = (v: number) => +v.toFixed(4);
 
 // Room a set of parts takes up, after turning each one.
 export function boundsOf(parts: Placed[]): { min: Vec; max: Vec } {
   const min: Vec = [Infinity, Infinity, Infinity],
     max: Vec = [-Infinity, -Infinity, -Infinity];
-  for (const { size, at, turn = [0, 0, 0] } of parts) {
+  for (const { size, at, turn = [0, 0, 0], shape, taper = 1 } of parts) {
+    const wide = shape === 'cylinder' ? Math.max(1, taper) : 1; // it may flare toward the top
     const [a, b, c] = turn.map((d) => (d * Math.PI) / 180);
     for (let i = 0; i < 8; i++) {
-      let [x, y, z] = size.map((s, k) => ((i >> k) & 1 ? s : -s) / 2);
+      let [x, y, z] = size.map((s, k) => (((i >> k) & 1 ? s : -s) / 2) * (k === 1 ? 1 : wide));
       // The order three.js uses for its default angles: Z, then Y, then X.
       [x, y] = [x * Math.cos(c) - y * Math.sin(c), x * Math.sin(c) + y * Math.cos(c)];
       [x, z] = [x * Math.cos(b) + z * Math.sin(b), -x * Math.sin(b) + z * Math.cos(b)];
@@ -66,6 +68,7 @@ const source = { origin: 'built-in', license: 'Original to OpenFrame' };
 export const builtIn: Library = [
   ...cast.map(({ look, ...about }) => parseItem({ ...about, kind: 'character', source, model: { type: 'look', look } })),
   ...props.map(({ parts, ...about }) => parseItem({ ...about, kind: 'prop', source, model: { type: 'parts', parts } })),
+  ...files.map(parseItem),
 ];
 
 export const listItems = (library: Library = builtIn, kind?: LibraryItem['kind']) =>

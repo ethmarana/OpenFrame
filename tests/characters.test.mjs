@@ -44,6 +44,13 @@ test('hats cover the hair above their edge', () => {
           if (y > brim + 0.01) assert.ok(y < brim + 0.12 && Math.hypot(x, z) < 0.65, [hat, style, x, y, z].join(' '));
         }
 });
+test('long hair lies over a hood', () => {
+  const look = plain('long');
+  const p = hairOf({ ...look, top: { ...look.top, style: 'hoodie' } }).attributes.position.array;
+  // The hood reaches 0.78 behind the middle, below the neck.
+  for (let i = 0; i < p.length; i += 3)
+    if (p[i + 1] < -0.56 && p[i + 1] > -1 && p[i + 2] < 0) assert.ok(p[i + 2] < -0.75, String(p[i + 2]));
+});
 test("Dino's hair is short: it ends above the shoulders", () => {
   const p = underHat(() => 0.3, '#111111').attributes.position.array;
   let low = 0;
@@ -82,4 +89,16 @@ test('every expression draws a different face, and scenes keep their names', () 
     if (e !== 'surprised') assert.notEqual(draw(e), draw(e, { open: 0.8 }), e + ' cannot talk');
     assert.equal(draw(e, { open: 0.4 }), draw(e, { open: 0.4 }));
   }
+});
+
+test('Sophie keeps her ringlets, green irises and tiered dress on the Town rig', () => {
+  const look = lookSchema.parse(cast.find(({ id }) => id === 'sophie').look);
+  assert.equal(look.hair.style, 'ringlets');
+  assert.equal(look.face.iris, '#43865a');
+  assert.equal(look.top.style, 'sundress');
+  assert.equal(look.bottoms.ruffles, true);
+  const hair = hairOf(look);
+  hair.computeBoundingBox();
+  assert.ok(hair.boundingBox.min.y < -1.4);
+  hair.dispose();
 });

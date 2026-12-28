@@ -90,7 +90,7 @@ const whole: Channel[] = [...legs, ...upper, 'eyes', 'mouth'];
 export const LOW = 0.3; // below this height a seat is as good as the floor
 // Where to stand before sitting or lying: this far in front of the middle of the seat.
 export const standOff = (action: string, seat: number) =>
-  action === 'sit' ? (seat > LOW ? THIGH + 0.12 : 0.45) : seat > LOW ? 1.65 : seat > 0.05 ? 1.47 : 0;
+  action === 'sit' || action === 'rock' ? (seat > LOW ? THIGH + 0.12 : 0.45) : seat > LOW ? 1.65 : seat > 0.05 ? 1.47 : 0;
 const SHIN = 0.8; // longest the lower leg gets; on a higher seat the feet dangle
 function seated(c: Context, down: number, out: number): Pick<Body, 'hip' | 'feet'> {
   const back = ramp(down, 0, 0.8);
@@ -127,6 +127,9 @@ const sit: Play = (c) => {
   };
 };
 const SIT_IN = 26;
+// How far a rocking chair has tipped, forward positive. The chair and whoever sits
+// in it ask the same question, so they move as one.
+export const rocking = (f: number, clock: number) => 0.13 * ramp(f, SIT_IN, SIT_IN + 34) * (Math.sin((clock * Math.PI * 2) / 2.9) - 0.25);
 const lie: Play = (c) => {
   const { f } = c;
   const s = sit(c);
@@ -228,6 +231,22 @@ const table = {
     about: 'sits down and stays seated',
     layer: 'body', mode: 'hold', length: 30, key: 15, uses: whole, seat: true, target: 'optional', posture: 'sit',
     play: sit,
+  },
+  rock: {
+    about: 'sits in a rocking chair and rocks gently; combine with knit',
+    layer: 'body', mode: 'hold', length: 60, key: 15, uses: whole, seat: true, target: 'optional', posture: 'sit',
+    play: (c) => {
+      const s = sit(c);
+      const tip = rocking(c.f, c.clock);
+      const [x, y, z] = s.hip!;
+      // The seat swings around the floor under it; the feet stay down.
+      return {
+        ...s,
+        hip: [x, y + c.seat * (Math.cos(tip) - 1), z + c.seat * Math.sin(tip)],
+        torso: [s.torso![0] + tip, 0, 0],
+        head: [s.head![0] - 0.7 * tip, s.head![1], s.head![2]],
+      };
+    },
   },
   stand: {
     about: 'gets up from sitting, kneeling or lying',
@@ -461,13 +480,14 @@ const table = {
       const swipe = bump((f + 20) % 44, 0, 9) * ramp(f, 18, 24);
       return {
         torso: [0.05 * up, 0, 0],
-        head: [0.3 * up, -0.2 * up, 0.04 * up],
+        head: [0.26 * up, -0.14 * up, 0.04 * up],
         gaze: [-0.3 * up, -0.7 * up],
         arms: {
-          right: { at: [mix(-0.65, -0.25, up), mix(0.25, 0.52, up) + 0.012 * Math.sin(t * 2), mix(0.3, 0.6, up)] },
-          left: { at: [mix(0.65, 0.3, up), mix(0.2, 0.55, up) + 0.09 * swipe, mix(0.25, 0.62, up) + 0.03 * swipe] },
+          right: { at: [mix(-0.65, -0.26, up), mix(0.15, 0.26, up) + 0.012 * Math.sin(t * 2), mix(0.3, 0.6, up)] },
+          left: { at: [mix(0.65, 0.42, up), mix(0.1, 0.22, up) + 0.07 * swipe, mix(0.25, 0.6, up) + 0.06 * swipe] },
         },
-        grip: [0.35, 0, 0.16, 0.1, -0.45, Math.PI],
+        // At the chest and tilted back, so the face shows over it.
+        grip: [0, 0.06, 0.12, 0.1, 0.8, Math.PI],
       };
     },
   },
@@ -478,12 +498,35 @@ const table = {
       const up = spring(f - 2, 1.9, 0.75);
       const line = rest(t * 2.6, 1.1);
       const wide = clamp(load[0] / 2 + 0.17, 0.27, 0.6);
+      const tall = ramp(load[1], 0.6, 1); // a large page is held lower and flatter
       return {
         torso: [0.04 * up, 0, 0],
         head: [0.3 * up, 0.1 * line * up, 0],
         gaze: [0.7 * line, -0.6 * up],
-        arms: both((d) => ({ at: [d * mix(0.66, wide, up), mix(0.25, 0.5, up) + 0.01 * Math.sin(t * 1.8), mix(0.3, 0.62, up)] })),
-        grip: [1, 0, -0.02, 0.05, -0.5, Math.PI],
+        arms: both((d) => ({ at: [d * mix(0.66, wide, up), mix(0.15, 0.24 - 0.14 * tall, up) + 0.01 * Math.sin(t * 1.8), mix(0.3, 0.62, up)] })),
+        grip: [1, 0, 0.1, 0.06, 0.85 + 0.3 * tall, Math.PI],
+      };
+    },
+  },
+  knit: {
+    about: 'knits with two needles; combine with sit or rock',
+    layer: 'upper', needs: 'object', mode: 'loop', length: 75, key: 14, uses: [...upper, 'eyes', 'object'], object: 'both-hands',
+    play: ({ f, t }) => {
+      const up = ramp(f, 0, 14);
+      const stitch = t * 7.5; // each hand dips and circles in turn, with a short tug now and then
+      const tug = rest(t * 0.55, 1) * 0.02;
+      return {
+        torso: [0.05 * up, 0, 0.012 * Math.sin(stitch / 2) * up],
+        head: [(0.3 + 0.015 * Math.sin(stitch)) * up, 0.05 * Math.sin(t * 0.9) * up, 0],
+        gaze: [0.2 * Math.sin(t * 0.9), -0.65 * up],
+        arms: both((d) => ({
+          at: [
+            d * (mix(0.6, 0.27, up) + 0.02 * Math.sin(stitch + d) + (d === 1 ? tug : 0)),
+            mix(0.25, 0.44, up) + 0.028 * Math.sin(stitch + (d === 1 ? 0 : Math.PI)),
+            mix(0.35, 0.6, up) + 0.018 * Math.cos(stitch + (d === 1 ? 0 : Math.PI)),
+          ],
+        })),
+        grip: [1, 0, 0.03, 0.12, 0, 0],
       };
     },
   },
