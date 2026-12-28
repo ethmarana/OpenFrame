@@ -69,7 +69,7 @@ export function useCloth(look: Look) {
       sleeve: vest ? fabric(top.inner, 'plain', top.accent) : fabric(top.color, top.pattern, top.accent),
       bottom: fabric(bottoms.color, bottoms.pattern, bottoms.accent),
     };
-  }, [JSON.stringify([top, bottoms])]);
+  }, [JSON.stringify([top, bottoms, look.skin])]);
 }
 type Cloth = ReturnType<typeof useCloth>;
 
@@ -88,10 +88,10 @@ export function BuiltTorso({ look, cloth, stride, lap = 0, rise = 0 }: { look: L
   const parts = useParts(
     () => ({
       torso: slab(1.985, 1.997, depth, 0.05, width, 10, true),
-      skirt: bottoms.style === 'skirt' ? skirtMesh(open ? 0.93 : 1.02, 0.28) : null,
+      skirt: bottoms.style === 'skirt' ? skirtMesh(open ? 0.93 : 1.02, 0.28, bottoms.ruffles) : null,
       shawl: shawl ? fabric(shawl.color, 'knit', shade(shawl.color, 1.2)) : null,
     }),
-    [body, depth, bottoms.style, open, shawl?.color],
+    [body, depth, bottoms.style, bottoms.ruffles, open, shawl?.color],
   );
   const front = useMemo(() => {
     const neck = top.style === 'jacket' ? 0.36 : top.style === 'vest' ? 0.42 : 0.4;
@@ -112,7 +112,7 @@ export function BuiltTorso({ look, cloth, stride, lap = 0, rise = 0 }: { look: L
         <meshStandardMaterial attach="material-0" map={cloth.torso} roughness={0.92} />
         <meshStandardMaterial attach="material-1" map={cloth.top} roughness={0.92} />
       </mesh>
-      {!collared && top.style !== 'hoodie' && (
+      {!collared && top.style !== 'sundress' && top.style !== 'hoodie' && (
         <mesh castShadow receiveShadow position={[0, 0.985, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[0.5, 0.055, 10, 40]} />
           <meshStandardMaterial color={open ? shade(top.inner, 0.85) : trim} roughness={0.9} />
@@ -186,7 +186,7 @@ export function BuiltTorso({ look, cloth, stride, lap = 0, rise = 0 }: { look: L
           <meshStandardMaterial map={cloth.bottom} roughness={0.92} side={2} />
         </mesh>
       )}
-      {parts.skirt && !open && <B at={[0, -0.88, 0]} size={[2.03, 0.13, depth + 0.05]} radius={0.03} color={shade(bottoms.color, 0.75)} />}
+      {parts.skirt && !open && <B at={[0, -0.88, 0]} size={[2.03, 0.13, depth + 0.05]} radius={0.03} color={bottoms.ruffles ? trim : shade(bottoms.color, 0.75)} />}
       {bottoms.style === 'overalls' && (
         <>
           <Limb at={[0, -0.86, 0]} size={[2.03, 0.27, depth + 0.05]} radius={0.03} map={cloth.bottom} />
@@ -354,6 +354,7 @@ export function BuiltTorso({ look, cloth, stride, lap = 0, rise = 0 }: { look: L
 // Hangs from the shoulder. The hand is the last part of the block.
 export function BuiltArm({ look, cloth, side }: { look: Look; cloth: Cloth; side: number }) {
   const { top, skin, accessories } = look;
+  if (top.style === 'sundress' && top.sleeves === 'none') return <Limb at={[0, -0.54, 0]} size={[0.945, 1.98, 0.947]} radius={0.07} color={skin} />;
   const long = top.sleeves === 'long';
   const cuff = top.sleeves === 'none' ? 0.1 : long ? 1.5 : 0.864;
   const trim = top.trim ?? shade(top.color, 0.72);

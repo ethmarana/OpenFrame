@@ -369,6 +369,29 @@ export function styleLocks(style: Look['hair']['style'], length = 1, volume = 1,
       for (const d of [-1, 1])
         list.push(fall({ root: [d * 0.06, 0.58, 0.2], a: d * 0.88, end: -0.34, width: 0.1, lift: 0.07, sweep: d * 0.06, layer: 0.02 }));
   }
+  if (style === 'ringlets') {
+    // Split the crown down the middle. Each ribbon follows the scalp before
+    // coiling over the shoulders, with shorter curls framing the cheeks.
+    for (const d of [-1, 1]) {
+      spread(18, 0.73, Math.PI).forEach((angle, i) => {
+        const seed = i + 42 * d;
+        const lock = fall({
+          root: part(0.025 * d, i, 18), a: angle * d,
+          end: -(1.62 + wild(seed) * 0.48 - (i < 2 ? 0.32 : 0)) * length,
+          width: 0.093, layer: 0.035 * (i % 2), lift: 0.108 * v, clear,
+        });
+        list.push({
+          ...lock, steps: 43, thick: 0.72, blunt: 0.39, shade: 0.72 + 0.58 * rnd(seed),
+          path: (u) => {
+            const [x, y, z] = lock.path(u);
+            const phase = (4.7 + wild(seed) * 1.2) * 2 * Math.PI * u + seed;
+            const r = 0.052 * v * smooth(0, 0.35, u);
+            return [x + d * r * Math.cos(phase), y, z + r * Math.sin(phase)];
+          },
+        });
+      });
+    }
+  }
   if (brim === Infinity) return list;
   // Under a hat, keep only the part that hangs below it. Each lock starts just
   // inside the hat, flat on the head, and regains its volume below the edge.
@@ -378,6 +401,7 @@ export function styleLocks(style: Look['hair']['style'], length = 1, volume = 1,
     if (start > 0.9 || lock.path(1)[1] > brim - 0.04) return [];
     const path = (u: number) => {
       const p = lock.path(start + (1 - start) * u);
+      if (style === 'ringlets') p[1] = Math.min(brim, p[1]);
       const flat = onScalp(p);
       return mix(p, add(flat, outward(flat), 0.004), smooth(brim - 0.16, brim - 0.01, p[1]));
     };

@@ -35,7 +35,7 @@ export const area = {
   prompt: ({ models, props, places }) => [
     'MODELS: ' +
       line(models) +
-      '. Use a model the script names. Cast dino as the lead, and as a narrator who says "I", unless the script clearly describes someone else. Prefer the first ones listed. Otherwise take the closest and add the character to `missing`. One id per character throughout.',
+      '. Use a model the script names. Cast dino as the lead, and as a narrator who says "I", unless the script clearly describes someone else. Cast sophie as the female lead or romantic interest unless the script specifies someone else. Prefer the first ones listed. Otherwise take the closest and add the character to `missing`. One id per character throughout.',
     (props.length
       ? 'PROPS: ' + line(props) + '. Prefer these: set `prop` and leave `parts` empty. `text` is what a note, sign or screen says, else "". For anything else set `prop` to "custom" and build it'
       : 'Build `objects`') +

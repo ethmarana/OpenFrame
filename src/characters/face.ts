@@ -31,7 +31,7 @@ export function drawFace(c: CanvasRenderingContext2D, state: FaceState) {
   const shut = state.blink || expression === 'eyes-closed';
   const shift = 9 * state.gaze + (expression === 'embarrassed' ? 7 : expression === 'smug' ? 3 : 0);
   const [ew, eh] = { oval: [13.5, 25], round: [16.5, 23], small: [10.5, 17] }[look.eyes];
-  const brow = { thin: 4.5, normal: 7, thick: 11 }[look.brows];
+  const brow = { thin: look.iris ? 2.4 : 4.5, normal: 7, thick: 11 }[look.brows];
   const browInk = look.browColor ?? ink;
   c.lineCap = 'round';
   c.lineJoin = 'round';
@@ -149,7 +149,44 @@ export function drawFace(c: CanvasRenderingContext2D, state: FaceState) {
       line([x - 17, 12, x, 21 + (look.lashes ? 4 : 0), x + 17, 12], 6.5);
       if (look.lashes) for (const k of [0, 1]) line([x + d * (16 - k * 9), 14 + k * 3, x + d * (20 - k * 9), 18 + k * 4, x + d * (22 - k * 8), 22 + k * 4], 3.6);
     } else if (expression === 'love') heart(x, 12, 21, '#e8335f'), oval(x - 9, 3, 3.6, 4.6, 'rgba(255,255,255,0.85)');
-    else if (expression === 'scared') {
+    else if (look.iris) {
+      c.save();
+      c.translate(d * 57, 22 - 5 * s);
+      c.scale(d, 1 + 0.24 * s);
+      const tilt = expression === 'sad' ? 0.23 : expression === 'angry' ? -0.28 : 0;
+      c.rotate(tilt);
+      if (expression === 'smug') c.scale(1, 0.62);
+      const lid = new Path2D('M-34 1 Q-21 -32 34 -14 Q31 26 -4 23 Q-32 23 -34 1');
+      c.fillStyle = '#fff8f1';
+      c.fill(lid);
+      c.strokeStyle = '#492e2c';
+      c.lineWidth = 1.4;
+      c.stroke(lid);
+      c.save();
+      c.clip(lid);
+      c.translate(-5 + d * shift, 0);
+      const iris = c.createLinearGradient(0, -15, 0, 23);
+      iris.addColorStop(0, '#0e1918');
+      iris.addColorStop(0.62, look.iris);
+      iris.addColorStop(1, '#99c478');
+      c.fillStyle = iris;
+      c.beginPath();
+      c.ellipse(0, 0, expression === 'scared' ? 13 : 22, 26, 0, 0, 2 * Math.PI);
+      c.fill();
+      c.lineWidth = 2.5;
+      c.strokeStyle = '#132623';
+      c.stroke();
+      oval(0, -5, 9, 18, '#10201e');
+      oval(-6, -9, 4, 5, '#ffffff');
+      oval(11, 13, 2.7, 2.7, '#ffffff');
+      oval(4, 5, 1.4, 1.4, '#ffffff');
+      c.restore();
+      c.fillStyle = ink;
+      c.fill(new Path2D('M-35 4 Q-23 -32 23 -22 Q38 -16 45 -20 L29 7 L30 -10 Q-14 -27 -35 4'));
+      if (look.lashes) c.fill(new Path2D('M12 -20 L22 -31 L19 -19 M25 -19 L36 -26 L31 -16 M28 6 L36 8 L26 10'));
+      line([-26, -19, -3, -36, 26, -26], 1.1, browInk);
+      c.restore();
+    } else if (expression === 'scared') {
       oval(x, 10, 26, 30, '#fbfaf6', 5.5);
       oval(x + shift * 0.4, 12, 6, 7.5, ink);
       lash(-6);
@@ -247,6 +284,7 @@ export function drawFace(c: CanvasRenderingContext2D, state: FaceState) {
     line([mx - 21, 70, mx + 14, 78, mx + 31, 54], 6.5, lips ?? ink);
     line([mx + 26, 51, mx + 32, 52, mx + 36, 57], 4.5, lips ?? ink);
   } else if (expression === 'embarrassed') wavy(mx, 68, 20, 4.5, 3, 6);
+  else if (look.iris) line([-11, 73, 0, 70, 11, 73], 2.3, lips ?? ink);
   else if (look.wrinkles) line([-24, 64, 0, 78, 24, 64], 5.5, lips ?? ink);
   else line([-29, 60, 0, 84, 29, 60], 6.5, lips ?? ink);
 

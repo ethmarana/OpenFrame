@@ -18,9 +18,23 @@ export const cast: Entry[] = [
     },
   },
   {
+    id: 'sophie',
+    name: 'Sophie',
+    description: 'Default female lead and romantic interest. Long blonde ringlets, green eyes, frilly cream sundress and gold pendant.',
+    look: {
+      skin: '#f6c6a6', height: 0.96, head: 1.16, body: 'waist',
+      face: { eyes: 'round', iris: '#43865a', lashes: true, brows: 'thin', browColor: '#704127', blush: true, lips: '#813f40' },
+      hair: { style: 'ringlets', color: '#efbf71' },
+      top: { style: 'sundress', color: '#ffeaca', trim: '#fff8e8', sleeves: 'none' },
+      bottoms: { style: 'skirt', color: '#ffedcf', ruffles: true },
+      shoes: { style: 'formal', color: '#f5deb8' },
+      accessories: [{ kind: 'necklace', color: '#fff5dc', trim: '#d59837' }],
+    },
+  },
+  {
     id: 'ruby',
     name: 'Ruby',
-    description: 'Teenage girl, love interest. Long coral-red hair with bangs, cream cardigan, teal top, plain plum skirt, knee socks.',
+    description: 'Teenage girl, supporting cast. Long coral-red hair with bangs, cream cardigan, teal top, plain plum skirt, knee socks.',
     look: {
       skin: '#f6cfb0',
       height: 0.96,

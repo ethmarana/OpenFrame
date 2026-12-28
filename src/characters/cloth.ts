@@ -91,7 +91,7 @@ export const fabric = (color: string, pattern: Pattern, accent: string) => finis
 
 const PX = 256; // per rig unit on the shirt front
 // Front and back of the torso, side by side, each two units square.
-export function torsoTexture({ top }: Look) {
+export function torsoTexture({ top, skin }: Look) {
   const [c, g] = canvas(PX * 4, PX * 2);
   const open = top.style === 'blazer' || top.style === 'jacket' || top.style === 'vest';
   const cloth = g.createPattern(tile(top.color, top.pattern, top.accent), 'repeat')!;
@@ -124,6 +124,29 @@ export function torsoTexture({ top }: Look) {
     g.fillStyle = shade(color, 0.5);
     for (const d of [-1, 1]) g.fillRect(x + d * r * 0.35 - 1, y - 1, 2.4, 2.4);
   };
+  if (top.style === 'sundress') {
+    // Straps, scalloped neckline and gathering at the drawstring.
+    g.fillStyle = skin;
+    for (const x of [0, 512]) {
+      g.fillRect(x, 0, 62, 148);
+      g.fillRect(x + 450, 0, 62, 148);
+      g.beginPath();
+      g.moveTo(x + 99, 0);
+      for (let i = 0; i <= 314; i++) {
+        const t = i / 314;
+        g.lineTo(x + 99 + i, 110 + 70 * Math.sin(t * Math.PI) + 5 * Math.sin(32 * Math.PI * t));
+      }
+      g.lineTo(x + 413, 0);
+      g.fill();
+      g.strokeStyle = trim;
+      g.lineWidth = 10;
+      g.stroke();
+    }
+    for (let y = 196; y < 330; y += 18) {
+      for (const d of [-1, 1]) stitch([256, y, 256 + d * 48, y - 12, 256 + d * 108, y - 17], 4, shade(top.color, 0.86));
+    }
+    stitch([256, 180, 256, 339], 9, trim);
+  }
   if (top.style === 'tee' || top.style === 'sweater' || open) {
     // Neckline under the chin.
     g.beginPath();
@@ -323,13 +346,13 @@ export function slab(w: number, h: number, d: number, radius: number, wide: (v: 
 }
 
 // Pleated cloth hanging from the waist. The hem is wider than the waist.
-export function skirtMesh(length: number, flare: number) {
+export function skirtMesh(length: number, flare: number, ruffles = false) {
   const p: number[] = [],
     uv: number[] = [],
     index: number[] = [];
   const pleats = 36,
     around = pleats * 4,
-    rows = 6;
+    rows = ruffles ? 16 : 6;
   for (let j = 0; j <= rows + 1; j++)
     for (let i = 0; i <= around; i++) {
       const u = Math.min(1, j / rows);
@@ -339,8 +362,10 @@ export function skirtMesh(length: number, flare: number) {
       const box = Math.pow(Math.pow(Math.abs(s), 7) + Math.pow(Math.abs(c), 7), -1 / 7);
       const fold = [0, 0.7, 1, 0.55][i % 4] * 0.05 * (0.25 + 0.75 * u);
       const inside = j > rows ? -0.07 : 0; // turn the hem under
-      const out = 1 + flare * u;
-      p.push(s * box * (1.015 + inside) * (1 + flare * 0.42 * u) + s * fold, -length * u, c * box * (0.52 + inside) * out + c * fold);
+      const tier = ruffles ? [0, 0, 0, 0, 0.015, 0.05, 0.09, 0.14, 0, 0, 0, 0, 0.015, 0.045, 0.08, 0.11, 0.14][Math.min(j, rows)] : 0;
+      const scallop = tier * (0.23 * Math.cos(18 * a) - 0.36);
+      const out = 1 + flare * u + tier;
+      p.push(s * box * (1.015 + inside) * (1 + flare * 0.42 * u + tier * 0.46) + s * fold, -length * u + scallop, c * box * (0.52 + inside) * out + c * fold);
       uv.push((i / around) * 6, -length * u);
     }
   for (let j = 0; j <= rows; j++)

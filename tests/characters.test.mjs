@@ -90,3 +90,15 @@ test('every expression draws a different face, and scenes keep their names', () 
     assert.equal(draw(e, { open: 0.4 }), draw(e, { open: 0.4 }));
   }
 });
+
+test('Sophie keeps her ringlets, green irises and tiered dress on the Town rig', () => {
+  const look = lookSchema.parse(cast.find(({ id }) => id === 'sophie').look);
+  assert.equal(look.hair.style, 'ringlets');
+  assert.equal(look.face.iris, '#43865a');
+  assert.equal(look.top.style, 'sundress');
+  assert.equal(look.bottoms.ruffles, true);
+  const hair = hairOf(look);
+  hair.computeBoundingBox();
+  assert.ok(hair.boundingBox.min.y < -1.4);
+  hair.dispose();
+});
