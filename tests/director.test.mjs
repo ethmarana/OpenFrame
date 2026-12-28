@@ -67,6 +67,8 @@ const demo = {
   ],
   directions: ['Scene 1:', 'a busy market.', '(The seller hands him the apple.)', 'Kit says:'].map(at),
   missing: ['a fruit stall'],
+  // Asked for only while something can build new places.
+  ...(everything.newPlaces ? { newPlaces: [] } : {}),
 };
 demo.directions.push(...texts.flatMap((t, i) => (t === 'Narrator:' ? [i + 1] : [])));
 // The spoken lines, whatever number of shots each is cut into.
@@ -421,6 +423,7 @@ test('built places bring spots, seats and surfaces, and new ones can be requeste
   const spotsOf = () => [
     { name: 'path', at: [0, 0, 0], facing: 0, pose: 'stand' },
     { name: 'bench_left', at: [-1, 0.7, -2], facing: 10, pose: 'sit' },
+    ...[1, 2, 3].map((n) => ({ name: 'desk_' + n, at: [n, 0.7, -4], facing: 0, pose: 'sit' })),
   ];
   const offer = {
     places: fromPlaces(list, spotsOf, () => [{ name: 'table', at: [2, 1.1, -1], size: [1, 1] }]),
@@ -428,7 +431,7 @@ test('built places bring spots, seats and surfaces, and new ones can be requeste
     gestures: fromActing({ sit: { about: 'sits', seat: true } }),
   };
   const staged = director(offer);
-  assert.match(staged.instructions(), /square \(Green park; mood golden; spots path bench_left\*; surfaces table\)/);
+  assert.match(staged.instructions(), /square \(Green park; mood golden; spots path bench_left\* desk_1\.\.3\*; surfaces table\)/);
   const scene = { ...base, cast: [{ id: 'Kit', spot: 'bench_left', at: [] }] };
   const request = { id: 'Old Library!', kind: 'library', size: 'large', style: 'cozy', contents: ['clock', 'clock'] };
   const raw = {

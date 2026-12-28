@@ -13,15 +13,14 @@ export const places = [
   { id: 'pines', about: 'mountain forest' },
   { id: 'bakery', about: 'bakery shop front' },
 ].filter((p) => locations.includes(p.id));
-// The places package's list, `placeList()`, with `spotsOf` and `restsOf` for the points.
+// The named points of one place, from the places package's `spotsOf` and `restsOf`.
+export const pointsFrom = (spots, rests) => ({
+  spots: spots.map(({ name, at, facing, pose }) => ({ id: name, at, facing, pose })),
+  surfaces: rests.map(({ name, at }) => ({ id: name, at })),
+});
+// The package's whole list, `placeList()`.
 export const fromPlaces = (list, spotsOf, restsOf) =>
-  list.map(({ id, about, mood }) => ({
-    id,
-    about: about.replace(/\.$/, ''),
-    mood,
-    spots: spotsOf(id).map(({ name, at, facing, pose }) => ({ id: name, at, facing, pose })),
-    surfaces: restsOf(id).map(({ name, at }) => ({ id: name, at })),
-  }));
+  list.map(({ id, about, mood }) => ({ id, about: about.replace(/\.$/, ''), mood, ...pointsFrom(spotsOf(id), restsOf(id)) }));
 // What a new place may be asked for: { kinds, sizes, styles, contents }, plus
 // `points(request)`, which returns the spots and surfaces it will have. Null while
 // nothing can build one.
@@ -33,12 +32,23 @@ export const spotIn = (offer, place, id) => offer.places.find((p) => p.id === pl
 export const surfaceIn = (offer, place, id) => offer.places.find((p) => p.id === place)?.surfaces?.find((s) => s.id === id);
 
 const seat = (spot, { gestures }) => gestures.some((g) => g.id === spot?.pose && g.target);
+// "desk_1 desk_2 desk_3" reads as "desk_1..3".
+function short(names) {
+  const out = [];
+  for (const name of names) {
+    const [, stem, n, star] = /^(.*_)(\d+)(\*?)$/.exec(name) ?? [];
+    const last = out.at(-1);
+    if (stem && last?.stem === stem && last.to === n - 1) last.to = +n;
+    else out.push({ name, stem, from: +n, to: +n, star });
+  }
+  return out.map((x) => (x.to > x.from ? x.stem + x.from + '..' + x.to + x.star : x.name)).join(' ');
+}
 const describe = (p) => {
   const facts = [
     p.about,
     p.mood && 'mood ' + p.mood,
-    p.spots?.length && 'spots ' + p.spots.map((s) => s.id + (s.pose === 'sit' || s.pose === 'lie' ? '*' : '')).join(' '),
-    p.surfaces?.length && 'surfaces ' + p.surfaces.map((s) => s.id).join(' '),
+    p.spots?.length && 'spots ' + short(p.spots.map((s) => s.id + (s.pose === 'sit' || s.pose === 'lie' ? '*' : ''))),
+    p.surfaces?.length && 'surfaces ' + short(p.surfaces.map((s) => s.id)),
   ];
   return p.id + ' (' + facts.filter(Boolean).join('; ') + ')';
 };
