@@ -1,5 +1,4 @@
-import { Block as B } from '../Blocks';
-import type { Episode } from '../timeline';
+import { SetBlock as B, rnd, seq } from './shared';
 
 function House({
   x,
@@ -7,35 +6,57 @@ function House({
   h,
   paint,
   roof,
+  wall = 'brick',
 }: {
   x: number;
   z: number;
   h: number;
   paint: string;
   roof: string;
+  wall?: 'brick' | 'plaster';
 }) {
   return (
     <group position={[x, 0, z]}>
-      <B at={[0, h / 2, 0]} size={[3.3, h, 2.4]} color={paint} />
-      <B at={[0, h, 0]} size={[3.55, 0.22, 2.65]} color={roof} />
-      <B at={[0, h - 0.19, 0]} size={[3.42, 0.17, 2.52]} color="#ffeacc" />
-      <B at={[-0.77, h + 0.36, -0.6]} size={[0.42, 0.56, 0.49]} color={paint} />
-      <B at={[0, 0.85, 1.24]} size={[2.48, 1.7, 0.1]} color="#224766" />
-      <B at={[0, 0.85, 1.32]} size={[0.1, 1.7, 0.05]} color="#ffdfa8" />
-      {[-0.84, 0, 0.84].map((i) => (
+      <B at={[0, h / 2, 0]} size={[3.3, h, 2.4]} color={paint} grain={wall} />
+      <B at={[0, h - 0.12, 0]} size={[3.5, 0.2, 2.6]} color="#efe3cc" grain="wood" />
+      {[-1, 1].map((s) => (
+        <B
+          key={s}
+          at={[0, h + 0.56, s * 0.71]}
+          size={[3.75, 0.16, 1.95]}
+          color={roof}
+          grain="shingle"
+          turn={[s * 0.62, 0, 0]}
+        />
+      ))}
+      {[0, 1, 2, 3].map((i) => (
+        <B key={i} at={[0, h + 0.13 + i * 0.25, 0]} size={[3.28, 0.26, 2.1 - i * 0.62]} color={paint} grain={wall} />
+      ))}
+      <B at={[-0.95, h + 1.05, -0.3]} size={[0.46, 1.1, 0.5]} color="#8c5648" grain="brick" />
+      <B at={[-0.95, h + 1.63, -0.3]} size={[0.56, 0.12, 0.6]} color="#d9cdb8" />
+      <B at={[0, 0.85, 1.24]} size={[2.48, 1.7, 0.1]} color="#29516e" lit="window" rough={0.18} />
+      {[-1.2, -0.42, 0.42, 1.2].map((i) => (
+        <B key={i} at={[i, 0.85, 1.31]} size={[0.11, 1.75, 0.08]} color="#efe3cc" grain="wood" />
+      ))}
+      <B at={[0, 0.2, 1.31]} size={[2.5, 0.42, 0.1]} color={roof} grain="wood" />
+      {[-0.84, 0.84].map((i) => (
         <group key={i} position={[i, h - 1.19, 1.24]}>
-          <B at={[0, 0, 0]} size={[0.65, 1.1, 0.13]} color="#ffebbe" />
-          <B at={[0, 0, 0.08]} size={[0.51, 0.95, 0.08]} color="#42769b" />
-          <B at={[0, 0.1, 0.15]} size={[0.57, 0.068, 0.07]} color="#fff6de" />
-          <B at={[0, -0.54, 0.09]} size={[0.77, 0.09, 0.22]} color="#fff0c5" />
+          <B at={[0, 0, 0]} size={[0.75, 1.16, 0.13]} color="#f3e9d4" />
+          <B at={[0, 0, 0.06]} size={[0.6, 1.0, 0.08]} color="#3b6f92" lit="window" rough={0.18} />
+          <B at={[0, 0.06, 0.12]} size={[0.62, 0.06, 0.07]} color="#f3e9d4" />
+          <B at={[0, 0, 0.12]} size={[0.05, 1.02, 0.07]} color="#f3e9d4" />
+          <B at={[0, -0.62, 0.12]} size={[0.92, 0.1, 0.28]} color="#f3e9d4" />
+          {[-1, 1].map((s) => (
+            <B key={s} at={[s * 0.5, 0, 0.03]} size={[0.24, 1.16, 0.09]} color={roof} grain="wood" />
+          ))}
         </group>
       ))}
       {Array.from({ length: 9 }, (_, i) => (
         <B
           key={i}
           at={[(i - 4) * 0.34, 1.91, 1.49]}
-          size={[0.34, 0.18, 0.77]}
-          color={i % 2 ? '#fff5d3' : roof}
+          size={[0.34, 0.1, 0.8]}
+          color={i % 2 ? '#f6ead0' : roof}
           turn={[0.32, 0, 0]}
         />
       ))}
@@ -43,61 +64,83 @@ function House({
   );
 }
 
-function Tree({ x, z, h }: { x: number; z: number; h: number }) {
+// An old street lamp. Moods decide how brightly it burns.
+function Lamp({ x, z }: { x: number; z: number }) {
+  const iron = '#23262e';
   return (
     <group position={[x, 0, z]}>
-      <B at={[0, 0.8, 0]} size={[0.22, 1.6, 0.22]} color="#7b4933" />
-      <B at={[0, 1.55, 0]} size={[1.39, 0.85, 1.29]} color="#159469" radius={0.13} />
-      <B at={[-0.16, 2, 0.04]} size={[1.26, h, 1.12]} color="#55bd63" radius={0.12} />
-      <B at={[-0.2, 2 + h / 2, 0]} size={[0.84, 0.59, 0.87]} color="#99d84b" radius={0.11} />
+      <B at={[0, 0.2, 0]} size={[0.3, 0.4, 0.3]} color={iron} radius={0.04} rough={0.5} />
+      <B at={[0, 1.65, 0]} size={[0.11, 3, 0.11]} color={iron} radius={0.03} rough={0.5} />
+      <B at={[0, 3.12, 0]} size={[0.3, 0.07, 0.3]} color={iron} rough={0.5} />
+      <B at={[0, 3.38, 0]} size={[0.27, 0.46, 0.27]} color="#ffe2a6" lit="lamp" />
+      {[-1, 1].map((s) => (
+        <group key={s}>
+          <B at={[s * 0.15, 3.38, 0.15]} size={[0.035, 0.48, 0.035]} color={iron} />
+          <B at={[s * 0.15, 3.38, -0.15]} size={[0.035, 0.48, 0.035]} color={iron} />
+        </group>
+      ))}
+      <B at={[0, 3.66, 0]} size={[0.44, 0.1, 0.44]} color={iron} radius={0.03} rough={0.5} />
+      <B at={[0, 3.78, 0]} size={[0.24, 0.16, 0.24]} color={iron} radius={0.04} rough={0.5} />
     </group>
   );
 }
 
-export function Market({ scene }: { scene: Episode['scene'] }) {
-  const dusk = scene === 'sunset';
-  const sky = dusk ? '#ffaf83' : '#77d9fc';
+function Tree({ x, z, h }: { x: number; z: number; h: number }) {
+  return (
+    <group position={[x, 0, z]}>
+      <B at={[0, 0.8, 0]} size={[0.22, 1.6, 0.22]} color="#6a4431" grain="wood" />
+      <B at={[0, 1.55, 0]} size={[1.39, 0.85, 1.29]} color="#2c7a45" radius={0.3} grain="leaves" />
+      <B at={[-0.16, 2, 0.04]} size={[1.26, h, 1.12]} color="#4b9a48" radius={0.28} grain="leaves" />
+      <B at={[-0.2, 2 + h / 2, 0]} size={[0.84, 0.59, 0.87]} color="#79b545" radius={0.2} grain="leaves" />
+    </group>
+  );
+}
+
+const paving = '#c9b797';
+export function Market() {
   return (
     <>
-      <color attach="background" args={[sky]} />
-      <fog attach="fog" args={[dusk ? '#ffc2a1' : '#c7f3ff', 7.6, 23]} />
-      <hemisphereLight args={[dusk ? '#ffdefa' : '#fffaff', '#ffd5b8', 1.85]} />
-      <directionalLight position={[-4, 7, 4]} intensity={2.35} color={dusk ? '#ffca88' : '#fff5df'} />
-      <B at={[0, -0.11, -4]} size={[45, 0.18, 39]} color="#91ce5c" />
-      <B at={[0, -0.06, -4]} size={[4.3, 0.12, 39]} color="#ffda9f" />
+      <B at={[0, -0.11, -4]} size={[60, 0.18, 60]} color="#6fa045" grain="grass" />
+      <B at={[0, -0.06, -4]} size={[4.3, 0.12, 39]} color={paving} grain="paving" />
       {[-1, 1].map((s) => (
         <group key={s}>
-          <B at={[s * 2.12, 0.05, -4]} size={[0.22, 0.14, 39]} color="#fff1ce" />
-          <B at={[s * 1.93, 0.003, -4]} size={[0.13, 0.005, 39]} color="#eaad79" />
+          <B at={[s * 2.12, 0.05, -4]} size={[0.22, 0.14, 39]} color="#d8cdb8" grain="plaster" radius={0.03} />
         </group>
       ))}
-      {Array.from({ length: 12 }, (_, i) => (
-        <B key={i} at={[0, 0.001, 4 - i * 1.15]} size={[4, 0.002, 0.02]} color="#e4b482" />
+      <House x={-3.15} z={-6.6} h={4.4} paint="#c9704f" roof="#4d5568" />
+      <House x={3.4} z={-6.2} h={4.9} paint="#e3b861" roof="#2f6f72" wall="plaster" />
+      <House x={0.22} z={-10.6} h={3.9} paint="#7fb0ae" roof="#a24f45" wall="plaster" />
+      <House x={-7.2} z={-7.4} h={5} paint="#b9a58c" roof="#5a4a52" />
+      <House x={7.4} z={-7.2} h={4.2} paint="#a85e4c" roof="#46506a" />
+      {[-2.05, 2.05].map((x, i) => (
+        <Lamp key={x} x={x} z={-3.1 - i * 1.6} />
       ))}
-      <House x={-3.05} z={-6.6} h={4.65} paint="#ff945c" roof="#de4741" />
-      <House x={3.29} z={-6.2} h={5.1} paint="#ffce54" roof="#149495" />
-      <House x={0.22} z={-10.2} h={3.9} paint="#83cccb" roof="#e86359" />
+      {/* A tree line closes the view behind the houses. */}
+      {seq(17).map((i) => (
+        <B
+          key={i}
+          at={[(i - 8) * 2.6, 1.6 + rnd(i), -17 - 3 * rnd(i + 9)]}
+          size={[3.4, 4.6 + 2.6 * rnd(i + 30), 2.6]}
+          color={i % 2 ? '#4c8a4c' : '#39754a'}
+          radius={0.9}
+          grain="leaves"
+        />
+      ))}
       <Tree x={-2.55} z={-2.1} h={1.2} />
       <Tree x={2.52} z={-3.24} h={1.53} />
       <Tree x={1.37} z={-6.13} h={0.8} />
       <Tree x={-1.52} z={-7.2} h={0.87} />
       {[-1, 1].map((s) => (
         <group key={s} position={[s * 2.55, 0, -1]}>
-          <B at={[0, 0.27, 0]} size={[0.77, 0.55, 8]} color="#46b267" radius={0.09} />
+          <B at={[0, 0.27, 0]} size={[0.77, 0.55, 8]} color="#3f8a49" radius={0.12} grain="leaves" />
           {Array.from({ length: 10 }, (_, i) => (
             <B
               key={i}
               at={[-s * 0.21, 0.55, i * 0.68 - 3.52]}
               size={[0.17, 0.19, 0.19]}
-              color={i % 2 ? '#ffef71' : '#ff8f8b'}
+              color={i % 2 ? '#f7d653' : '#ee6f76'}
             />
           ))}
-        </group>
-      ))}
-      {[-3.2, 1.88].map((x, i) => (
-        <group key={x} position={[x, 5.76 + i, -11]}>
-          <B at={[0, 0, 0]} size={[3.33, 0.56, 0.8]} color="#fffdf6" radius={0.23} />
-          <B at={[0.26, 0.4, -0.12]} size={[1.69, 0.63, 0.8]} color="#fffdf6" radius={0.23} />
         </group>
       ))}
     </>

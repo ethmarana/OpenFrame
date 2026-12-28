@@ -1,9 +1,8 @@
-import { Block as B } from '../Blocks';
-import { Sky, Glow, sides, seq, rnd } from './shared';
+import { SetBlock as B } from '../Blocks';
+import { Glow, sides, seq, rnd } from './shared';
 export function NightSkyline() {
   return (
     <>
-      <Sky low="#f079ac" high="#101447" disc="#fff2c3" fog="#714d9d" night />
       {seq(41).map((i) => (
         <Glow
           key={i}
@@ -19,7 +18,8 @@ export function NightSkyline() {
             <B
               at={[0, h / 2 - 1, 0]}
               size={[1.403, h + 2, 1.5]}
-              color={['#16204b', '#2d275e', '#202763'][i % 3]}
+              color={['#2b3a68', '#443d74', '#343d7a'][i % 3]}
+              grain="plaster"
             />
             <B at={[0, h + 0.213, 0]} size={[0.785, 0.45, 1]} color="#171e49" />
             <Glow
@@ -44,11 +44,11 @@ export function NightSkyline() {
           </group>
         );
       })}
-      <B at={[0, -0.175, 0]} size={[15, 0.34, 12]} color="#383460" />
+      <B at={[0, -0.175, 0]} size={[15, 0.34, 12]} color="#565a78" grain="asphalt" rough={0.5} />
       {seq(10).map((n) => (
-        <B key={n} at={[0, 0, -4.76 + n]} size={[11.9, 0.002, 0.03]} color="#231f4c" />
+        <B key={n} at={[0, 0, -4.76 + n]} size={[11.9, 0.002, 0.03]} color="#2f3150" />
       ))}
-      <B at={[0, 0.37, -4.26]} size={[12, 0.8, 0.496]} color="#342557" />
+      <B at={[0, 0.37, -4.26]} size={[12, 0.8, 0.496]} color="#5d4a68" grain="brick" />
       <Glow at={[0, 0.791, -4]} size={[12, 0.06, 0.049]} color="#fd82bd" />
       <B at={[-1.735, 1.82, -4.1]} size={[0.092, 3.64, 0.092]} color="#202049" />
       {seq(3).map((i) => (
