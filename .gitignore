@@ -13,3 +13,5 @@ build/
 /logs/
 
 /references/
+
+.claude/worktrees/

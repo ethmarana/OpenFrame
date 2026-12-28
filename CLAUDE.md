@@ -85,6 +85,10 @@ and briefs are in DEVELOPMENT.md under "Parallel work plan".
 - Answer agents' questions yourself, using this file, DEVELOPMENT.md and the
   style frames. Ask the user only about things only they can decide.
 
+- Send every finished package to the review agent before merging. It only checks:
+  it reads the diff, runs the checks, renders, and compares with the style
+  frames. Still look at the pictures yourself. The final decision is yours.
+
 **Agent** (you were given a package)
 - Read your brief, your package and the contracts in DEVELOPMENT.md. Skip the
   long specification below except the sections your brief names.
@@ -98,6 +102,9 @@ and briefs are in DEVELOPMENT.md under "Parallel work plan".
 - Do not start other agents, push, merge, edit CLAUDE.md or DEVELOPMENT.md, or
   add a dependency. Request these instead.
 - Commit to your worktree's branch, only with checks passing.
+- Rendering takes turns, because the Mac has 16 GB of memory and little free disk.
+  Put `lockf -t 900 /tmp/openframe-render.lock` in front of every command that
+  renders or builds, and delete large files you no longer need.
 - Look at the frames you render. Report honestly what failed or was not tested.
 
 **Branches.** Agent worktrees need temporary branches. This is the only
