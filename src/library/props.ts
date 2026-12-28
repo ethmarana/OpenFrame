@@ -193,6 +193,21 @@ export const props: Entry[] = [
     ],
   },
   {
+    id: 'open-book',
+    name: 'Open book',
+    description: 'A book held open for reading, its pages toward the reader and its title toward us. Text sets the title, such as CALCULUS.',
+    attach: { grip: [0, 0.05, 0] },
+    actions: ['hold', 'read'],
+    parts: [
+      ...both((d) => box([0.5, 0.66, 0.03], [d * 0.25, 0, -0.05], '#27508a', { round: 0.3, turn: [0, d * 16, 0] })),
+      box([0.07, 0.66, 0.04], [0, 0, 0.015], '#1d3d6b', { round: 0.4 }),
+      ...both((d) => box([0.46, 0.6, 0.05], [d * 0.235, 0.03, -0.088], '#f6eedb', { round: 0.1, turn: [0, d * 16, 0] })),
+      box([0.36, 0.3, 0.006], [-0.25, 0.2, -0.0285], '#f3c94c', { round: 0.05, turn: [0, -16, 0] }),
+      box([0.4, 0.26, 0.008], [0.255, 0.24, -0.032], '#f6eedb', { round: 0.05, turn: [0, 16, 0], text: 'CALCULUS', ink: '#1d3d6b' }),
+      ...[0, 1, 2, 3, 4].flatMap((i) => both((d) => box([i === 4 ? 0.2 : 0.34, 0.022, 0.006], [d * 0.228, 0.5 - i * 0.095, -0.118], '#8a8272', { round: 0, turn: [0, d * 16, 0] }))),
+    ],
+  },
+  {
     id: 'backpack',
     name: 'Backpack',
     description: 'School backpack, orange with a navy pocket and leather straps.',

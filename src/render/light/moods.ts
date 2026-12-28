@@ -171,7 +171,7 @@ export const setups: Record<Mood, Setup> = {
 
 const night = new Set<SceneShot['location']>(['roof']);
 // Places without trees get no leaf shadows.
-export const treeless = new Set<SceneShot['location']>(['roof', 'harbor']);
+export const treeless = new Set<SceneShot['location']>(['roof', 'harbor', 'town_above']);
 // Shots without a mood get one from where they are and the older `lighting` value.
 export function moodOf({ mood, location, lighting }: Pick<SceneShot, 'mood' | 'location' | 'lighting'>, own?: Mood): Mood {
   if (mood) return mood;

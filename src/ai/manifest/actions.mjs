@@ -23,7 +23,7 @@ export const sounds = effects.filter((e) => e !== 'auto' && e !== 'none').map((i
 const subtle = ['nod', 'shake', 'look'];
 const far = ['wide', 'pull', 'high', 'low', 'orbit'];
 // Gestures that need something in the hand, and what to give someone who has nothing.
-const tools = { drink: 'cup', phone: 'phone', read: 'book', throw: 'ball', eat: 'apple', carry: 'gift', knit: 'knitting' };
+const tools = { drink: 'cup', phone: 'phone', read: 'open-book', throw: 'ball', eat: 'apple', carry: 'gift', knit: 'knitting' };
 const apple = {
   parts: [
     { shape: 'sphere', size: [0.3, 0.28, 0.3], color: '#d63a35', at: [0, 0, 0] },
