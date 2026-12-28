@@ -50,7 +50,7 @@ export function Reel(
         <CameraRig {...snapshot.camera} />
         <Scene scene={shot.location} />
         <Atmosphere scene={shot.location} frame={frame} />
-        <Light snapshot={snapshot} frame={frame} />
+        <Light scene={scene} snapshot={snapshot} frame={frame} />
         <Stage snapshot={snapshot} open={open} />
       </ThreeCanvas>
       <Grade snapshot={snapshot} />
