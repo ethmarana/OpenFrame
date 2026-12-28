@@ -314,14 +314,14 @@ const table = {
   nod: {
     about: 'nods yes',
     layer: 'head', mode: 'once', length: 34, key: 8, uses: ['head'],
-    play: ({ f }) => ({ head: [-0.08 * bump(f, 0, 6) + 0.34 * Math.sin((f - 3) * 0.62) * ramp(f, 3, 7) * (1 - ramp(f, 18, 32)) + 0.1 * bump(f, 2, 32), 0, 0] }),
+    play: ({ f }) => ({ head: [-0.08 * bump(f, 0, 6) + 0.46 * Math.sin((f - 3) * 0.62) * ramp(f, 3, 7) * (1 - ramp(f, 18, 32)) + 0.1 * bump(f, 2, 32), 0, 0] }),
   },
   shake: {
     about: 'shakes their head no',
     layer: 'head', mode: 'once', length: 38, key: 8, uses: ['head', 'torso'],
     play: ({ f }) => {
       const s = Math.sin(f * 0.58) * ramp(f, 0, 5) * (1 - ramp(f, 22, 36));
-      return { head: [0.07 * bump(f, 0, 38), 0.5 * s, 0.03 * s], torso: [0, -0.05 * s, 0] };
+      return { head: [0.07 * bump(f, 0, 38), 0.68 * s, 0.03 * s], torso: [0, -0.05 * s, 0] };
     },
   },
   talk: {
