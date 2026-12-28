@@ -6,7 +6,9 @@ import {
   Mesh,
   MeshBasicMaterial,
   Vector3,
+  Matrix4,
   type DirectionalLight,
+  type Group,
   type HemisphereLight,
   type PointLight,
   type Scene,
@@ -14,6 +16,7 @@ import {
 import type { Snapshot } from '../scene/evaluate';
 import { seq } from '../scenes/shared';
 import { headOf } from './camera';
+import { headingOf, keyHeading, towardLamps } from './light/direction';
 import { Leaves } from './light/Leaves';
 import { moodOf, setups, treeless } from './light/moods';
 import { nearest, practicals as builtIn, SHINING, type Practical } from './light/practicals';
@@ -45,6 +48,7 @@ export function Light({ snapshot, practicals }: { snapshot: Snapshot; frame: num
   const fill = useRef<DirectionalLight>(null);
   const rim = useRef<DirectionalLight>(null);
   const lamp = useRef<PointLight>(null);
+  const canopy = useRef<Group>(null);
   const shining = useRef<(PointLight | null)[]>([]);
   const pipeline = useMemo(() => new Pipeline(), []);
   useEffect(() => () => pipeline.dispose(), [pipeline]);
@@ -52,11 +56,15 @@ export function Light({ snapshot, practicals }: { snapshot: Snapshot; frame: num
   // A positive priority hands drawing over to this component.
   useFrame(({ gl, scene, camera }) => {
     const sun = key.current!;
-    const heads = snapshot.subjects.map(headOf);
-    const middle = heads
-      .reduce((v, h) => v.add(new Vector3(...h.center)), new Vector3())
-      .multiplyScalar(1 / Math.max(1, heads.length));
-    if (!heads.length) middle.set(...snapshot.camera.target);
+    const eye = camera.position;
+    const look = camera.getWorldDirection(new Vector3());
+    const depth = (v: Vector3) => v.clone().sub(eye).dot(look);
+    // What the picture is about: faces, or the thing an insert shows.
+    const people = snapshot.subjects.filter((s) => snapshot.actors.some((a) => a.id === s.id));
+    const heads = shot.camera.type === 'insert' ? [] : people.map((s) => new Vector3(...headOf(s).center));
+    const points = heads.filter((v) => depth(v) > 0.5); // not whoever the camera looks through
+    if (!points.length) points.push(new Vector3(...snapshot.camera.target));
+    const middle = points.reduce((v, p) => v.add(p), new Vector3()).multiplyScalar(1 / points.length);
     const size = Math.max(1, ...snapshot.subjects.map((s) => s.scale));
 
     scenery.windows.value = setup.windows;
@@ -68,13 +76,26 @@ export function Light({ snapshot, practicals }: { snapshot: Snapshot; frame: num
     ambient.current!.groundColor.set(setup.ambient.ground);
     ambient.current!.intensity = setup.ambient.power;
 
+    // The camera's own axes, level with the ground. Leaning on the camera's top
+    // edge as well keeps them steady even when it looks straight down.
+    const back = new Vector3(0, 0, 1).applyQuaternion(camera.quaternion);
+    const top = new Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+    back.addScaledVector(top, -Math.sign(back.y)).setY(0).normalize();
+    const side = new Vector3(0, 1, 0).cross(back);
+
+    // The key keeps its place in the world while it can light the face.
+    const near = nearest(sources, [middle.x, middle.y, middle.z]);
+    const from = setup.key.lamps ? towardLamps(near, [middle.x, middle.y, middle.z], setup.key.from) : setup.key.from;
+    const heading = (keyHeading(headingOf(from[0], from[2]), headingOf(back.x, back.z)) * Math.PI) / 180;
+    const ground = Math.hypot(from[0], from[2]);
+
     // Shadows follow the subject in whole shadow pixels, so edges never crawl.
     const reach = REACH * (size > 2 ? 2 : 1);
-    const way = new Vector3(...setup.key.from).normalize();
+    const way = new Vector3(Math.sin(heading) * ground, from[1], Math.cos(heading) * ground).normalize();
     const right = new Vector3(0, 1, 0).cross(way).normalize();
     const up = way.clone().cross(right);
     const step = (2 * reach) / SHADOW;
-    const center = new Vector3(middle.x, 0, middle.z - 3);
+    const center = new Vector3(middle.x, 0, middle.z).addScaledVector(back, -3);
     const snap = (v: Vector3) => Math.round(center.dot(v) / step) * step;
     const at = new Vector3().addScaledVector(right, snap(right)).addScaledVector(up, snap(up));
     at.addScaledVector(way, center.dot(way));
@@ -92,10 +113,11 @@ export function Light({ snapshot, practicals }: { snapshot: Snapshot; frame: num
     }
 
     // Fill and rim turn with the camera but stay level.
-    const back = new Vector3(0, 0, 1).applyQuaternion(camera.quaternion).setY(0).normalize();
-    const side = new Vector3(0, 1, 0).cross(back);
+    // They stand across from the key and change sides with it.
+    const across = Math.min(1, Math.max(-1, -way.dot(side) / 0.35));
     const place = (v: [number, number, number]) =>
-      new Vector3(0, v[1], 0).addScaledVector(side, v[0]).addScaledVector(back, v[2]);
+      new Vector3(0, v[1], 0).addScaledVector(side, v[0] * across).addScaledVector(back, v[2]);
+    canopy.current?.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(right, up, way));
     for (const [light, s] of [
       [fill.current!, setup.fill],
       [rim.current!, setup.rim],
@@ -104,13 +126,15 @@ export function Light({ snapshot, practicals }: { snapshot: Snapshot; frame: num
       light.color.set(s.color);
       light.intensity = s.power;
     }
-    const lampAt = place(setup.lamp.at).multiplyScalar(size).setY(setup.lamp.at[1] * size).add(new Vector3(middle.x, 0, middle.z));
+    const [lx, ly, lz] = setup.lamp.at;
+    const beside = Math.hypot(lx, lz);
+    const lampAt = (setup.key.lamps ? new Vector3(Math.sin(heading) * beside, ly, Math.cos(heading) * beside) : place(setup.lamp.at))
+     .multiplyScalar(size).setY(setup.lamp.at[1] * size).add(new Vector3(middle.x, 0, middle.z));
     lamp.current!.position.copy(lampAt);
     lamp.current!.color.set(setup.lamp.color);
     lamp.current!.intensity = setup.lamp.power * size * size;
 
     // Lamps that belong to the place burn as brightly as its windows.
-    const near = nearest(sources, [middle.x, middle.y, middle.z]);
     shining.current.forEach((light, i) => {
       if (!light) return;
       const p = near[i];
@@ -120,11 +144,7 @@ export function Light({ snapshot, practicals }: { snapshot: Snapshot; frame: num
     });
 
     // Everyone the camera is on stays sharp; the rest falls out of focus.
-    const eye = camera.position;
-    const look = camera.getWorldDirection(new Vector3());
-    const depths = heads.length
-      ? heads.map((h) => new Vector3(...h.center).sub(eye).dot(look))
-      : [middle.clone().sub(eye).dot(look)];
+    const depths = points.map(depth);
     const closest = Math.max(0.5, Math.min(...depths) - 1.5 * size);
     const farthest = Math.max(0.6, Math.max(...depths) + 0.7 * size);
     // Haze starts behind the subject, however far back the camera stands.
@@ -140,7 +160,7 @@ export function Light({ snapshot, practicals }: { snapshot: Snapshot; frame: num
       others: near,
       // Wide groups need a wider pool.
       reach: setup.lamp.reach && setup.lamp.reach * size + 0.5 * snapshot.camera.extra,
-      veilSide: way.dot(side),
+      veilSide: Math.min(1, Math.max(0, 0.5 + way.dot(side) / 0.6)),
     });
   }, 1);
 
@@ -156,7 +176,7 @@ export function Light({ snapshot, practicals }: { snapshot: Snapshot; frame: num
         shadow-camera-near={1}
         shadow-camera-far={70}
         shadow-bias={-0.0004}
-        shadow-normalBias={0.03}
+        shadow-normalBias={0.05}
       />
       <directionalLight ref={fill} />
       <directionalLight ref={rim} />
@@ -164,7 +184,7 @@ export function Light({ snapshot, practicals }: { snapshot: Snapshot; frame: num
       {seq(SHINING).map((i) => (
         <pointLight key={i} ref={(light) => void (shining.current[i] = light)} decay={2} />
       ))}
-      {setup.key.leaves && !treeless.has(shot.location) && <Leaves from={setup.key.from} />}
+      {setup.key.leaves && !treeless.has(shot.location) && <group ref={canopy}><Leaves /></group>}
     </>
   );
 }
