@@ -36,30 +36,71 @@ type Gltf = {
   scenes?: { nodes?: number[] }[];
   nodes?: Node[];
   meshes?: { primitives: { attributes: Record<string, number>; indices?: number; mode?: number }[] }[];
-  accessors?: { count: number; min?: number[]; max?: number[] }[];
-  buffers?: { uri?: string }[];
+  accessors?: {
+    count: number;
+    componentType?: number;
+    type?: string;
+    bufferView?: number;
+    byteOffset?: number;
+    min?: number[];
+    max?: number[];
+  }[];
+  bufferViews?: { buffer: number; byteOffset?: number; byteLength: number; byteStride?: number }[];
+  buffers?: { uri?: string; byteLength: number }[];
   images?: { uri?: string }[];
   skins?: { joints: number[] }[];
   extensionsRequired?: string[];
 };
 export type ModelReport = { size: Vec; triangles: number; attach: LibraryItem['attach'] };
 
-function readJson(bytes: Uint8Array): Gltf {
+function readJson(bytes: Uint8Array): { json: Gltf; binary: number } {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const text = (from: number, to: number) => new TextDecoder().decode(bytes.subarray(from, to));
-  let json = '';
+  let json = '',
+    binary = 0; // bytes in the block after the JSON
   if (bytes.length >= 20 && view.getUint32(0, true) === 0x46546c67) {
     if (view.getUint32(4, true) !== 2) throw Error('Only GLB version 2 files are supported.');
     const length = view.getUint32(12, true);
     if (view.getUint32(8, true) > bytes.length || view.getUint32(16, true) !== 0x4e4f534a || 20 + length > bytes.length)
       throw Error('This GLB file is damaged or incomplete.');
     json = text(20, 20 + length);
+    const next = 20 + length;
+    if (next + 8 <= bytes.length && view.getUint32(next + 4, true) === 0x004e4942)
+      binary = Math.min(view.getUint32(next, true), bytes.length - next - 8);
   } else json = text(0, bytes.length);
   try {
     const data = JSON.parse(json);
-    if (data && typeof data === 'object') return data;
+    if (data && typeof data === 'object') return { json: data, binary };
   } catch {}
   throw Error('This is not a GLB or GLTF file.');
+}
+
+const MAX_COUNT = 2_000_000,
+  MAX_NODES = 2000;
+const widths: Record<number, number> = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 };
+const parts: Record<string, number> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT2: 4, MAT3: 9, MAT4: 16 };
+// The file states its own sizes. Believe them only when the data is really there.
+function checkData(g: Gltf, binary: number) {
+  const whole = (n: unknown, max = Number.MAX_SAFE_INTEGER): n is number => Number.isSafeInteger(n) && (n as number) >= 0 && (n as number) <= max;
+  const damaged = () => Error('This file describes more data than it contains.');
+  const buffers = (g.buffers ?? []).map(({ uri, byteLength }, i) => {
+    const comma = uri ? uri.indexOf(',') + 1 : 0;
+    // Base64 holds three bytes in four letters.
+    const room = uri ? (uri.length - comma) * (/;base64,$/.test(uri.slice(0, comma)) ? 0.75 : 1) : i === 0 ? binary : 0;
+    if (!whole(byteLength) || byteLength > room) throw damaged();
+    return byteLength;
+  });
+  const views = g.bufferViews ?? [];
+  for (const { buffer, byteOffset = 0, byteLength } of views)
+    if (!whole(byteOffset) || !whole(byteLength) || !(byteOffset + byteLength <= buffers[buffer])) throw damaged();
+  for (const { count, componentType, type, bufferView, byteOffset = 0 } of g.accessors ?? []) {
+    if (!whole(count, MAX_COUNT) || count === 0) throw Error('This file has an impossible number of points.');
+    const item = widths[componentType!] * parts[type!];
+    const view = views[bufferView!];
+    if (!view || !item) throw Error('This file stores its shape in a way that is not supported. Export it without compression.');
+    const step = view.byteStride ?? item;
+    if (!whole(byteOffset) || !whole(step) || step < item || byteOffset + step * (count - 1) + item > view.byteLength) throw damaged();
+  }
 }
 
 // Column-major 4x4, as the format stores them.
@@ -90,13 +131,16 @@ function grow(box: Box, p: number[]) {
 // Throws an Error whose message can be shown to the user.
 export function inspectModel(bytes: Uint8Array, kind: LibraryItem['kind']): ModelReport {
   if (bytes.length > MAX_BYTES) throw Error('This file is larger than 30 MB. Export a smaller one.');
-  const g = readJson(bytes);
+  const { json: g, binary } = readJson(bytes);
   if (!g.asset?.version?.startsWith('2')) throw Error('Only GLTF version 2 files are supported.');
   for (const { uri } of [...(g.buffers ?? []), ...(g.images ?? [])])
     if (uri && !uri.startsWith('data:'))
       throw Error('This file needs a second file (' + uri.slice(0, 60) + '). Export a single GLB with everything inside.');
+  if ((g.scenes?.length ?? 0) > 1 || (g.scene ?? 0) !== 0) throw Error('This file holds several scenes. Export only one.');
+  if ((g.nodes?.length ?? 0) > MAX_NODES) throw Error('This file has more than ' + MAX_NODES + ' parts. Join some of them.');
   const missing = g.extensionsRequired?.find((x) => !known.test(x));
   if (missing) throw Error('This file uses ' + missing + ', which is not supported. Export it without compression.');
+  checkData(g, binary);
 
   const nodes = g.nodes ?? [];
   const whole = empty();

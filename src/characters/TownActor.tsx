@@ -140,9 +140,14 @@ function Body({
   const rise = (bounce + altitude) / unit;
   const stride = Math.abs(gait.foot(1).z - gait.foot(-1).z) / 2 / unit;
   // How far both legs are folded forward from the torso, 0 standing to about 1.6 sitting.
-  const lap = Math.max(0, Math.min(...legs.map(({ top, ankle }) => Math.atan2(ankle[2] - top[2], top[1] - ankle[1]))) + m.torso[0]);
-  // The soft shadow follows the body and stretches under someone lying down.
-  const ends = [m.headOffset[2], ...legs.map((l) => l.foot[2])];
+  const lap = Math.max(
+    0,
+    Math.min(...legs.map(({ top, knee, ankle }) => Math.atan2((knee ?? ankle)[2] - top[2], top[1] - (knee ?? ankle)[1]))) + m.torso[0],
+  );
+  // The soft shadow lies under the feet, and stretches under a body on the floor.
+  const feetAt = (legs[0].foot[2] + legs[1].foot[2]) / 2;
+  const down = Math.max(0, Math.min(1, (0.6 - legs[0].top[1]) / 0.3));
+  const ends = [m.headOffset[2], ...legs.map((l) => l.foot[2])].map((z) => feetAt + (z - feetAt) * down);
   const [near, far] = [Math.max(...ends), Math.min(...ends)];
   return (
     <group position={[0, 0, gait.z]} scale={unit}>
@@ -163,14 +168,17 @@ function Body({
         </mesh>
       ))}
       {legs.map(({ top, knee, ankle, foot, pitch }, n) => {
+        // How far a bent leg runs past the knee, so that no notch opens at the corner.
+        const lean = (a: Vec, b: Vec) => Math.atan2(b[2] - a[2], a[1] - b[1]);
+        const corner = knee ? 0.13 + 0.35 * (1 - Math.cos(lean(top, knee) - lean(knee, ankle))) : 0;
         const spans = knee ? ([[top, knee, 'thigh'], [knee, ankle, 'shin']] as const) : ([[top, ankle, 'leg']] as const);
         return (
           <group key={n}>
             {spans.map(([from, to, part]) => {
               const [x, y, z] = from.map((v, i) => (v - to[i]) / unit);
-              // A bent leg overlaps at the knee so that no gap opens behind it.
-              const length = Math.hypot(x, y, z) + (part === 'leg' ? 0.087 : 0.26);
-              const slip = part === 'thigh' ? -0.12 : part === 'shin' ? 0.08 : 0;
+              const [over, under] = { leg: [0.043, 0.043], thigh: [0.01, corner], shin: [0.94 * corner, 0.05] }[part];
+              const length = Math.hypot(x, y, z) + over + under;
+              const slip = (over - under) / 2;
               const turn: Vec = [Math.atan2(z, y), 0, -Math.asin(x / Math.max(1e-6, Math.hypot(x, y, z)))];
               return (
                 <group key={part} position={from.map((v, i) => (v + to[i]) / 2 / unit) as Vec} rotation={turn}>

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hairline, hairOf, styleLocks, underHat } from '../src/characters/hair.ts';
+import { brims, hairline, hairOf, styleLocks, underHat } from '../src/characters/hair.ts';
 import { drawFace } from '../src/characters/face.ts';
 import { faceExpressions, hairStyles, lookSchema } from '../src/characters/look.ts';
 import { cast } from '../src/library/characters.ts';
@@ -34,6 +34,15 @@ test('hair covers the crown and stays off the eyes', () => {
       assert.ok(!(z > 0.4 && Math.abs(x) < 0.2 && y < 0.03), style + ' ' + [x, y, z]);
     }
   }
+});
+test('hats cover the hair above their edge', () => {
+  for (const [hat, brim] of Object.entries(brims))
+    for (const style of hairStyles)
+      for (const { path } of styleLocks(style, 1.4, 1.5, brim))
+        for (let u = 0; u <= 1; u += 0.05) {
+          const [x, y, z] = path(u);
+          if (y > brim + 0.01) assert.ok(y < brim + 0.12 && Math.hypot(x, z) < 0.65, [hat, style, x, y, z].join(' '));
+        }
 });
 test("Dino's hair is short: it ends above the shoulders", () => {
   const p = underHat(() => 0.3, '#111111').attributes.position.array;

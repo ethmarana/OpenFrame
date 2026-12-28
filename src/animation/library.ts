@@ -1,5 +1,5 @@
 import { bump, keys, ramp, rest, spring } from './curves.ts';
-import { clamp, HALF, HIP, lean, mix, MOUTH, type Foot, type Vec } from './rig.ts';
+import { ANKLE, clamp, HALF, HIP, lean, mix, MOUTH, THIGH, type Foot, type Vec } from './rig.ts';
 
 // What characters can do. Each action is data for the AI and the scene runtime,
 // plus a pure function from its own frame to the body channels it moves.
@@ -56,9 +56,18 @@ type Play = (c: Context) => Partial<Body>;
 export type Action = Meta & { play: Play };
 
 export const GRIP: Body['grip'] = [0, 0, 0.194, 0.146, 0, 0];
+export const blendFoot = (a: Foot, b: Foot, w: number): Foot => ({
+  x: mix(a.x, b.x, w),
+  y: mix(a.y, b.y, w),
+  z: mix(a.z, b.z, w),
+  pitch: mix(a.pitch, b.pitch, w),
+  bend: mix(a.bend, b.bend, w),
+  raise: mix(a.raise, b.raise, w),
+  hinge: mix(a.hinge, b.hinge, w),
+});
 const both = (goal: (side: number) => ArmGoal): Body['arms'] => ({ right: goal(-1), left: goal(1) });
 const one = (side: number, goal: ArmGoal): Body['arms'] => (side === 1 ? { left: goal } : { right: goal });
-const foot = (x = 0, y = 0, z = 0, pitch = 0, bend = 0, raise = 0): Foot => ({ x, y, z, pitch, bend, raise });
+const foot = (x = 0, y = 0, z = 0, pitch = 0, bend = 0, raise = 0, hinge = 0): Foot => ({ x, y, z, pitch, bend, raise, hinge });
 const feet = (goal: (side: number) => Foot): Pair<Foot> => [goal(-1), goal(1)];
 const towards = (v: Vec): [yaw: number, pitch: number] => [
   clamp(Math.atan2(v[0], Math.max(0.05, v[2])), -1.15, 1.15),
@@ -70,8 +79,21 @@ const upper: Channel[] = ['torso', 'head', 'left arm', 'right arm'];
 const legs: Channel[] = ['root', 'left leg', 'right leg'];
 const whole: Channel[] = [...legs, ...upper, 'eyes', 'mouth'];
 
-// Legs straight out in front, in the blocky style, from feet that start on the floor.
-function seated(c: Context, down: number, out: number, back = -0.45): Pick<Body, 'hip' | 'feet'> {
+export const LOW = 0.3; // below this height a seat is as good as the floor
+// Where to stand before sitting or lying: this far in front of the middle of the seat.
+export const standOff = (action: string, seat: number) =>
+  action === 'sit' ? (seat > LOW ? THIGH + 0.12 : 0.45) : seat > LOW ? 1.65 : seat > 0.05 ? 1.47 : 0;
+const SHIN = 0.84; // longest the lower leg gets; on a higher seat the feet dangle
+function seated(c: Context, down: number, out: number): Pick<Body, 'hip' | 'feet'> {
+  if (c.seat > LOW) {
+    // The feet stay where they stood, right under the knees.
+    const hip: Vec = [0, (c.seat - HIP) * down, -THIGH * ramp(down, 0, 0.8)];
+    const raise = HALF * down;
+    const y = Math.max(0, HIP + hip[1] + raise - ANKLE - SHIN) * ramp(down, 0.6, 1);
+    return { hip, feet: feet(() => foot(0, y, 0, 0, 1, raise, ramp(down, 0.35, 1))) };
+  }
+  // On the floor, legs straight out in front in the blocky style.
+  const back = -0.45;
   const hip: Vec = [0, (c.seat - HIP) * down, back * ramp(down, 0, 0.8)];
   const raise = HALF * out;
   const y = HIP + hip[1] + raise;
@@ -103,13 +125,16 @@ const lie: Play = (c) => {
   const s = sit(c);
   const back = ramp(f, 22, 40);
   // On a bed the body also moves up from its foot end.
-  const scoot = c.seat > 0.15 ? -0.78 * ramp(f, 20, 40) : -0.12 * back;
+  const scoot = c.seat > 0.05 ? -0.77 * ramp(f, 20, 40) : -0.12 * back;
   const raise = HALF * back;
   const [x, y, z] = s.hip!;
   const breath = 0.008 * Math.sin(c.clock * 2) * back;
+  // The legs come up onto the bed as the body goes back.
+  const up = ramp(f, 21, 34);
+  const ahead = foot(0, c.seat + HALF, z + scoot + HIP - 0.02, -Math.PI / 2, 0, HALF - raise);
   return {
     hip: [x, y + raise, z + scoot],
-    feet: s.feet!.map((p) => ({ ...p, z: p.z + scoot, raise: p.raise - raise })) as Pair<Foot>,
+    feet: s.feet!.map((p) => blendFoot(p, ahead, up)) as Pair<Foot>,
     torso: [mix(s.torso![0], -Math.PI / 2 - breath, back), 0, 0],
     head: [mix(s.head![0], 0.12, back) + 0.3 * bump(f, 22, 40), s.head![1] * (1 - back), 0],
     arms: both((d) => ({
@@ -707,7 +732,7 @@ const table = {
     },
   },
   throw: {
-    about: 'winds up and throws with the right hand',
+    about: 'throws what they hold to someone, or to a point',
     layer: 'upper', mode: 'once', length: 50, key: 19, uses: [...whole, 'object'], object: 'held', target: 'optional',
     play: ({ f, target }) => {
       const yaw = target ? towards(target)[0] : 0;

@@ -1,6 +1,6 @@
 import { bump, ramp } from './curves.ts';
 import { beltGait, gaitOf, type Gait } from './gaits.ts';
-import { entries, GRIP, isGait, library, type ActionName, type ArmGoal, type Body, type Context, type Feeling } from './library.ts';
+import { blendFoot, entries, GRIP, isGait, library, type ActionName, type ArmGoal, type Body, type Context, type Feeling } from './library.ts';
 import { clamp, fromTorso, handOf, HIP, legOf, mix, reach, toTorso, turnX, type Arm, type Foot, type Trunk, type Vec } from './rig.ts';
 
 // Everything is a function of the requested frame so playback, scrubbing and
@@ -44,15 +44,7 @@ export function successor(acts: Act[], i: number) {
   });
 }
 
-const step = (y = 0, z = 0, pitch = 0, bend = 0): Foot => ({ x: 0, y, z, pitch, bend, raise: 0 });
-const blendFoot = (a: Foot, b: Foot, w: number): Foot => ({
-  x: mix(a.x, b.x, w),
-  y: mix(a.y, b.y, w),
-  z: mix(a.z, b.z, w),
-  pitch: mix(a.pitch, b.pitch, w),
-  bend: mix(a.bend, b.bend, w),
-  raise: mix(a.raise, b.raise, w),
-});
+const step = (y = 0, z = 0, pitch = 0, bend = 0): Foot => ({ x: 0, y, z, pitch, bend, raise: 0, hinge: 0 });
 const blend = <T extends number[]>(a: T, b: T | undefined, w: number) =>
   (b ? a.map((v, i) => mix(v, b[i], w)) : a) as T;
 const add = <T extends number[]>(a: T, b: T | undefined, w: number) =>
@@ -108,7 +100,7 @@ function going(gait: Gait, t: number): Partial<Body> {
   };
 }
 // Acts that arrive from behind their mark, in the time they have.
-function gaitAct(action: 'walk' | 'run' | 'sneak' | 'treadmill', f: number, frames: number): Gait {
+export function gaitAct(action: 'walk' | 'run' | 'sneak' | 'treadmill', f: number, frames: number): Gait {
   if (action === 'treadmill') return beltGait(f);
   const span = Math.max(1, Math.min(library[action].length, frames - 1));
   const u = Math.min(1, f / span);

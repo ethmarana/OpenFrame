@@ -69,6 +69,8 @@ export function audioKey(ep: Episode | SceneProject) {
   if ('version' in ep)
     return JSON.stringify([
       { ...a, captions: null },
+      ep.cast.map((c) => [c.id, c.model]), // height sets the pace of footsteps
+      ep.library,
       ep.objects,
       ep.shots.map(({ camera, lighting, mood, keywords, graphics, captionStyle, ...s }) => s),
     ]);

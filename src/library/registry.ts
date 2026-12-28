@@ -92,6 +92,11 @@ export function addItem(library: Library, data: unknown, { replace = false } = {
 export const openLibrary = (saved: readonly unknown[] = []): Library =>
   saved.reduce<Library>((library, item) => addItem(library, item), builtIn);
 
+// What one project can use: its own embedded entries first, then the built-in ones.
+// Lookups take the first match, so a project keeps its look if a later version of
+// OpenFrame ships a model with the same id or name.
+export const projectLibrary = (own: Library = []): Library => (own.length ? [...own, ...builtIn] : builtIn);
+
 // Overall height of a character against a teenager, for the scene's scale.
 export const statureOf = (item?: LibraryItem) =>
   item?.kind === 'character' && item.model.type === 'look' ? item.model.look.height : 1;

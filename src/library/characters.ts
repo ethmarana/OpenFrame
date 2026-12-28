@@ -20,7 +20,7 @@ export const cast: Entry[] = [
   {
     id: 'ruby',
     name: 'Ruby',
-    description: 'Teenage girl, love interest. Long coral-red hair with bangs, cream cardigan jacket, teal skirt, knee socks.',
+    description: 'Teenage girl, love interest. Long coral-red hair with bangs, cream cardigan, teal top, plain plum skirt, knee socks.',
     look: {
       skin: '#f6cfb0',
       height: 0.96,
@@ -29,7 +29,7 @@ export const cast: Entry[] = [
       hair: { style: 'long', color: '#c94a2c' },
       headwear: { kind: 'headband', color: '#f3e7cf' },
       top: { style: 'jacket', color: '#efe0c4', trim: '#c9a878', inner: '#2e7f86', sleeves: 'long', pattern: 'knit' },
-      bottoms: { style: 'skirt', color: '#2c6e74', pattern: 'plaid', accent: '#e8c98a' },
+      bottoms: { style: 'skirt', color: '#70435f' },
       shoes: { style: 'formal', color: '#5a3324', socks: '#efe6d6' },
     },
   },

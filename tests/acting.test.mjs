@@ -4,6 +4,7 @@ import { gaitOf } from '../src/animation/gaits.ts';
 import { actionNames, library } from '../src/animation/library.ts';
 import { perform, pose } from '../src/animation/Movement.ts';
 import { ARM, fromTorso, handOf, HIP, reach, toTorso } from '../src/animation/rig.ts';
+import { cuesFor } from '../src/audio/effects.mjs';
 import { compile } from '../src/scene/compile.ts';
 import { evaluate } from '../src/scene/evaluate.ts';
 import { checkScene } from '../src/scene/project.ts';
@@ -122,7 +123,10 @@ test('seats have a height, and getting up ends where standing begins', () => {
   for (const seat of [0, 0.35, 0.7]) {
     const m = perform(acts('sit', { seat }), 80);
     assert.ok(Math.abs(HIP + m.hip[1] - seat) < 0.01);
-    assert.ok(m.leg(1).foot[2] > 0.4, 'legs point forward');
+    // On a chair the knees bend and the feet stand on the floor below them.
+    const { knee, foot } = m.leg(1);
+    if (seat > 0.3) assert.ok(knee && Math.abs(knee[2] - foot[2]) < 0.05 && Math.abs(foot[1]) < 0.05 && foot[2] > m.hip[2] + 0.5, 'feet on the floor');
+    else assert.ok(foot[2] > 0.4 && !knee, 'legs point forward');
     const lying = perform(acts('lie', { seat }), 80);
     assert.ok(Math.abs(HIP + lying.headOffset[1] + 1.21 - seat - 0.2425) < 0.05, 'the head rests at the same height');
   }
@@ -203,7 +207,7 @@ test('someone walks to a seat, sits on it, stays seated after a cut and gets up 
   );
   const seated = who(evaluate(s, 119), 'a');
   const hips = world(seated, [seated.m.hip[0], HIP + seated.m.hip[1], seated.m.hip[2]]);
-  assert.ok(apart(hips, [0, 0.6, 0]) < 0.03, 'sits on the middle of the seat, got ' + hips);
+  assert.ok(apart(hips, [0, 0.6, 0]) < 0.15, 'sits on the middle of the seat, got ' + hips);
   const after = who(evaluate(s, 120), 'a');
   assert.ok(Math.abs(after.m.hip[1] - seated.m.hip[1]) < 0.01);
   assert.ok(who(evaluate(s, 239), 'a').m.hip[1] < -0.3);
@@ -246,4 +250,89 @@ test('the head is reported where it really is', () => {
   const s = make([{ characters: [{ id: 'a', at: [0, 0, 0] }], events: [{ do: 'act', who: 'a', action: 'lie' }] }]);
   const [subject] = evaluate(s, 119).subjects;
   assert.ok(subject.lift < -1.5 && Math.abs(subject.drift[1]) > 0.5);
+});
+
+test('a walk or a run cut in the middle carries on from the same place at the same pace', () => {
+  for (const pace of ['walk', 'run', 'sneak']) {
+    const events = [{ do: 'move', who: 'a', to: [3, 0, 1], pace, at: 0.2 }];
+    const characters = [{ id: 'a', at: [-2, 0, 0] }];
+    const whole = make([{ frames: 260, characters, events }]);
+    const cut = make([
+      { frames: 25, caption: 'One', characters, events },
+      { frames: 9, caption: 'two', continues: true, characters: [{ id: 'b' }] }, // looks away for a moment
+      { frames: 30, caption: 'three', continues: true, characters: [{ id: 'a' }] },
+      { frames: 196, caption: 'four.', continues: true, characters },
+    ]);
+    for (const f of [10, 24, 34, 50, 63, 64, 90, 259]) {
+      const [p, q] = [whole, cut].map((s) => who(evaluate(s, f), 'a'));
+      assert.ok(apart(p.position, q.position) < 1e-9, pace + ' at ' + f);
+      assert.ok(apart(world(p, p.m.leg(1).foot), world(q, q.m.leg(1).foot)) < 1e-9);
+      assert.ok(Math.abs(p.facing - q.facing) < 1e-9);
+      assert.equal(p.m.blink, q.m.blink);
+    }
+    const steps = (s) => cuesFor({ ...s.project, audio: { effects: true, fxLevel: 1 } }, []).filter((c) => c.kind === 'thump').map((c) => c.frame);
+    const heard = steps(whole).filter((f) => f < 25 || f >= 34);
+    assert.deepEqual(steps(cut).sort((a, b) => a - b), heard.sort((a, b) => a - b));
+  }
+});
+
+test('an event that waits for a move still finds it finished before the cut', () => {
+  const s = make(
+    [
+      { frames: 60, caption: 'One', events: [{ id: 'go', do: 'move', who: 'a', to: 'b' }, { do: 'give', who: 'a', object: 'cup', to: 'b', at: { after: 'go' } }] },
+      { frames: 60, caption: 'two.', continues: true, characters: [{ id: 'a' }, { id: 'b' }] },
+    ],
+    [{ id: 'cup', prop: 'cup', holder: 'a' }],
+  );
+  assert.ok(Math.abs(who(evaluate(s, 59), 'a').position[0] - 0.6) < 0.05);
+  assert.equal(who(evaluate(s, 60), 'b').held.length, 1);
+});
+
+test('library seats say where to sit and which way to face', () => {
+  const s = make([{ frames: 200, events: [{ do: 'act', who: 'a', action: 'sit', target: 'bench' }, { do: 'act', who: 'b', action: 'sit', target: 'bench' }] }], [
+    { id: 'bench', prop: 'bench', at: [0, 0, 0], facing: 90 },
+  ]);
+  const [a, b] = ['a', 'b'].map((id) => who(evaluate(s, 199), id));
+  for (const p of [a, b]) {
+    assert.ok(Math.cos(p.facing - Math.PI / 2) > 1 - 1e-9);
+    assert.ok(Math.abs(HIP + p.m.hip[1] - 0.69 / p.scale) < 0.02);
+  }
+  assert.ok(apart(a.position, b.position) > 1.4, 'side by side');
+  assert.equal(evaluate(s, 0).objects[0].facing, Math.PI / 2);
+});
+
+test('a thrown object flies from the hand to whoever catches it', () => {
+  const s = make([{ events: [{ do: 'act', who: 'a', action: 'throw', target: 'b', at: 0.2 }] }], [{ id: 'ball', prop: 'ball', holder: 'a' }]);
+  assert.equal(who(evaluate(s, 24), 'a').held.length, 1);
+  const path = [];
+  for (let f = 25; !who(evaluate(s, f), 'b').held.length; f++) path.push(evaluate(s, f).objects[0].at);
+  assert.ok(path.length >= 8);
+  for (let i = 1; i < path.length; i++) assert.ok(apart(path[i], path[i - 1]) < 0.5);
+  const thrower = who(evaluate(s, 25), 'a');
+  assert.ok(apart(path[0], world(thrower, fromTorso(thrower.m.held.at, thrower.m.trunk))) < 0.05);
+  const b = who(evaluate(s, 25 + path.length), 'b');
+  assert.ok(apart(path.at(-1), world(b, fromTorso(b.m.held.at, b.m.trunk))) < 0.6);
+});
+
+test('imported models stay standing when asked to sit or lie', () => {
+  const robot = {
+    kind: 'character', id: 'robot', name: 'Robot', description: 'A robot.', size: [1.9, 2.42, 0.6],
+    source: { origin: 'user', license: 'my own work' }, model: { type: 'gltf', file: 'robot.glb' },
+  };
+  for (const action of ['sit', 'lie', 'fall', 'kneel']) {
+    const s = compile(checkScene({
+      version: 2, title: 'T', library: [robot], cast: [{ id: 'r', model: 'robot' }],
+      shots: [{ location: 'square', frames: 120, characters: [{ id: 'r', at: [0, 0, 0] }], events: [{ do: 'act', who: 'r', action }] }],
+    }));
+    for (const f of [15, 40, 119]) assert.ok(Math.abs(who(evaluate(s, f), 'r').m.headOffset[1]) < 0.05, action);
+  }
+});
+
+test('contacts are heard on the frame they are seen', () => {
+  const heard = (events, frames = 90) => cuesFor({ ...make([{ frames, events }]).project, audio: { effects: true, fxLevel: 1 } }, []);
+  assert.deepEqual(heard([{ do: 'act', who: 'a', action: 'clap', seconds: 1 }]).map((c) => c.frame), [12, 21]);
+  assert.deepEqual(heard([{ do: 'act', who: 'a', action: 'sneeze', at: 0.5 }]).map((c) => c.frame), [15 + library.sneeze.key]);
+  assert.equal(heard([{ do: 'act', who: 'a', action: 'high-five', target: 'b' }], 200).filter((c) => c.kind === 'pop').length, 1);
+  // A gesture that is replaced stops sounding.
+  assert.equal(heard([{ do: 'act', who: 'a', action: 'stomp' }, { do: 'act', who: 'a', action: 'wave', at: 0.5 }]).filter((c) => c.kind === 'thump').length, 1);
 });

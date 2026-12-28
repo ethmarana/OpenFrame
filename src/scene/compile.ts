@@ -1,6 +1,8 @@
 import { speeds, type Pace } from '../animation/gaits.ts';
-import { isGait, library, type ActionName } from '../animation/library.ts';
-import { FPS, smooth } from '../timeline.ts';
+import { isGait, library as moves, standOff, type ActionName } from '../animation/library.ts';
+import { findCharacter, findProp, projectLibrary, statureOf } from '../library/registry.ts';
+import type { CharacterItem, PropItem } from '../library/schema.ts';
+import { actors as originals, FPS, smooth } from '../timeline.ts';
 import type { Word } from '../audio/captions.ts';
 import type { Anchor, Expression, SceneEvent, SceneProject, SceneShot } from './schema.ts';
 
@@ -8,7 +10,8 @@ export type Vec = [number, number, number];
 // One change to a value, in frames local to the shot. Later segments win.
 type Segment<T> = { start: number; end: number; from: T; to: T; pace?: Pace };
 export type Track<T> = { initial: T; segments: Segment<T>[] };
-export type Hold = { start: number; holder: string | null; at: Vec };
+// `thrown` is on its way through the air from someone's hand to `at`.
+export type Hold = { start: number; holder: string | null; at: Vec; thrown?: { by: string; until: number } };
 // `start` is negative for an action that began before this shot, and `end` lies past
 // the shot for one that runs on after it.
 export type Act = {
@@ -24,7 +27,8 @@ export type Act = {
 export type ActorTrack = {
   position: Track<Vec>;
   facing: Track<number>;
-  scale: Track<number>;
+  scale: Track<number>; // as the scene asks
+  stature: number; // the model's own height, which multiplies it
   expression: Track<Expression>;
   acts: Act[];
 };
@@ -32,6 +36,7 @@ export type ObjectTrack = { holds: Hold[]; scale: Track<number>; visible: Track<
 export type TimedEvent = { event: SceneEvent; start: number; end: number; key?: number }; // `key`: contact or landing
 export type CompiledShot = {
   shot: SceneShot;
+  since: number; // frames the sentence had been running when this shot began
   actors: Map<string, ActorTrack>;
   objects: Map<string, ObjectTrack>;
   timed: TimedEvent[];
@@ -39,7 +44,15 @@ export type CompiledShot = {
   graphicsAt: number[]; // start frame of each entry in shot.graphics
   wants: number; // frames needed to finish every action at its natural pace
 };
-export type CompiledScene = { project: SceneProject; shots: CompiledShot[]; issues: string[]; failed: Failure[]; absent: { line: number; id: string }[] };
+export type CompiledScene = {
+  project: SceneProject;
+  models: Map<string, CharacterItem>; // library characters by cast id; the original models have none
+  props: Map<string, PropItem>; // library props by object id
+  shots: CompiledShot[];
+  issues: string[];
+  failed: Failure[];
+  absent: { line: number; id: string }[];
+};
 // An event that cannot happen. `word` means only its spoken anchor is wrong.
 export type Failure = { line: number; event: SceneEvent; word: boolean };
 
@@ -64,13 +77,16 @@ export function pointAt(t: Track<Vec>, f: number): Vec {
   const u = progress(s, f);
   return u === 1 ? s.to : (s.from.map((v, i) => v + (s.to[i] - v) * u) as Vec);
 }
+// The size a character is drawn at. Feet, sound, camera and captions all use it.
+export const drawnScale = (a: ActorTrack, f: number) => numberAt(a.scale, f) * a.stature;
 export const valueAt = <T>(t: Track<T>, f: number) => segmentAt(t, f)?.to ?? t.initial;
 export const holdAt = (o: ObjectTrack, f: number) => o.holds.findLast((h) => h.start <= f) ?? o.holds[0];
 const final = <T>(t: Track<T>) => t.segments.at(-1)?.to ?? t.initial;
 
 // Height of the surface one sits on: the top of the widest part, not of a chair's back.
-export function surface(parts: SceneProject['objects'][number]['parts']) {
+export function surface(parts: NonNullable<SceneProject['objects'][number]['parts']>) {
   const area = (p: (typeof parts)[number]) => p.size[0] * p.size[2];
+  if (!parts.length) return 0;
   const widest = parts.reduce((a, b) => (area(b) > area(a) * 1.05 ? b : a));
   return widest.at[1] + widest.size[1];
 }
@@ -98,10 +114,30 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
   if (cast.size !== project.cast.length) issues.push('Duplicate character id');
   if (things.size !== project.objects.length) issues.push('Duplicate object id');
 
+  const library = projectLibrary(project.library);
+  if (new Set(project.library?.map((i) => i.id)).size !== (project.library?.length ?? 0))
+    issues.push('Two saved models in this project share an id');
+  const models: CompiledScene['models'] = new Map();
+  for (const { id, model } of project.cast) {
+    const item = findCharacter(library, model);
+    if (item) models.set(id, item);
+    else if (!(originals as readonly string[]).includes(model))
+      issues.push(`Character ${id} uses "${model}", which is not in the library`);
+  }
+  const props: CompiledScene['props'] = new Map();
+  for (const { id, prop } of project.objects) {
+    if (prop === undefined) continue;
+    const item = findProp(library, prop);
+    if (item) props.set(id, item);
+    else issues.push(`Object ${id} uses "${prop}", which is not a prop in the library`);
+  }
+
   const places = new Map<string, { at: Vec; facing: number }>(); // by location and character
   const looks = new Map<string, { scale: number; expression: Expression }>();
   const rests = new Map<string, Act>(); // who is sitting, kneeling or lying, by location and character
-  let previous: CompiledShot | undefined;
+  // Tracks of everyone seen since the sentence began, and the frame they count from.
+  const running = new Map<string, { track: ActorTrack; at: number }>();
+  let opened = 0; // frame the sentence began
   const world = new Map(
     project.objects.map((o) => {
       if (o.holder && !cast.has(o.holder)) issues.push(`Object ${o.id}: unknown holder ${o.holder}`);
@@ -126,11 +162,14 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
     const said = words.filter((w) => w.line === line);
     const base = offset;
     offset += shot.frames;
-    // Actions run on through the cuts of one sentence.
+    // Moves and actions run on through the cuts of one sentence.
     const linked = (n: number) => project.shots[n]?.continues && project.shots[n].location === shot.location;
     let horizon = shot.frames;
     for (let n = line + 1; linked(n); n++) horizon += project.shots[n].frames;
-    const before = linked(line) && previous?.shot.location === shot.location ? previous : undefined;
+    if (!shot.continues || project.shots[line - 1]?.location !== shot.location) {
+      running.clear();
+      opened = base;
+    }
 
     const actors = new Map<string, ActorTrack>();
     shot.characters.forEach((c, i) => {
@@ -138,15 +177,24 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
       if (actors.has(c.id)) return complain(`${c.id} is listed twice`);
       const old = places.get(shot.location + ':' + c.id);
       const look = looks.get(c.id);
-      const stayed = !c.at || (old && Math.hypot(c.at[0] - old.at[0], c.at[2] - old.at[2]) < 0.05);
+      const run = running.get(c.id);
+      const near = (at?: Vec) => at && c.at && Math.hypot(c.at[0] - at[0], c.at[2] - at[2]) < 0.05;
+      const stayed = !c.at || near(old?.at) || near(run?.track.position.initial);
+      const later = <T>(t: Track<T>): Track<T> => ({
+        ...t,
+        segments: t.segments.map((s) => ({ ...s, start: s.start - base + run!.at, end: s.end - base + run!.at })),
+      });
+      const going = stayed && run ? { position: later(run.track.position), facing: later(run.track.facing), scale: later(run.track.scale) } : undefined;
+      const moving = going?.position.segments.some((s) => s.end > 0);
       const resting = rests.get(shot.location + ':' + c.id);
-      const acts = (stayed && before?.actors.get(c.id)?.acts.map((a) => ({ ...a, start: a.start - before.shot.frames, end: a.end - before.shot.frames }))) || [];
+      const acts = (stayed && run?.track.acts.map((a) => ({ ...a, start: a.start - base + run.at, end: a.end - base + run.at }))) || [];
       if (stayed && resting && !acts.length) acts.push({ ...resting, start: -SETTLED, end: horizon });
       const slot: Vec = [(i - (shot.characters.length - 1) / 2) * 2.1, 0, 0];
       actors.set(c.id, {
-        position: track(c.at ?? old?.at ?? slot),
-        facing: track(c.facing === undefined ? (old?.facing ?? 0) : (c.facing * Math.PI) / 180),
-        scale: track(look?.scale ?? 1),
+        position: going?.position ?? track(c.at ?? old?.at ?? slot),
+        facing: going && (moving || c.facing === undefined) ? going.facing : track(c.facing === undefined ? (old?.facing ?? 0) : (c.facing * Math.PI) / 180),
+        scale: going?.scale ?? track(look?.scale ?? 1),
+        stature: statureOf(models.get(c.id)),
         expression: track(look?.expression ?? 'neutral'),
         acts,
       });
@@ -161,6 +209,8 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
           visible: track(o.visible),
         });
     }
+    // The size of a character as drawn, and where the ground is under them.
+    const sizeOf = (id: string, f: number) => drawnScale(actors.get(id)!, f);
     const spot = (id: string, f: number): Vec | null => {
       const actor = actors.get(id);
       if (actor) return pointAt(actor.position, f);
@@ -177,6 +227,10 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
 
     const timed: TimedEvent[] = [];
     let wants = 0;
+    // Someone may still be on the way when the sentence cuts to its next shot, unless
+    // another event here waits for them to finish.
+    const awaited = new Set(shot.events.flatMap((e) => (typeof e.at === 'object' && 'after' in e.at ? e.at.after : [])));
+    let limit = last;
     const ends = new Map<string, number>();
     // Late events are pulled inside the shot so their lasting result still happens.
     const clamp = (f: number) => Math.min(last, Math.max(0, Math.round(f)));
@@ -209,7 +263,7 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
     }
     // The right hand goes to where the object changes hands, and is there when it does.
     function hand(id: string, target: Vec, f: number) {
-      const pace = library.reach.key / (TRANSFER / 2);
+      const pace = moves.reach.key / (TRANSFER / 2);
       actors.get(id)!.acts.push({ start: f, end: Math.min(horizon, f + TRANSFER - 3), action: 'reach', pace, side: -1, target });
     }
     function transfer(object: string, f: number, holder: string | null, at: Vec) {
@@ -221,11 +275,11 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
     // Get up first if sitting, kneeling or lying. Returns the frame they are on their feet.
     function rise(id: string, f: number) {
       const { acts } = actors.get(id)!;
-      const body = acts.findLast((a) => library[a.action].layer === 'body');
-      const down = body && body.end > f && library[body.action].posture;
+      const body = acts.findLast((a) => moves[a.action].layer === 'body');
+      const down = body && body.end > f && moves[body.action].posture;
       if (!down) return f;
       acts.push({ start: f, end: horizon, action: 'stand' });
-      return Math.min(last, f + RISE[down]);
+      return Math.min(limit, f + RISE[down]);
     }
     // Walk to within a distance of a point. Returns the frame of arrival.
     function approach(id: string, goal: Vec, gap: number, f: number) {
@@ -235,10 +289,51 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
       if (Math.abs(flat - gap) < 0.04 || flat < 0.01) return f;
       const start = rise(id, f);
       const to = from.map((v, i) => (i === 1 ? v : v + ((goal[i] - v) * (flat - gap)) / flat)) as Vec;
-      const end = Math.max(start + 1, Math.min(last, start + Math.max(10, Math.round((Math.abs(flat - gap) / speeds.walk) * FPS))));
+      const end = Math.max(start + 1, Math.min(limit, start + Math.max(10, Math.round((Math.abs(flat - gap) / speeds.walk) * FPS))));
       face(id, goal, start);
       position.segments.push({ start, end, from, to, pace: 'walk' });
       return end;
+    }
+
+    // The middle of a seat, its height and the way it faces. A wide one has two places.
+    function seatOf(o: SceneProject['objects'][number], who: string, f: number): { at: Vec; angle: number } {
+      const { at } = holdAt(objects.get(o.id)!, f);
+      const scale = numberAt(objects.get(o.id)!.scale, f);
+      const angle = ((o.facing ?? 0) * Math.PI) / 180;
+      const item = props.get(o.id);
+      const put = ([x, y, z]: Vec): Vec => [
+        at[0] + scale * (x * Math.cos(angle) + z * Math.sin(angle)),
+        at[1] + scale * y,
+        at[2] + scale * (z * Math.cos(angle) - x * Math.sin(angle)),
+      ];
+      const [x, y, z] = item ? (item.attach.seat ?? [0, item.size[1], 0]) : [0, surface(o.parts ?? []), 0];
+      const wide = item?.size[0] ?? 0;
+      if (!item?.attach.seat || wide < 3) return { at: put([x, y, z]), angle };
+      const mine = pointAt(actors.get(who)!.position, f);
+      const taken = (p: Vec) => [...actors].some(([id, a]) => id !== who && Math.hypot(final(a.position)[0] - p[0], final(a.position)[2] - p[2]) < 1);
+      const away = (p: Vec) => Math.hypot(p[0] - mine[0], p[2] - mine[2]);
+      const places = [-1, 1].map((d) => put([x + (d * wide) / 4, y, z])).sort((a, b) => away(a) - away(b));
+      return { at: places.find((p) => !taken(p)) ?? places[0], angle };
+    }
+    // What leaves a throwing hand flies to its target. A character catches it.
+    function launch(who: string, f: number, target?: Vec | string) {
+      const found = [...objects].find(([, o]) => o.holds.at(-1)!.holder === who);
+      const at = pointAt(actors.get(who)!.position, f);
+      const angle = final(actors.get(who)!.facing);
+      const catcher = typeof target === 'string' && actors.has(target) ? target : undefined;
+      const goal = (typeof target === 'string' ? spot(target, f) : target) ?? [at[0] + 3 * Math.sin(angle), at[1], at[2] + 3 * Math.cos(angle)];
+      const far = Math.hypot(goal[0] - at[0], goal[2] - at[2]);
+      const until = Math.min(last, f + Math.round(Math.max(8, Math.min(36, far * 4))));
+      if (!found || until - f < 4) return;
+      const near = (0.62 * (catcher ? sizeOf(catcher, f) : 0)) / Math.max(far, 0.01);
+      const land: Vec = [goal[0] + (at[0] - goal[0]) * near, goal[1] + (catcher ? 1.4 * sizeOf(catcher, f) : 0), goal[2] + (at[2] - goal[2]) * near];
+      const { holds } = found[1];
+      holds.push({ start: f, holder: null, at: land, thrown: { by: who, until } });
+      if (!catcher) return;
+      holds.push({ start: until, holder: catcher, at: goal });
+      const ready = Math.max(0, until - moves.catch.key);
+      face(catcher, at, ready);
+      actors.get(catcher)!.acts.push({ start: ready, end: horizon, action: 'catch' });
     }
 
     // Apply one event and return the frame it completes, or null if it is impossible.
@@ -246,15 +341,17 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
       const fail = (text: string) => (complain(`${e.do} · ${text}`), null);
       if ('who' in e && !actors.has(e.who)) return fail(`${e.who} is not on stage`);
       // Events tied to the end move with it, so they must not push it further away.
-      const free = typeof e.at === 'object' && 'fromEnd' in e.at;
+      const runsOn = horizon > shot.frames && !(e.id && awaited.has(e.id));
+      limit = runsOn ? horizon - 1 : last;
+      const free = runsOn || (typeof e.at === 'object' && 'fromEnd' in e.at);
       const until = (n: number) => {
         if (!free) wants = Math.max(wants, f + Math.round(n) + 6);
-        return Math.max(f + 1, Math.min(last, f + Math.round(n)));
+        return Math.max(f + 1, Math.min(limit, f + Math.round(n)));
       };
       switch (e.do) {
         case 'act': {
           const actor = actors.get(e.who)!;
-          const { layer, mode, length, target: aims, seat: rest, distance = 1, key } = library[e.action];
+          const { layer, mode, length, target: aims, seat: rest, distance = 1, key } = moves[e.action];
           const span = e.seconds ? Math.round(e.seconds * FPS) : length;
           const begin = (id: string, start: number, more: Partial<Act> = {}) => {
             const { acts } = actors.get(id)!;
@@ -277,8 +374,8 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
             const other = e.target ?? others[0];
             if (typeof other !== 'string' || !actors.has(other) || other === e.who) return fail('needs another character');
             const mate = actors.get(other)!;
-            const goal = pointAt(mate.position, last);
-            const gap = (distance * (numberAt(actor.scale, f) + numberAt(mate.scale, f))) / 2;
+            const goal = pointAt(mate.position, limit);
+            const gap = (distance * (sizeOf(e.who, f) + sizeOf(other, f))) / 2;
             const start = approach(e.who, goal, gap, f);
             const mine = pointAt(actor.position, start);
             face(e.who, goal, start);
@@ -289,18 +386,21 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
           }
           if (rest && place) {
             const object = typeof e.target === 'string' ? project.objects.find((o) => o.id === e.target) : undefined;
-            const seat = object ? place[1] + surface(object.parts) * numberAt(objects.get(object.id)!.scale, f) : place[1];
-            const scale = numberAt(actor.scale, f);
-            const angle = numberAt(actor.facing, f);
+            const seat = object ? seatOf(object, e.who, f) : { at: place, angle: numberAt(actor.facing, f) };
+            const scale = sizeOf(e.who, f);
+            const { angle } = seat;
+            const floor = pointAt(actor.position, f)[1];
+            const height = Math.max(0, (seat.at[1] - floor) / scale);
             // Stand in front of the seat, or at the foot of the bed, and sit back onto it.
-            const step = (e.action === 'sit' ? 0.45 : seat > 0.15 ? 1.47 : 0) * scale;
-            const start = approach(e.who, [place[0] + step * Math.sin(angle), pointAt(actor.position, f)[1], place[2] + step * Math.cos(angle)], 0, f);
-            if (start > f) turn(e.who, angle, start);
-            begin(e.who, start === f ? f : Math.min(last, start + 5), { seat: (seat - pointAt(actor.position, f)[1]) / scale });
+            const step = standOff(e.action, height) * scale;
+            const start = approach(e.who, [seat.at[0] + step * Math.sin(angle), floor, seat.at[2] + step * Math.cos(angle)], 0, f);
+            turn(e.who, angle, start);
+            begin(e.who, start === f ? f : Math.min(limit, start + 5), { seat: height });
             return until(start - f + span);
           }
           if (e.target && layer !== 'head') face(e.who, place!, f);
           begin(e.who, f, e.target ? { target: e.target } : {});
+          if (e.action === 'throw') launch(e.who, f + key, e.target);
           // An open-ended gesture counts as complete once it has read on screen.
           return until(span);
         }
@@ -354,7 +454,7 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
             face(e.who, pointAt(actors.get(e.to)!.position, f), f);
             face(e.to, mine, f);
             const theirs = pointAt(actors.get(e.to)!.position, f);
-            const high = 1.45 * Math.min(numberAt(actors.get(e.who)!.scale, f), numberAt(actors.get(e.to)!.scale, f));
+            const high = 1.45 * Math.min(sizeOf(e.who, f), sizeOf(e.to, f));
             const between = mine.map((v, i) => (v + theirs[i]) / 2 + (i === 1 ? high : 0)) as Vec;
             hand(e.who, between, f);
             hand(e.to, between, f);
@@ -423,15 +523,16 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
         continue;
       }
       const deed = done.do === 'act' ? actors.get(done.who)?.acts.at(-1) : undefined;
-      timed.push({ event: done, start, end, ...(deed && done.do === 'act' && deed.action === done.action ? { key: deed.start + Math.round(library[deed.action].key / (deed.pace ?? 1)) } : {}) });
+      const same = deed && done.do === 'act' && deed.action === done.action;
+      timed.push({ event: done, start, end, ...(same ? { key: deed.start + Math.round(moves[deed.action].key / (deed.pace ?? 1)) } : {}) });
       if (done.id) ends.set(done.id, end);
     }
 
     for (const [id, a] of actors) {
       places.set(shot.location + ':' + id, { at: final(a.position), facing: final(a.facing) });
       looks.set(id, { scale: final(a.scale), expression: final(a.expression) });
-      const body = a.acts.findLast((x) => library[x.action].layer === 'body');
-      if (body && library[body.action].posture && body.end >= shot.frames) rests.set(shot.location + ':' + id, body);
+      const body = a.acts.findLast((x) => moves[x.action].layer === 'body');
+      if (body && moves[body.action].posture && body.end >= shot.frames) rests.set(shot.location + ':' + id, body);
       else rests.delete(shot.location + ':' + id);
     }
     for (const [id, o] of objects) {
@@ -447,8 +548,8 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
     // Before narration is timed, labels simply show from the start.
     const labelAt = shot.labelAt === undefined ? undefined : (resolve(shot.labelAt, false) ?? undefined);
     const graphicsAt = (shot.graphics ?? []).map((g) => resolve(g.at) ?? 0);
-    previous = { shot, actors, objects, timed, labelAt, graphicsAt, wants };
-    return previous;
+    for (const [id, track] of actors) running.set(id, { track, at: base });
+    return { shot, since: base - opened, actors, objects, timed, labelAt, graphicsAt, wants };
   });
-  return { project, shots, issues, failed, absent };
+  return { project, models, props, shots, issues, failed, absent };
 }

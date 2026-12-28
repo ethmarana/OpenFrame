@@ -1,8 +1,25 @@
+import { staticFile } from 'remotion';
 import { Actor } from '../characters/Actor';
-import { TownActor } from '../characters/TownActor';
+import { Character } from '../characters/Character';
+import { ModelGuard } from '../library/ModelGuard';
+import type { LibraryItem } from '../library/schema';
+import { Prop } from '../props/Prop';
 import { Thing } from '../props/Thing';
 import { Treadmill } from '../props/Treadmill';
 import type { Snapshot } from '../scene/evaluate';
+
+// Imported model files are served beside the bundle.
+const fileOf = (item?: LibraryItem) =>
+  item?.model.type === 'gltf' ? staticFile('library/' + item.model.file) : undefined;
+type Shown = Pick<Snapshot['objects'][number], 'parts' | 'item' | 'text'>;
+function SceneThing({ parts, item, text, held }: Shown & { held?: boolean }) {
+  if (!item) return parts ? <Thing parts={parts} /> : null;
+  return (
+    <ModelGuard key={item.id} size={item.size}>
+      <Prop item={item} url={fileOf(item)} held={held} text={text} />
+    </ModelGuard>
+  );
+}
 
 // Characters and loose objects. `open` is how far the speaker's mouth is open.
 export function Stage({ snapshot, open }: { snapshot: Snapshot; open: number }) {
@@ -11,8 +28,8 @@ export function Stage({ snapshot, open }: { snapshot: Snapshot; open: number }) 
   return (
     <>
       {objects.map((o) => (
-        <group key={o.id} position={o.at} scale={o.scale}>
-          <Thing parts={o.parts} />
+        <group key={o.id} position={o.at} rotation={[0, o.facing, 0]} scale={o.scale}>
+          <SceneThing {...o} />
         </group>
       ))}
       {actors.map((a) => {
@@ -28,7 +45,7 @@ export function Stage({ snapshot, open }: { snapshot: Snapshot; open: number }) 
             <group scale={1 / a.scale}>
               {a.held.map((o) => (
                 <group key={o.id} scale={o.scale}>
-                  <Thing parts={o.parts} />
+                  <SceneThing {...o} held />
                 </group>
               ))}
             </group>
@@ -39,7 +56,16 @@ export function Stage({ snapshot, open }: { snapshot: Snapshot; open: number }) 
             {a.treadmill !== null && <Treadmill frame={a.treadmill} />}
             {a.town ? (
               <group position={[0, running ? 0.19 : 0, 0]}>
-                <TownActor {...rig} running={running} open={a.speaking ? open : 0} />
+                <ModelGuard key={a.item?.id} size={a.item?.size ?? [1, 1, 1]}>
+                  <Character
+                    {...rig}
+                    item={a.item}
+                    url={fileOf(a.item)}
+                    expression={a.expression}
+                    running={running}
+                    open={a.speaking ? open : 0}
+                  />
+                </ModelGuard>
               </group>
             ) : (
               <Actor {...rig} />

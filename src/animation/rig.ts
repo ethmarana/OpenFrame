@@ -81,11 +81,13 @@ export function lean(to: Vec, side: number, hip: Vec = [0, HIP, 0]) {
   return bend;
 }
 
-export type Foot = { x: number; y: number; z: number; pitch: number; bend: number; raise: number };
+export const THIGH = 0.64; // hip to knee of someone sitting on a chair
+export type Foot = { x: number; y: number; z: number; pitch: number; bend: number; raise: number; hinge: number };
 export type Leg = { top: Vec; knee: Vec | null; ankle: Vec; foot: Vec; pitch: number };
 // The leg between the waist and a foot. `raise` lifts its upper end into the
 // torso for sitting. `bend` keeps the leg's length by folding the knee; at 0 a
-// short leg is squeezed instead, which is right for small steps.
+// short leg is squeezed instead, which is right for small steps. `hinge` puts the
+// knee straight ahead of the hip, as on a chair.
 export function legOf(foot: Foot, hip: Vec, side: number): Leg {
   const top: Vec = [side * STANCE + hip[0], hip[1] + foot.raise, hip[2]];
   const sole: Vec = [side * STANCE + foot.x, foot.y, foot.z];
@@ -94,9 +96,8 @@ export function legOf(foot: Foot, hip: Vec, side: number): Leg {
     dz = ankle[2] - top[2],
     far = Math.max(1e-6, Math.hypot(dy, dz));
   const out = foot.bend * Math.sqrt(Math.max(0, (LEG / 2) ** 2 - (far / 2) ** 2));
-  const knee: Vec | null =
-    out > 0.012
-      ? [(top[0] + ankle[0]) / 2, (top[1] + ankle[1]) / 2 + (out * dz) / far, (top[2] + ankle[2]) / 2 - (out * dy) / far]
-      : null;
+  const folded: Vec = [(top[0] + ankle[0]) / 2, (top[1] + ankle[1]) / 2 + (out * dz) / far, (top[2] + ankle[2]) / 2 - (out * dy) / far];
+  const seated: Vec = [folded[0], top[1], top[2] + THIGH];
+  const knee = out > 0.012 || foot.hinge > 0.01 ? (folded.map((v, i) => mix(v, seated[i], foot.hinge)) as Vec) : null;
   return { top, knee, ankle, foot: sole, pitch: foot.pitch };
 }

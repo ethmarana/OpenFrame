@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { paces } from '../animation/gaits.ts';
+import { faceExpressions } from '../characters/look.ts';
+import { itemId, itemSchema, scenePart } from '../library/schema.ts';
 import {
   actions,
-  actors,
   audioSchema,
   cameras,
   colors,
@@ -41,7 +42,7 @@ export const anchorSchema = z.union([
 ]);
 
 const when = { id: id.optional(), at: anchorSchema.default(0) };
-export const expressions = ['neutral', 'surprised', 'eyes-closed'] as const;
+export const expressions = faceExpressions;
 export const eventSchema = z.discriminatedUnion('do', [
   // Gesture. Holds until the next gesture unless `seconds` is given.
   // `target` is who or what it is aimed at: a point, an object or a character. Sitting and
@@ -88,28 +89,22 @@ export const eventSchema = z.discriminatedUnion('do', [
   z.strictObject({ ...when, do: z.literal('effect'), effect: z.enum(['flash', 'shake']), seconds: seconds.optional() }),
 ]);
 
-const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
-const size = z.number().min(0.01).max(20);
 export const objectSchema = z
   .strictObject({
     id,
     // Built from primitives. The origin is the center of the base.
-    parts: z
-      .array(
-        z.strictObject({
-          shape: z.enum(['box', 'sphere', 'cylinder']),
-          size: z.tuple([size, size, size]),
-          color,
-          at: point.default([0, 0, 0]),
-        }),
-      )
-      .min(1)
-      .max(16),
+    parts: z.array(scenePart).min(1).max(40).optional(),
+    // Or a prop from the library, by id. `text` replaces the writing on it.
+    prop: itemId.optional(),
+    text: z.string().max(120).optional(),
     // Starts in someone's hand, or at a point in a location (default: the first shot's).
     holder: id.optional(),
     at: point.optional(),
     location: z.enum(locations).optional(),
+    facing: z.number().min(-360).max(360).optional(), // degrees; 0 looks at the camera
   })
+  .refine((o) => (o.parts === undefined) !== (o.prop === undefined), 'Give an object either parts or prop')
+  .refine((o) => o.text === undefined || o.prop !== undefined, 'Only a prop from the library can take text')
   .refine((o) => (o.holder === undefined) !== (o.at === undefined), 'Give an object either holder or at');
 
 // Contract fields for the packages in DEVELOPMENT.md. The renderer accepts all of
@@ -176,8 +171,10 @@ export const sceneSchema = z.strictObject({
   audio: episodeSchema.shape.audio,
   voice: episodeSchema.shape.voice.default(null),
   cast: z
-    .array(z.strictObject({ id, model: z.enum(actors), color: z.enum(colors).optional() }))
+    .array(z.strictObject({ id, model: itemId, color: z.enum(colors).optional() }))
     .max(24),
+  // Library entries the project carries with it. They win over built-in ones.
+  library: z.array(itemSchema).max(60).optional(),
   objects: z.array(objectSchema).max(64).default([]),
   shots: z.array(sceneShotSchema).min(1).max(MAX_SHOTS),
 });
