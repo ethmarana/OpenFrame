@@ -70,6 +70,15 @@ function without(place: Place, ground: Ground, out: Set<number>): Place {
 const floorAt = ({ floor }: Ground, x: number, z: number) =>
   floor.reduce<number | undefined>((y, t) => (covers(t.box, x, z) && t.y > (y ?? -Infinity) ? t.y : y), undefined) ?? 0;
 
+// The ground under a point, from a kerb down to the road, when it is about as high.
+export function groundLevel(shot: Pick<PlacedShot, 'place' | 'location'>, [x, y, z]: Vec) {
+  const ground = groundOf(shot);
+  if (!ground.floor.length) return y;
+  const steps = [...ground.floor, ...ground.tops.filter((t) => t.y < 0.3 && Math.min(t.box.hx, t.box.hz) > 0.4)].filter((t) => covers(t.box, x, z));
+  const level = steps.length ? Math.max(...steps.map((t) => t.y)) : 0;
+  return Math.abs(level - y) < 0.35 ? level : y;
+}
+
 // ---- People ----
 
 type Body = { who: string; boxes: Box[] };
@@ -289,12 +298,16 @@ function rest(t: Thing, { ground, others, bodies, small }: Around): { at: Vec; o
     return go(search(over(), 2 * Math.max(box.hx, box.hz) + 1.2), under.on);
   }
   const floor = floorAt(ground, x, z);
-  return go(
+  // All of it stands on the same level, not half on a kerb.
+  const corners = [-1, 1].flatMap((i) => [-1, 1].map((j) => [0.94 * (i * whole.hx * whole.cos + j * whole.hz * whole.sin), 0.94 * (j * whole.hz * whole.cos - i * whole.hx * whole.sin)]));
+  const levels = new Set(ground.floor.map((t) => t.y)).size > 1;
+  const stand = (even: boolean) =>
     search(rings(5, (dx, dz) => {
       const y = dx || dz ? floorAt(ground, x + dx, z + dz) : floor;
-      return Math.abs(y - floor) > 0.3 ? null : y - level;
-    }), 5),
-  );
+      if (Math.abs(y - floor) > 0.3) return null;
+      return even && levels && corners.some(([cx, cz]) => Math.abs(floorAt(ground, x + dx + cx, z + dz + cz) - y) > 0.06) ? null : y - level;
+    }), 5);
+  return go(stand(true) ?? stand(false));
 }
 
 // How high above someone's floor the table is that they sit at, if they do.
@@ -343,7 +356,9 @@ export function settle(draft: CompiledScene): Placement {
   const handsOf = (s: CompiledShot, who: string, start: number) => {
     const t = s.actors.get(who)!;
     const seat = t.acts.findLast((a) => a.seat !== undefined && moves[a.action].layer === 'body');
-    const [at, facing, scale] = [pointAt(t.position, start), numberAt(t.facing, start), drawnScale(t, start)];
+    const by = seat && t.position.segments.length ? Math.max(start, seat.start) : start;
+    const [at, facing, scale] = [pointAt(t.position, by), numberAt(t.facing, by), drawnScale(t, start)];
+    // Whoever walks to their seat uses it from there.
     const ahead = (seat ? KEYS - THIGH : KEYS + 0.09) * scale;
     return { seated: Boolean(seat), x: at[0] + ahead * Math.sin(facing), z: at[2] + ahead * Math.cos(facing) };
   };
@@ -372,7 +387,9 @@ export function settle(draft: CompiledScene): Placement {
     const t = s.actors.get(use.event.who)!;
     const hands = handsOf(s, use.event.who, use.start);
     const thing = thingOf(o, draft, o.at);
-    const [floor, scale, facing] = [pointAt(t.position, use.start)[1], drawnScale(t, use.start), numberAt(t.facing, use.start)];
+    const settled = t.acts.findLast((a) => a.seat !== undefined);
+    const by = settled && t.position.segments.length ? Math.max(use.start, settled.start) : use.start;
+    const [floor, scale, facing] = [pointAt(t.position, by)[1], drawnScale(t, use.start), numberAt(t.facing, by)];
     const off = Math.atan2(Math.sin(thing.facing - facing - Math.PI), Math.cos(thing.facing - facing - Math.PI));
     const turned = Math.abs(off) > 0.9 ? { facing: Math.round((facing * 180) / Math.PI + 180) % 360 } : {};
     const down = t.acts.find((a) => moves[a.action].posture === 'sit');
@@ -385,14 +402,22 @@ export function settle(draft: CompiledScene): Placement {
     const under = roomOfPieces(thing.list).min[1];
     if (top) return { ...o, ...turned, at: [hands.x, top.y - under, hands.z] as Vec };
     if (!down) {
-      if (low(thing) <= 0.4) return { ...o, ...turned };
+      // From the floor it goes onto the nearest table.
+      let at = o.at;
+      const stands = [...groundOf(s.shot).tops, ...near.flatMap((x) => topsOf(thingOf(x, draft, x.at!)))].some(({ box, y }) => Math.abs(y - low(thing)) < 0.35 && covers(box, o.at![0], o.at![2], 0.1));
+      if (!stands) {
+        const far = ({ box }: Top) => Math.hypot(box.x - o.at![0], box.z - o.at![2]);
+        const table = near.flatMap((x) => topsOf(thingOf(x, draft, x.at!))).filter(({ box, y }) => y > 0.6 && y < 1.6 && Math.min(box.hx, box.hz) > 0.4).sort((a, b) => far(a) - far(b))[0];
+        if (!table) return { ...o, ...turned };
+        at = [table.box.x, table.y - under, table.box.z];
+      }
       // They will go to it, and stand straight in front of what it is on.
       const way = (Math.round((facing * 2) / Math.PI) * Math.PI) / 2;
       typing.set(o.id, { facing: way });
-      return { ...o, facing: Math.round((way * 180) / Math.PI + 540) % 360 };
+      return { ...o, at, facing: Math.round((way * 180) / Math.PI + 540) % 360 };
     }
     laps.add(o.id);
-    const [x, y, z] = pointAt(t.position, use.start);
+    const [x, y, z] = pointAt(t.position, by);
     const lap = (down.seat === undefined ? 0.5 : 0.5 - THIGH) * scale;
     return { ...o, facing: Math.round((facing * 180) / Math.PI + 180) % 360, at: [x + lap * Math.sin(facing), y + (down.seat ?? 0) + 2 * HALF * 0.8 * scale - under, z + lap * Math.cos(facing)] as Vec };
   });
@@ -427,7 +452,7 @@ export function settle(draft: CompiledScene): Placement {
     const here = objects.filter((o) => o.at && (o.location ?? project.shots[0].location) === location).map((o) => thingOf(o, scene, o.at!));
     const linesOf = (id: string) => [...(seen.get(id) ?? [])].filter((line) => draft.shots[line].shot.location === location);
     // What stands on something else goes with it, so lower things come first.
-    const order = [...here].sort((a, b) => Number(low(a) > 0.15) - Number(low(b) > 0.15) || (low(a) > 0.15 ? low(a) - low(b) : 0) || volumeOf(b) - volumeOf(a));
+    const order = [...here].sort((a, b) => Number(low(a) > 0.15) - Number(low(b) > 0.15) || (low(a) > 0.15 ? Math.round(5 * low(a)) - Math.round(5 * low(b)) : 0) || Number(typing.has(b.id)) - Number(typing.has(a.id)) || volumeOf(b) - volumeOf(a));
     const done: { thing: Thing; from: Vec }[] = [];
     for (const t of order) {
       const lines = new Set(linesOf(t.id));
@@ -435,7 +460,9 @@ export function settle(draft: CompiledScene): Placement {
       // Follow whatever it was written to stand on.
       const middle = boxOf(roomOfPieces(t.list), t);
       const parent = low(t) > 0.15 ? together.find(({ thing, from }) => topsOf({ ...thing, at: from }).some((s) => Math.abs(s.y - low(t)) < 0.35 && covers(s.box, middle.x, middle.z, 0.1))) : undefined;
-      const start: Thing = parent ? { ...t, at: t.at.map((v, k) => v + parent.thing.at[k] - parent.from[k]) as Vec } : { ...t };
+      // A chair stays at its table as well.
+      const lead = parent ?? (sitters.has(t.id) ? together.find(({ thing, from }) => scene.props.get(thing.id)?.attach.top && !scene.props.get(thing.id)?.attach.seat && covers(boxOf(roomOfPieces(thing.list), { ...thing, at: from }), t.at[0] + Math.sin(t.facing), t.at[2] + Math.cos(t.facing), 0.2)) : undefined);
+      const start: Thing = lead ? { ...t, at: t.at.map((v, k) => v + lead.thing.at[k] - lead.from[k]) as Vec } : { ...t };
       // Something for a desk that is full there goes to its working side, by the keyboard.
       const work = parent && scene.props.get(parent.thing.id)?.attach.top;
       if (work && Math.hypot(work[0], work[2]) > 0.1 && boxesOfThing(start).some((b) => boxesOfThing(parent.thing).some((x) => overlap(b, x) > SLACK))) {
@@ -470,6 +497,7 @@ export function settle(draft: CompiledScene): Placement {
         if (top) {
           const slack = (top.box.x - own.x) * back[0] + (top.box.z - own.z) * back[1] + reachOf(top.box, back[0], back[1]) - reachOf(own, back[0], back[1]) - 0.05;
           const by: Vec = [back[0] * slack, 0, back[1] * slack];
+          // Never so far that it would hang over the edge.
           const free = !together.some((d) => boxesOfThing(d.thing).some((b) => b.y1 > own.y0 + 0.05 && overlap(b, moved(own, by)) > SLACK));
           if (slack > 0.03 && slack < 1.2 && free) start.at = start.at.map((v, k) => v + by[k]) as Vec;
         }
@@ -514,23 +542,27 @@ export function settle(draft: CompiledScene): Placement {
       const keys = final.get(event.target)!;
       const by = [keys[0] - hands.x, keys[2] - hands.z];
       const at: Vec = [mine.at[0] + by[0], mine.at[1], mine.at[2] + by[1]];
-      if (Math.hypot(by[0], by[1]) < 1.6) {
+      const thing = objects.find((o) => o.id === event.target)!;
+      const scale = drawnScale(track, start);
+      const ground = groundOf(s);
+      const things = objects.filter((o) => o !== thing && final.has(o.id) && (o.location ?? project.shots[0].location) === s.location).flatMap((o) => boxesOfThing(thingOf(o, scene, final.get(o.id)!)));
+      const blocked = (spot: Vec, way: number) => {
+        const room = boxOf({ min: [-0.5, 0.15, -0.3], max: [0.5, 2.3, 0.33] }, { at: spot, facing: way, scale });
+        const walled = ground.walls.some((w) => (spot[0] - w.at[0]) * w.into[0] + (spot[2] - w.at[2]) * w.into[2] < 0.3);
+        const crowd = [...draft.shots[line].actors].some(([id, t]) => id !== event.who && Math.hypot(pointAt(t.position, start)[0] - spot[0], pointAt(t.position, start)[2] - spot[2]) < 1.15);
+        return walled || crowd || ground.fixed.some((b) => overlap(b, room) > 0.1) || things.some((b) => overlap(b, room) > SLACK);
+      };
+      if (Math.hypot(by[0], by[1]) < 1.6 && !blocked(at, numberAt(track.facing, start))) {
         marks.set(event.who, { at });
         continue;
       }
       // Too far to reach: they start out at it, on a side with room to stand.
-      const thing = objects.find((o) => o.id === event.target)!;
-      const facing = typing.get(event.target)!.facing;
-      const scale = drawnScale(track, start);
-      const ground = groundOf(s);
+      const facing = (Math.round((typing.get(event.target)!.facing * 2) / Math.PI) * Math.PI) / 2;
       const reach = Math.hypot(hands.x - mine.at[0], hands.z - mine.at[2]);
-      for (const turn of [0, Math.PI / 2, -Math.PI / 2, Math.PI]) {
+      for (const [turn, back] of [0, Math.PI / 2, -Math.PI / 2, Math.PI].flatMap((a) => [[a, 0.12], [a, 0.24], [a, 0]])) {
         const way = facing + turn;
-        const spot: Vec = [keys[0] - reach * Math.sin(way), mine.at[1], keys[2] - reach * Math.cos(way)];
-        const room = boxOf({ min: [-0.6, 0.15, -0.3], max: [0.6, 2.3, 0.2] }, { at: spot, facing: way, scale });
-        const walled = ground.walls.some((w) => (spot[0] - w.at[0]) * w.into[0] + (spot[2] - w.at[2]) * w.into[2] < 0.3);
-        const things = objects.filter((o) => o !== thing && final.has(o.id) && (o.location ?? project.shots[0].location) === s.location).flatMap((o) => boxesOfThing(thingOf(o, scene, final.get(o.id)!)));
-        if (walled || ground.fixed.some((b) => overlap(b, room) > 0.1) || things.some((b) => overlap(b, room) > SLACK)) continue;
+        const spot: Vec = [keys[0] - (reach + back) * Math.sin(way), mine.at[1], keys[2] - (reach + back) * Math.cos(way)];
+        if (blocked(spot, way)) continue;
         const angle = Math.round((way * 180) / Math.PI);
         marks.set(event.who, { at: spot, facing: angle });
         objects = objects.map((o) => (o === thing ? { ...o, facing: (angle + 540) % 360 } : o));

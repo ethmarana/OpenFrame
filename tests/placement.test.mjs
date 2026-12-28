@@ -372,3 +372,75 @@ test('every named seat in every place holds its sitter, who can type and read th
   }
   assert.deepEqual(wrong, []);
 });
+
+test('things rest with their middle over what holds them, and fall when it is taken away', () => {
+  const table = { id: 'table', parts: [box([1.4, 1, 1])], at: [0, 0, -1.4] };
+  const over = { id: 'crate', parts: [box([0.8, 0.5, 0.5])], at: [1, 1, -1.4] }; // hangs over the side
+  const project = make([table, over], [{ location: 'park' }]);
+  const kinds = (scene) => defectsOf(scene).map((d) => d.kind);
+  assert.ok(kinds(compile(project, [], { place: false })).includes('unstable'));
+  assert.deepEqual(kinds(compile(project)), []);
+  // Take the box from under the cup, and the cup drops and stays down in the next shot.
+  const s = compile(make([{ id: 'box', parts: [box([0.7, 0.6, 0.7])], at: [0.9, 0, 1.1] }, { id: 'cup', prop: 'paper-cup', at: [0.9, 0.6, 1.1] }], [
+    { location: 'park', frames: 90, events: [{ do: 'take', who: 'a', object: 'box' }] },
+    { location: 'park', characters: [{ id: 'a' }] },
+  ]));
+  const cup = (f) => evaluate(s, f).objects.find((o) => o.id === 'cup').at[1];
+  assert.ok(Math.abs(cup(0) - 0.6) < 0.05, String(cup(0)));
+  const drop = Array.from({ length: 90 }, (_, f) => cup(f));
+  assert.ok(drop.some((y) => y > 0.1 && y < 0.5), 'seen falling');
+  assert.ok(cup(89) < 0.05 && cup(120) < 0.05);
+  assert.deepEqual(kinds(s), []);
+});
+test('the floating check covers people as well', () => {
+  const s = compile(make([], [{ location: 'park' }]));
+  assert.deepEqual(defectsOf(s), []);
+  s.shots[0].actors.get('a').position.initial[1] = 0.5;
+  assert.ok(defectsOf(s).some((d) => d.kind === 'floating' && d.ids[0] === 'a'));
+});
+
+// People who do things with things and with each other, anywhere.
+export function anyStory(seed) {
+  const r = random('sense' + seed);
+  const pick = (list) => list[Math.floor(r() * list.length)];
+  const near = (n) => +((r() - 0.5) * 2 * n).toFixed(2);
+  const location = pick(placeIds.filter((id) => id !== 'town_above'));
+  const [x, z] = [near(2), near(1)];
+  const objects = [
+    { id: 'table', prop: 'table', at: [x, 0, z] },
+    { id: 'chair', prop: 'chair', at: [x, 0, z + 1.2], facing: 180 },
+    { id: 'laptop', prop: 'laptop', at: [near(4), pick([0, 1.12]), near(2)] },
+    { id: 'apple', prop: 'apple', at: [x + near(0.5), 1.12, z] },
+    { id: 'letter', prop: 'note', holder: 'b' },
+  ];
+  const deeds = {
+    type: [{ do: 'act', who: 'a', action: 'sit', target: 'chair' }, { do: 'act', who: 'a', action: 'type', target: 'laptop' }],
+    stand: [{ do: 'act', who: 'a', action: 'type', target: 'laptop' }],
+    read: [{ do: 'act', who: 'b', action: 'read' }],
+    take: [{ do: 'take', who: 'a', object: 'apple', id: 't' }, { do: 'act', who: 'a', action: 'eat', at: { after: 't' } }],
+    give: [{ do: 'give', who: 'b', object: 'letter', to: 'a' }],
+    throw: [{ do: 'act', who: 'b', action: 'throw', target: [near(3), 0, near(2)] }],
+    walk: [{ do: 'move', who: 'a', to: [near(4), 0, near(2)] }, { do: 'move', who: 'b', to: 'a', at: 0.5 }],
+  };
+  const deed = pick(Object.keys(deeds));
+  return { deed, location, project: make(objects, [
+    { location, frames: 170, caption: 'look at this', speaker: pick(['a', 'b']), characters: [{ id: 'a', at: [near(2), 0, near(1.5)] }, { id: 'b', at: [near(2), 0, near(1.5)] }], events: deeds[deed] },
+    { location, frames: 60, caption: 'and then', speaker: pick(['a', 'b']), characters: [{ id: 'a' }, { id: 'b' }], camera: { type: 'close', target: ['a'] } },
+  ]) };
+}
+test('people at work, at tables, giving, throwing and walking behave in random scenes everywhere', () => {
+  const count = {};
+  const left = [];
+  for (let seed = 0; seed < 40; seed++) {
+    const { deed, location, project } = anyStory(seed);
+    for (const d of defectsOf(compile(project))) {
+      count[d.kind] = (count[d.kind] ?? 0) + 1;
+      if (!['covered', 'unseen', 'cut'].includes(d.kind)) left.push([seed, deed, location, d.kind, ...d.ids, d.amount].join(' '));
+    }
+  }
+  const sum = (...kinds) => kinds.reduce((n, k) => n + (count[k] ?? 0), 0);
+  // Before attention, use and support were rules, these were 100, 25 and more.
+  assert.equal(sum('gaze', 'seat', 'unstable', 'floating', 'intersecting', 'worn'), 0, left.join('\n'));
+  assert.ok(sum('use', 'through', 'crowded') <= 12, left.join('\n'));
+  assert.ok(sum('covered', 'unseen', 'cut') <= 40, JSON.stringify(count));
+});

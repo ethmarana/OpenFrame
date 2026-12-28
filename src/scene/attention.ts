@@ -86,7 +86,9 @@ const NECK = 1.05,
 export function bodyTurns(who: Attending, focus: Focus[], place: (on: string | Vec, f: number) => Vec | undefined) {
   const me = who.actors.get(who.id)!;
   const out: { start: number; angle: number }[] = [];
-  for (const { start, on, held } of focus) {
+  // Also when they arrive somewhere, with the same thing still on their mind.
+  const arrivals = me.position.segments.filter((s) => s.end < who.frames).map((s) => ({ ...focus.findLast((x) => x.start <= s.end), start: s.end }) as Focus);
+  for (const { start, on, held } of [...focus, ...arrivals].sort((a, b) => a.start - b.start)) {
     // What turned before the cut has turned already.
     if (start < 0 || on === undefined || held || me.position.segments.some((s) => s.start <= start && s.end > start)) continue;
     if (me.acts.some((a) => during(a, start) && (a.seat !== undefined || moves[a.action].posture || a.action === 'type'))) continue;
@@ -97,7 +99,10 @@ export function bodyTurns(who: Attending, focus: Focus[], place: (on: string | V
     const turning = segmentAt(me.facing, start);
     const facing = turning && turning.end > start ? turning.to : numberAt(me.facing, start);
     const off = Math.atan2(Math.sin(Math.atan2(at[0] - x, at[2] - z) - facing), Math.cos(Math.atan2(at[0] - x, at[2] - z) - facing));
-    if (Math.abs(off) > NECK) out.push({ start, angle: facing + Math.sign(off) * (Math.abs(off) - EASY) });
+    // Of the two ways to stand half turned, the one that shows more to the audience.
+    const way = facing + off;
+    const open = Math.atan2(Math.sin(way), Math.cos(way));
+    if (Math.abs(off) > NECK) out.push({ start, angle: typeof on === 'string' && who.actors.has(on) ? way - Math.sign(open) * Math.min(EASY, Math.abs(open)) : way - Math.sign(off) * EASY });
   }
   return out;
 }

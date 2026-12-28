@@ -637,7 +637,7 @@ function plan(shot: Set): Plan & { awkward?: number } {
       const awkward =
         looks.reduce((n, f, i) => n + trouble(shot, [f], (s) => ({ eye: add(at(s), drift[i]), seen: seen(s), spots: cheeks(s), skip: hide })), 0) / looks.length + (hide.length ? 0.6 : 0);
       // Show as many faces as possible, and stand close when the shot is about them.
-      const away = faces.reduce((n, a) => n + Math.max(0, Math.abs(wrap(yaw - a)) / deg - (facesAway ? 45 : 50)) / 40, 0) / faces.length;
+      const away = faces.reduce((n, a) => n + Math.max(0, Math.abs(wrap(yaw - a)) / deg - (facesAway ? 45 : 50)) / 40, 0) / faces.length + (shot.round ? 0.8 * faces.filter((a) => Math.abs(wrap(yaw - a)) > 95 * deg).length : 0);
       const middleOf = shot.stage(when[when.length >> 1]);
       let cost =
         awkward +

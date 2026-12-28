@@ -8,9 +8,9 @@ import { PAN } from '../render/camera.ts';
 import type { Word } from '../audio/captions.ts';
 import { spotsOf } from '../places/registry.ts';
 import { attention, bodyTurns, type Focus } from './attention.ts';
-import { bodyOf, deskAt, settle, spread, type Land } from './placement.ts';
+import { bodyOf, boxesOfThing, deskAt, groundLevel, groundOf, settle, spread, type Land } from './placement.ts';
 import { findPlaces, floorOf, type PlacedProject, type PlacedShot } from './places.ts';
-import { boxOf, outside, piecesOf, reachOf, roomOfPieces } from './shape.ts';
+import { boxOf, covers, laid, liesFlat, outside, piecesOf, reachOf, roomOfPieces } from './shape.ts';
 import type { Anchor, Expression, SceneEvent, SceneProject, SceneShot } from './schema.ts';
 
 export type Vec = [number, number, number];
@@ -19,7 +19,8 @@ type Segment<T> = { start: number; end: number; from: T; to: T; pace?: Pace };
 export type Track<T> = { initial: T; segments: Segment<T>[] };
 // `thrown` is on its way through the air from someone's hand to `at`.
 // `worn` is on the holder's body instead of in their hand.
-export type Hold = { start: number; holder: string | null; worn?: boolean; at: Vec; thrown?: { by: string; until: number } };
+// `fell` has lost what it stood on, and drops from there to `at`.
+export type Hold = { start: number; holder: string | null; worn?: boolean; at: Vec; thrown?: { by: string; until: number }; fell?: { from: Vec; until: number } };
 // `start` is negative for an action that began before this shot, and `end` lies past
 // the shot for one that runs on after it.
 export type Act = {
@@ -241,7 +242,7 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
     const laterObject = ({ track: t, at }: { track: ObjectTrack; at: number }): ObjectTrack => ({
       scale: later(t.scale, at),
       visible: later(t.visible, at),
-      holds: t.holds.map((h) => ({ ...h, start: h.start - base + at, ...(h.thrown ? { thrown: { ...h.thrown, until: h.thrown.until - base + at } } : {}) })),
+      holds: t.holds.map((h) => ({ ...h, start: h.start - base + at, ...(h.thrown ? { thrown: { ...h.thrown, until: h.thrown.until - base + at } } : {}), ...(h.fell ? { fell: { ...h.fell, until: h.fell.until - base + at } } : {}) })),
     });
 
     const actors = new Map<string, ActorTrack>();
@@ -277,7 +278,7 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
       else if (onSeat && !acts.length) acts.push(onSeat);
       const slot: Vec = [(i - (shot.characters.length - 1) / 2) * 2.1, 0, 0];
       actors.set(c.id, {
-        position: going?.position ?? track(c.at ?? old?.at ?? slot),
+        position: going?.position ?? track(land && !c.seat && (c.at || !old) ? [(c.at ?? slot)[0], groundLevel(shot, c.at ?? slot), (c.at ?? slot)[2]] : (c.at ?? old?.at ?? slot)),
         facing: going && (moving || c.facing === undefined) ? going.facing : track(c.facing === undefined ? (old?.facing ?? 0) : (c.facing * Math.PI) / 180),
         scale: going?.scale ?? track(look?.scale ?? 1),
         stature: statureOf(models.get(c.id)),
@@ -367,7 +368,9 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
     }
 
     // On a seat only the head and shoulders turn, or the back of the chair would end up in front.
-    function face(id: string, target: Vec, f: number) {
+    // `company` is another person: like actors on a stage, two who talk stand a little
+    // open to the audience, and their heads and eyes do the rest.
+    function face(id: string, target: Vec, f: number, company = false) {
       const actor = actors.get(id)!;
       const body = actor.acts.findLast((a) => a.start <= f && f < a.end && moves[a.action].layer === 'body');
       if (body?.seat !== undefined && !actor.position.segments.some((s) => s.end > f)) {
@@ -375,7 +378,8 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
       }
       const [x, , z] = pointAt(actor.position, f);
       if (Math.hypot(target[0] - x, target[2] - z) < 0.01) return f;
-      return turn(id, Math.atan2(target[0] - x, target[2] - z), f);
+      const way = Math.atan2(target[0] - x, target[2] - z);
+      return turn(id, company && shot.place ? way - Math.sign(way) * Math.min(0.55, Math.abs(way)) : way, f);
     }
     // Behind a wide row of screens nobody's face can be seen from the front, so
     // whoever sits there looks at the outer one, on the side nearer the audience.
@@ -411,8 +415,34 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
     }
     function transfer(object: string, f: number, holder: string | null, at: Vec, worn = false) {
       const end = Math.max(f, Math.min(limit, f + TRANSFER));
-      objects.get(object)!.holds.push({ start: Math.ceil((f + end) / 2), holder, at, ...(worn ? { worn } : {}) });
+      const { holds } = objects.get(object)!;
+      const start = Math.ceil((f + end) / 2);
+      const { holder: before, at: from } = holds.at(-1)!;
+      holds.push({ start, holder, at, ...(worn ? { worn } : {}) });
+      if (!before) topple(object, from, start);
       return end;
+    }
+    // Take away what something stands on, and it falls to whatever is below.
+    function topple(object: string, from: Vec, f: number) {
+      if (!land) return;
+      const roomAt = (id: string, at: Vec) => {
+        const o = project.objects.find((x) => x.id === id)!;
+        const item = props.get(id);
+        const list = piecesOf(o.parts, item);
+        return boxOf(roomOfPieces(liesFlat(item) ? laid(list) : list), { at, facing: ((o.facing ?? 0) * Math.PI) / 180, scale: numberAt(objects.get(id)!.scale, f) });
+      };
+      const under = roomAt(object, from);
+      for (const [id, o] of objects) {
+        const { holder, at, thrown } = o.holds.at(-1)!;
+        if (id === object || holder || thrown || !valueAt(o.visible, f)) continue;
+        const box = roomAt(id, at);
+        if (box.y0 < 0.15 || box.y0 < under.y0 + 0.1 || box.y0 > under.y1 + 0.1 || !covers(under, box.x, box.z)) continue;
+        const to = resting(id, at, f);
+        const down = at[1] - to[1];
+        if (down < 0.05) continue;
+        o.holds.push({ start: f, holder: null, at: to, fell: { from: at, until: f + Math.max(3, Math.round(Math.sqrt(down / 6) * FPS)) } });
+        topple(id, at, f);
+      }
     }
 
     // Where something put down or thrown comes to rest, clear of all that is there.
@@ -435,28 +465,51 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
       acts.push({ start: f, end: horizon, action: 'stand' });
       return Math.min(limit, f + RISE[down]);
     }
+    const level = (at: Vec): Vec => (land ? [at[0], groundLevel(shot, at), at[2]] : at);
+    // How far someone can go in a direction before there is furniture in front of them.
+    function room(id: string, from: Vec, [dx, dz]: number[], far: number, f: number) {
+      if (!land || far <= 0) return far;
+      const size = sizeOf(id, f);
+      const boxes = [...groundOf(shot).fixed, ...project.objects.flatMap((o) => {
+        const hold = objects.has(o.id) && valueAt(objects.get(o.id)!.visible, f) ? holdAt(objects.get(o.id)!, f) : undefined;
+        return hold && !hold.holder ? boxesOfThing({ list: piecesOf(o.parts, props.get(o.id)), at: hold.at, facing: ((o.facing ?? 0) * Math.PI) / 180, scale: numberAt(objects.get(o.id)!.scale, f) }) : [];
+      })].filter((b) => b.y1 > from[1] + 0.3 && b.y0 < from[1] + 2 * size);
+      const hit = (d: number) => boxes.some((b) => covers(b, from[0] + dx * d, from[2] + dz * d, 0.44 * size));
+      let was = hit(0);
+      for (let d = 0; d < far; d += 0.06) {
+        const now = hit(d);
+        if (now && !was) return Math.max(0, d - 0.06);
+        was = now;
+      }
+      return far;
+    }
     // Walk to within a distance of a point. Returns the frame of arrival.
-    function approach(id: string, goal: Vec, gap: number, f: number) {
+    function approach(id: string, goal: Vec, gap: number, f: number, short = false) {
       const { position } = actors.get(id)!;
       const from = pointAt(position, f);
       const flat = Math.hypot(goal[0] - from[0], goal[2] - from[2]);
       if (Math.abs(flat - gap) < 0.04 || flat < 0.01) return f;
       const start = rise(id, f);
-      const to = from.map((v, i) => (i === 1 ? v : v + ((goal[i] - v) * (flat - gap)) / flat)) as Vec;
-      const end = Math.max(start + 1, Math.min(limit, start + Math.max(10, Math.round((Math.abs(flat - gap) / speeds.walk) * FPS))));
+      const way = [(goal[0] - from[0]) / flat, (goal[2] - from[2]) / flat];
+      const far = short ? room(id, from, way, flat - gap, f) : flat - gap;
+      if (Math.abs(far) < 0.04) return f;
+      const to = level([from[0] + way[0] * far, from[1], from[2] + way[1] * far]);
+      const end = Math.max(start + 1, Math.min(limit, start + Math.max(10, Math.round((Math.abs(far) / speeds.walk) * FPS))));
       turn(id, Math.atan2(goal[0] - from[0], goal[2] - from[2]), start);
       position.segments.push({ start, end, from, to, pace: 'walk' });
       return end;
     }
 
     // Whoever is out of reach of something goes up to it first.
-    function near(id: string, goal: Vec, most: number, gap: number, f: number) {
+    function near(id: string, goal: Vec, most: number, gap: number, f: number, standing = false) {
       const walk = actors.get(id)!.position.segments.at(-1);
       if (walk && walk.end > f) f = Math.max(f, Math.min(walk.end, limit - TRANSFER));
       const [x, , z] = pointAt(actors.get(id)!.position, f);
       const size = sizeOf(id, f);
-      if (Math.hypot(goal[0] - x, goal[2] - z) <= most * size) return f;
-      const there = approach(id, goal, gap * size, f);
+      const far = Math.hypot(goal[0] - x, goal[2] - z);
+      if (far <= most * size || (standing && actors.get(id)!.acts.some((a) => a.seat !== undefined && a.start <= f && f < a.end))) return f;
+      const free = room(id, [x, pointAt(actors.get(id)!.position, f)[1], z], [(goal[0] - x) / far, (goal[2] - z) / far], far - gap * size, f);
+      const there = approach(id, goal, gap * size, f, standing || most > 2 || far - free < 1.4 * most * size);
       // Hurry when there is too little time left to arrive and still use the hands.
       const way = actors.get(id)!.position.segments.at(-1)!;
       const by = Math.max(way.start + 8, limit - TRANSFER - 2);
@@ -561,6 +614,9 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
             return fail(`${e.who} cannot ${e.action} on ${e.target}, who is a character; give a seat, a bed or a point`);
           if (moves[e.action].needs === 'object' && ![...objects.values()].some((o) => holdAt(o, f).holder === e.who || o.holds.at(-1)!.holder === e.who))
             notes.push(`${here}: ${e.who} has nothing in hand to ${e.action}`);
+          // Sit down first, then type.
+          const chair = e.action === 'type' && actor.acts.findLast((a) => a.seat !== undefined && a.start > f);
+          if (chair) f = Math.min(limit, chair.start + 18);
           // First have it in hand, then use it.
           if (moves[e.action].needs === 'object' && ![...objects.values()].some((o) => holdAt(o, f).holder === e.who && !holdAt(o, f).worn)) {
             const coming = [...objects.values()].map((o) => o.holds.at(-1)!).find((h) => h.holder === e.who && !h.worn && h.start > f);
@@ -612,7 +668,7 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
             begin(e.who, start === f ? f : Math.min(limit, start + 5), { seat: height, size: scale, ...(object ? { on: object.id } : {}) });
             return until(start - f + span);
           }
-          if (e.target && layer !== 'head') face(e.who, place!, f);
+          if (e.target && layer !== 'head') face(e.who, place!, f, typeof e.target === 'string' && actors.has(e.target) && !['throw', 'push', 'pull', 'reach', 'point'].includes(e.action));
           const look = typeof e.target === 'string' ? edgeOf(e.target, e.who, f) : undefined;
           begin(e.who, f, e.target ? { target: e.target, ...(look ? { look } : {}) } : {});
           if (e.action === 'look' && e.target) actor.heeds.push({ start: f, target: e.target });
@@ -645,7 +701,7 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
           const how = e.pace ?? (gait && gait.start === f && (gait.action === 'run' || gait.action === 'sneak') ? gait.action : 'walk');
           if (gait && gait.start === f && isGait(gait.action)) acts.pop();
           const part = distance / flat;
-          const to = from.map((v, i) => v + (target[i] - v) * part) as Vec;
+          const to = level(from.map((v, i) => v + (target[i] - v) * part) as Vec);
           const end = Math.max(start + 1, until(start - f + (e.seconds ? e.seconds * FPS : Math.max(8, (distance / speeds[how]) * FPS))));
           actor.position.segments.push({ start, end, from, to, pace: how });
           return end;
@@ -655,7 +711,7 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
           if (!target) return fail(`${e.to} is not in this shot`);
           const [x, y, z] = pointAt(actors.get(e.who)!.position, f);
           const ahead: Vec = [x, y + 2, z + 20];
-          const end = face(e.who, typeof target === 'string' ? ahead : target, f);
+          const end = face(e.who, typeof target === 'string' ? ahead : target, f, typeof e.to === 'string' && actors.has(e.to));
           actors.get(e.who)!.heeds.push({ start: f <= 2 ? f - SETTLED : f, target: e.to === 'camera' ? ahead : e.to });
           return until(Math.max(TURN, end - f));
         }
@@ -685,10 +741,13 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
           let mine = pointAt(actors.get(e.who)!.position, f);
           if (e.do === 'give') {
             if (!actors.has(e.to) || e.to === e.who) return fail(`cannot give to ${e.to}`);
-            f = near(e.who, pointAt(actors.get(e.to)!.position, f), 2.9, 1.9, f);
+            const [asked, goal] = [f, pointAt(actors.get(e.to)!.position, f)];
+            f = near(e.who, goal, 2.9, 1.9, f);
+            // With a counter between them, the other one comes up to it as well.
+            f = Math.max(f, near(e.to, pointAt(actors.get(e.who)!.position, f), 2.9, 1.9, asked, true));
             mine = pointAt(actors.get(e.who)!.position, f);
-            face(e.who, pointAt(actors.get(e.to)!.position, f), f);
-            face(e.to, mine, f);
+            face(e.who, pointAt(actors.get(e.to)!.position, f), f, true);
+            face(e.to, mine, f, true);
             const theirs = pointAt(actors.get(e.to)!.position, f);
             const high = 1.45 * Math.min(sizeOf(e.who, f), sizeOf(e.to, f));
             const between = mine.map((v, i) => (v + theirs[i]) / 2 + (i === 1 ? high : 0)) as Vec;
@@ -728,7 +787,11 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
             t.segments.push({ start: f, end: f + 1, from: valueAt(t, f), to });
           if (actor && e.expression) swap(actor.expression, e.expression);
           const object = objects.get(e.target);
-          if (object && e.visible !== undefined) swap(object.visible, e.visible);
+          if (object && e.visible !== undefined) {
+            const { holder, at } = holdAt(object, f);
+            swap(object.visible, e.visible);
+            if (!e.visible && !holder && f > 2) topple(e.target, at, f + 1);
+          }
           return e.scale === undefined ? f : end;
         }
         case 'sound':

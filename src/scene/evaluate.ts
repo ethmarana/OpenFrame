@@ -272,8 +272,9 @@ function staged(scene: CompiledScene, compiled: CompiledShot, f: number, frame =
   const objects = project.objects.flatMap((o) => {
     const t = compiled.objects.get(o.id);
     if (!t || !valueAt(t.visible, f)) return [];
-    const { holder, at, start, thrown } = holdAt(t, f);
+    const { holder, at: goal, start, thrown, fell } = holdAt(t, f);
     if (holder) return [];
+    const at = fell && f < fell.until ? (goal.map((v, i) => mix(fell.from[i], v, i === 1 ? ((f - start) / (fell.until - start)) ** 2 : (f - start) / (fell.until - start))) as Vec) : goal;
     const flying = thrown && f < thrown.until;
     const item = props.get(o.id);
     const lay = !flying && liesFlat(item) ? layOf(roomOfPieces(piecesOf(o.parts, item))) : undefined;

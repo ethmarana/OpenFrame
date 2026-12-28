@@ -14,7 +14,7 @@ import { boxesOf, boxOf, boxOfSolid, covers, laid, outside, overlap, piecesOf, r
 export type Defect = {
   shot: number; // from 0
   frame: number; // of the video
-  kind: 'floating' | 'intersecting' | 'through' | 'worn' | 'face' | 'crowded' | 'covered' | 'unseen' | 'cut' | 'gaze' | 'use' | 'seat';
+  kind: 'floating' | 'intersecting' | 'through' | 'worn' | 'face' | 'crowded' | 'covered' | 'unseen' | 'cut' | 'gaze' | 'use' | 'seat' | 'unstable';
   ids: string[];
   amount: number; // in scene units, as a share, or in degrees for `gaze`
 };
@@ -43,7 +43,8 @@ export function defectsOf(scene: CompiledScene): Defect[] {
         if (start < 1 || start > last) continue;
         const [was, now] = [start - 1, start].map((f) => placeIn(evaluate(scene, begin + f), id));
         const gap = was && now ? Math.hypot(...sub(was, now)) : 0;
-        if (gap > 0.9) add({ shot: line, frame: begin + start, kind: 'use', ids: [id], amount: Math.min(9, gap) });
+        const { min, max } = roomOfPieces(piecesOf(scene.project.objects.find((o) => o.id === id)!.parts, scene.props.get(id)));
+        if (gap > 0.9 + Math.max(...max.map((v, k) => v - min[k])) / 2) add({ shot: line, frame: begin + start, kind: 'use', ids: [id], amount: Math.min(9, gap) });
       }
     for (const f of new Set([0, last >> 1, last])) {
       const frame = begin + f;
@@ -51,7 +52,7 @@ export function defectsOf(scene: CompiledScene): Defect[] {
       // Something in the air for a moment is being thrown or handed over.
       const flying = (id: string) => {
         const holds = scene.shots[line].objects.get(id)!.holds.findLast((h) => h.start <= f);
-        return Boolean(holds?.thrown && f < holds.thrown.until);
+        return Boolean((holds?.thrown && f < holds.thrown.until) || (holds?.fell && f < holds.fell.until));
       };
       const things = objects.filter((o) => !flying(o.id)).map((o) => ({ id: o.id, o, boxes: boxesOf(listOf(o), o), whole: boxOf(roomOfPieces(listOf(o)), o) }));
       things.forEach((t, i) => {
@@ -70,6 +71,11 @@ export function defectsOf(scene: CompiledScene): Defect[] {
           return a.m.hip[1] < -0.05 && Math.hypot(on[0] - t.whole.x, on[2] - t.whole.z) < 0.55 * a.scale && Math.abs(t.whole.y0 - on[1] - 0.2 * a.scale) < 0.3 * a.scale;
         }));
         if (gap > DEEP && !hung && !lap && t.whole.y0 < 2.2) add({ shot: line, frame, kind: 'floating', ids: [t.id], amount: Math.min(9, gap) });
+        // Resting on an edge only, it would tip over.
+        if (gap <= DEEP && !hung && !lap && ground.floor.length) {
+          const tip = tipOf(t.boxes, feet, below);
+          if (tip > 0.05) add({ shot: line, frame, kind: 'unstable', ids: [t.id], amount: tip });
+        }
         // A building stands among the scenery on purpose.
         const building = Math.max(t.whole.hx, t.whole.hz, (t.whole.y1 - t.whole.y0) / 2) > 4;
         const cut = (box: Box, boxes = t.boxes) => Math.max(0, ...boxes.map((b) => overlap(b, box)));
@@ -172,6 +178,16 @@ export function defectsOf(scene: CompiledScene): Defect[] {
             if (gap > 0.35 * a.scale) add({ shot: line, frame, kind: 'use', ids: [a.id, act.action], amount: gap });
           }
         }
+      // Does whoever is on their feet have ground under their soles?
+      for (const { a } of bodies) {
+        const t = scene.shots[line].actors.get(a.id)!;
+        const pose = t.acts.findLast((x) => x.start <= f && moves[x.action].layer === 'body');
+        if (!ground.floor.length || t.acts.some((x) => x.start <= f && f < x.end && (moves[x.action].seat || ['jump', 'fall', 'dance', 'kneel', 'treadmill', 'run', 'celebrate', 'stomp', 'laugh', 'hug'].includes(x.action))) || (pose && moves[pose.action].posture)) continue;
+        const soles = [-1, 1].map((s) => worldOf(a, a.m.leg(s).foot));
+        const under = [...ground.floor.map((g) => ({ box: g.box, y: g.y })), ...solid.map((box) => ({ box, y: box.y1 }))];
+        const gap = Math.min(...soles.map(([x, y, z]) => Math.min(9, ...under.filter((s) => covers(s.box, x, z, 0.1)).map((s) => Math.abs(y - s.y)), ...(under.some((s) => covers(s.box, x, z, 0.1)) ? [] : [Math.abs(y)]))));
+        if (gap > 0.12) add({ shot: line, frame, kind: 'floating', ids: [a.id], amount: gap });
+      }
       // Is everybody looking at something that makes sense right now?
       for (const { a } of bodies) {
         const t = scene.shots[line].actors.get(a.id)!;
@@ -199,7 +215,7 @@ export function defectsOf(scene: CompiledScene): Defect[] {
         if (a.held.length && doing.some((x) => ['read', 'phone', 'knit', 'eat', 'drink'].includes(x.action))) wanted.push([worldOf(a, fromTorso([0, 0.5, 0.62], a.m.trunk))]);
         if (shot.speaker === a.id) wanted.push(...others.map(headOf));
         else if (shot.speaker && !wanted.length) wanted.push(...others.filter((x) => x.id === shot.speaker).map(headOf));
-        if (!wanted.length || doing.some((x) => recent(x.start)) || scene.shots[line].timed.some(({ event, start }) => ['take', 'give', 'put', 'wear', 'move'].includes(event.do) && start <= f && f < start + 40)) continue;
+        if (!wanted.length || doing.some((x) => recent(x.start) || (x.action === 'throw' && f < x.start + 60)) || scene.shots[line].timed.some(({ event, start }) => ['take', 'give', 'put', 'wear', 'move'].includes(event.do) && start <= f && f < start + 40)) continue;
         const off = Math.min(...wanted.flat().map((p) => Math.abs(Math.atan2(Math.sin(Math.atan2(p[0] - middle[0], p[2] - middle[2]) - flat), Math.cos(Math.atan2(p[0] - middle[0], p[2] - middle[2]) - flat))))) * (180 / Math.PI);
         if (off > 35) add({ shot: line, frame, kind: 'gaze', ids: [a.id], amount: off });
       }
@@ -242,6 +258,33 @@ export function defectsOf(scene: CompiledScene): Defect[] {
 }
 
 type Actor = Snapshot['actors'][number];
+// How far the centre of mass is outside what a thing stands on; 0 when it is stable.
+function tipOf(boxes: Box[], feet: Box[], below: { box: Box; y: number }[]) {
+  const on: [number, number][] = [];
+  // Where a place says nothing about its ground, that is level with zero.
+  const plain = { box: { x: 0, z: 0, hx: 1e3, hz: 1e3, sin: 0, cos: 1, y0: -1, y1: 0 }, y: 0 };
+  for (const b of feet)
+    for (const s of [...below, plain]) {
+      if (Math.abs(s.y - b.y0) > 0.07 || overlap({ ...s.box, y0: 0, y1: 1 }, { ...b, y0: 0, y1: 1 }) <= 0) continue;
+      for (const i of [-1, -0.5, 0, 0.5, 1])
+        for (const j of [-1, -0.5, 0, 0.5, 1]) {
+          const [u, v] = [i * b.hx, j * b.hz];
+          const p: [number, number] = [b.x + u * b.cos + v * b.sin, b.z - u * b.sin + v * b.cos];
+          if (covers(s.box, p[0], p[1]) && (s !== plain || !below.some((x) => x.y > -1 && x.y < 0.12 && covers(x.box, p[0], p[1])))) on.push(p);
+        }
+    }
+  if (!on.length) return 0; // `floating` tells about it
+  const mass = boxes.map((b) => b.hx * b.hz * Math.max(0.01, b.y1 - b.y0));
+  const all = mass.reduce((n, m) => n + m, 0);
+  const [x, z] = [boxes.reduce((n, b, i) => n + b.x * mass[i], 0) / all, boxes.reduce((n, b, i) => n + b.z * mass[i], 0) / all];
+  // Outside the hull when some direction has everything it stands on to one side.
+  let out = 0;
+  for (let a = 0; a < 2 * Math.PI; a += Math.PI / 12) {
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    out = Math.max(out, x * c + z * s - Math.max(...on.map(([p, q]) => p * c + q * s)));
+  }
+  return out;
+}
 // Whether it has a screen that can be watched from the front only.
 const shows = (o: Pick<Thing, 'parts' | 'item'>) => (o.parts ?? (o.item?.model.type === 'parts' ? o.item.model.parts : [])).some((x) => x.screen);
 // Both arms, each from shoulder to hand.

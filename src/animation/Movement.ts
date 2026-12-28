@@ -260,7 +260,9 @@ export function perform(acts: Act[], f: number, layers: Layers = {}) {
     const shoulders = clamp(0.3 * blended(0, slow), -0.35, 0.35) * (weights.type ? 0.4 : 1);
     torso = add(torso, [0, shoulders, 0], w);
     const nod = Math.max(weights.nod ?? 0, weights.shake ?? 0);
-    const yaw = clamp(0.88 * (blended(0, slow) - shoulders), -NECK, NECK);
+    // The eyes go first, and the last bit of the way is theirs.
+    const left = blended(0, slow) - shoulders;
+    const yaw = clamp(left - Math.sign(left) * Math.min(0.3, 0.5 * Math.abs(left)), -NECK, NECK);
     const pitch = clamp(0.55 * blended(1, slow), -0.5, 0.14);
     const keep = mix(0.3, 1, nod);
     head = [mix(head[0], pitch + keep * Math.min(head[0], 0.1 + nod), w), mix(head[1], yaw + keep * head[1], w), head[2]];
