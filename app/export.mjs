@@ -2,7 +2,7 @@ import { renderMedia, selectComposition } from '@remotion/renderer';
 import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { checkProject as checked } from '../src/timeline.ts';
+import { checkAny as checked } from '../src/scene/project.ts';
 import { prepareAudio } from '../src/audio/score.mjs';
 export { checked };
 

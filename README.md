@@ -6,6 +6,10 @@ Open **Bakery** in the desktop toolbar. Click **Build audio for preview**, then 
 
 **Town** gives the cast chunkier limbs, rounded heads and animated expressions. Choose **Classic** above the storyboard to restore the earlier models. Chef and treadmill shots always use the Town rig. The mouth animation follows spoken word timing. For the moving counter use the **treadmill** action, a starting label such as `$1,245` and automatic effects. The counter resets to the label at each cut. Use a wide camera for the moving dollar popups.
 
+## Try a multi-character scene
+
+Run `npm run scene` to render `episodes/handover.json` to `output/handover.mp4`. This version 2 format supports several characters, objects and timed events. It is edited as JSON for now; the desktop editor opens version 1 storyboards only. See [the schema](src/scene/schema.ts) and [development notes](DEVELOPMENT.md).
+
 ## Find the file you want to edit
 
 | Change | Open |
@@ -22,7 +26,8 @@ Open **Bakery** in the desktop toolbar. Click **Build audio for preview**, then 
 | Cue rules, effects and mix | [Effects](src/audio/effects.mjs) · [Mix and timing](src/audio/score.mjs) |
 | Highlighted captions | [Grouping and timing](src/audio/captions.ts) · [Word styles](src/audio/WordCaptions.tsx) |
 | Voice and volume controls | [Sound panel](app/Sound.jsx) |
-| Camera, labels and project settings | [Reel](src/Reel.tsx) · [Timeline](src/timeline.ts) |
+| Scene events, state and cameras | [Schema](src/scene/schema.ts) · [Compile](src/scene/compile.ts) · [Evaluate](src/scene/evaluate.ts) |
+| Labels and project settings | [Reel](src/Reel.tsx) · [Timeline](src/timeline.ts) |
 | Editable films | [30 seconds](episodes/signal.json) · [2 minutes](episodes/loop.json) |
 | Editor and desktop controls | [Interface](app/ui.jsx) · [Styles](app/style.css) · [Desktop](app/main.mjs) · [Export](app/export.mjs) |
 

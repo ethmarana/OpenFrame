@@ -17,6 +17,7 @@
     "demo": "node scripts/demo.mjs",
     "demo:audio": "node scripts/demo.mjs --narrated",
     "demo:bakery": "node scripts/demo.mjs --bakery",
+    "scene": "node scripts/scene.mjs",
     "build": "node scripts/build.mjs",
     "desktop": "npm run build && electron ."
   },

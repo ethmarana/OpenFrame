@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { episodeSchema, FPS } from '../timeline.ts';
+import { sceneSchema } from '../scene/schema.ts';
 
 // Only the renderer accepts a derived track. Project files cannot supply media URLs.
 const word = z.strictObject({
@@ -8,11 +9,10 @@ const word = z.strictObject({
   s: z.number().nonnegative(),
   e: z.number().positive(),
 });
-export const renderSchema = episodeSchema.extend({
-  track: z
-    .strictObject({ file: z.string().regex(/^openframe-[a-f0-9-]+\.wav$/), words: z.array(word) })
-    .optional(),
-});
+const track = z
+  .strictObject({ file: z.string().regex(/^openframe-[a-f0-9-]+\.wav$/), words: z.array(word) })
+  .optional();
+export const renderSchema = z.union([episodeSchema.extend({ track }), sceneSchema.extend({ track })]);
 export type Word = z.infer<typeof word>;
 export type RenderEpisode = z.infer<typeof renderSchema>;
 

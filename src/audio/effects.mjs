@@ -3,12 +3,84 @@ import { STEP_FRAMES, earnings } from '../animation/treadmill.ts';
 // All event times are absolute video frames. No recorded audio dependencies.
 import { wordFrame } from './captions.ts';
 import { FPS } from '../timeline.ts';
+import { compile, numberAt } from '../scene/compile.ts';
+import { strides } from '../animation/walk.ts';
 export const SR = 48000;
 export const perFrame = SR / FPS;
+
+// Contacts and accents that belong to a gesture, in frames from its start.
+function actionCues(action, frames, label, put, accent) {
+  switch (action) {
+    case 'treadmill':
+      for (let i = STEP_FRAMES; i < frames; i += STEP_FRAMES) {
+        put('thump', i, 0.3);
+        if (earnings(label, 0)) put('ding', i, 0.32);
+      }
+      break;
+    case 'walk':
+      // Five planted foot contacts, as in animation/walk.ts.
+      for (let i = 1; i <= 5; i++) put('thump', (i * Math.min(84, frames - 1)) / 5, 0.35);
+      break;
+    case 'jump': {
+      const hop = Math.min(35, frames - 1);
+      put('boing', hop * 0.17);
+      put('thump', hop * 0.81, 0.8);
+      break;
+    }
+    case 'wish':
+      put('ding', 9);
+      break;
+    case 'point':
+      put('pop', accent ?? 8, 0.68);
+      break;
+    case 'react':
+      put('pop', accent ?? 4);
+      break;
+    case 'wave':
+      put('whoosh', 3, 0.55);
+      break;
+    case 'dance':
+      for (let i = 0; i < Math.min(frames, 90); i += (Math.PI / 8) * FPS) put('thump', i, 0.34);
+      break;
+    default:
+      return false;
+  }
+  return true;
+}
+
+// Version 2 sound follows the resolved events, so it lands on the drawn frames.
+function sceneCues(project, words) {
+  const cues = [];
+  let start = 0,
+    previous;
+  compile(project, words).shots.forEach(({ shot, timed, actors }, line) => {
+    const put = (kind, offset, gain = 1) =>
+      cues.push({ kind, frame: start + Math.min(shot.frames - 1, Math.round(offset)), gain, line });
+    if (previous && previous !== shot.location) put('whoosh', 0, 0.62);
+    for (const [, { acts }] of actors)
+      for (const a of acts)
+        actionCues(a.action, a.end - a.start, shot.label, (kind, at, gain) => put(kind, a.start + at, gain));
+    for (const [, { position, scale }] of actors)
+      for (const s of position.segments) {
+        // One planted foot per stride, as in animation/walk.ts.
+        const size = numberAt(scale, s.start);
+        const n = strides(Math.hypot(s.to[0] - s.from[0], s.to[2] - s.from[2]) / size) + 1;
+        for (let i = 1; i <= n; i++) put('thump', s.start + (i * (s.end - s.start)) / n, 0.35);
+      }
+    for (const { event, start: at, end } of timed) {
+      if (event.do === 'sound') put(event.sound, at, event.gain);
+      if (event.do === 'take' || event.do === 'give' || event.do === 'put') put('pop', (at + end) / 2, 0.5);
+    }
+    previous = shot.location;
+    start += shot.frames;
+  });
+  return cues;
+}
 
 export function cuesFor(ep, words) {
   const cues = [];
   if (!ep.audio?.effects || !ep.audio.fxLevel) return cues;
+  if (ep.version === 2) return sceneCues(ep, words);
   let start = 0,
     previous;
   ep.shots.forEach((shot, line) => {
@@ -31,41 +103,8 @@ export function cuesFor(ep, words) {
       put(shot.action === 'wish' ? 'ding' : shot.action === 'jump' ? 'boing' : 'pop', anchor);
     } else {
       if (previous && previous !== location) put('whoosh', 0, 0.62);
-      switch (shot.action) {
-        case 'treadmill':
-          for (let i = STEP_FRAMES; i < shot.frames; i += STEP_FRAMES) {
-            put('thump', i, 0.3);
-            if (earnings(shot.label, 0)) put('ding', i, 0.32);
-          }
-          break;
-        case 'walk':
-          // Five planted foot contacts, as in animation/walk.ts.
-          for (let i = 1; i <= 5; i++) put('thump', (i * Math.min(84, shot.frames - 1)) / 5, 0.35);
-          break;
-        case 'jump': {
-          const hop = Math.min(35, shot.frames - 1);
-          put('boing', hop * 0.17);
-          put('thump', hop * 0.81, 0.8);
-          break;
-        }
-        case 'wish':
-          put('ding', 9);
-          break;
-        case 'point':
-          put('pop', accent ? anchor : 8, 0.68);
-          break;
-        case 'react':
-          put('pop', anchor);
-          break;
-        case 'wave':
-          put('whoosh', 3, 0.55);
-          break;
-        case 'dance':
-          for (let i = 0; i < Math.min(shot.frames, 90); i += (Math.PI / 8) * FPS) put('thump', i, 0.34);
-          break;
-        default:
-          if (accent) put('pop', anchor, 0.55);
-      }
+      if (!actionCues(shot.action, shot.frames, shot.label, put, accent ? anchor : undefined) && accent)
+        put('pop', anchor, 0.55);
     }
     previous = location;
     start = end;

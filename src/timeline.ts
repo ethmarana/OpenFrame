@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { SceneProject } from './scene/schema.ts';
 
 // One vocabulary for the director, editor, preview and exporter.
 export const FPS = 30;
@@ -68,12 +69,18 @@ export const episodeSchema = z.strictObject({
 });
 export type Episode = z.infer<typeof episodeSchema>;
 export type Shot = z.infer<typeof shotSchema>;
-export const duration = (e: Episode) => e.shots.reduce((n, s) => n + s.frames, 0);
+export const duration = (e: { shots: { frames: number }[] }) => e.shots.reduce((n, s) => n + s.frames, 0);
 
 // The player and Node share these invalidation rules. Camera, wardrobe, title and
 // caption appearance can change without resynthesizing audio.
-export function audioKey(ep: Episode) {
+export function audioKey(ep: Episode | SceneProject) {
   const a = ep.audio ?? defaultAudio;
+  if ('version' in ep)
+    return JSON.stringify([
+      { ...a, captions: null },
+      ep.objects,
+      ep.shots.map(({ camera, lighting, captionStyle, ...s }) => s),
+    ]);
   return JSON.stringify([
     a.narrator,
     a.speed,
@@ -148,7 +155,7 @@ export function retime(ep: Episode, total: number): Episode {
   );
   return { ...ep, shots: ep.shots.map((s, i) => ({ ...s, frames: frames[i] })) };
 }
-export function locate(shots: Shot[], frame: number) {
+export function locate<S extends { frames: number }>(shots: S[], frame: number) {
   if (!Number.isInteger(frame) || frame < 0) throw new RangeError('Bad frame');
   let start = 0;
   for (const [index, shot] of shots.entries()) {
@@ -162,5 +169,5 @@ export function locate(shots: Shot[], frame: number) {
   }
   throw new RangeError('Frame past end of episode');
 }
-export type Beat = ReturnType<typeof locate>;
+export type Beat = ReturnType<typeof locate<Shot>>;
 export const smooth = (u: number) => u * u * (3 - 2 * u);

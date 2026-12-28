@@ -1,10 +1,11 @@
-import type { Beat, Shot } from '../timeline';
-import { pose } from '../animation/Movement';
+import type { ReactNode } from 'react';
+import type { Shot } from '../timeline';
 import { Block as B } from '../Blocks';
 import { looks, palette } from './wardrobe';
 import { ChefJacket } from './Chef';
 import { TownHead } from './TownHead';
-import { sides, type Cast } from './shared';
+import { Palm } from './Palm';
+import { sides, type Cast, type Motion } from './shared';
 
 const unit = 0.485;
 function Jacket({ who, coat, label }: { who: Cast; coat: string; label: string }) {
@@ -87,24 +88,30 @@ function Jacket({ who, coat, label }: { who: Cast; coat: string; label: string }
 }
 
 export function TownActor({
-  beat,
+  m,
+  frame,
+  label,
+  running,
+  held,
   actor,
   color = 'original',
   open,
 }: {
-  beat: Beat;
+  m: Motion;
+  frame: number;
+  label: string;
+  running: boolean;
+  held?: ReactNode;
   actor: Cast;
   color?: Shot['color'];
   open: number;
 }) {
-  const m = pose(beat);
   const { gait, bounce, altitude, breath } = m;
   const { skin, trim } = looks[actor];
   const coat = color === 'original' ? looks[actor].coat : palette[color];
   const baker = actor === 'chef';
   const pant = baker ? '#363d4b' : actor === 'luna' ? '#282540' : '#223451';
   const shoe = baker ? '#19191f' : actor === 'echo' ? '#ff944d' : '#20212b';
-  const running = beat.shot.action === 'treadmill';
   const rise = (bounce + altitude) / unit;
   return (
     <group position={[0, 0, gait.z]} scale={unit}>
@@ -160,7 +167,7 @@ export function TownActor({
         ]}
       >
         <group position={[0, 0.989, 0]}>
-          <Jacket who={actor} coat={coat} label={beat.shot.label} />
+          <Jacket who={actor} coat={coat} label={label} />
         </group>
         {sides.map((d) => {
           const a = m.arm(d);
@@ -186,11 +193,18 @@ export function TownActor({
                 color={skin}
                 radius={0.048}
               />
+              {d === -1 && held && (
+                <Palm at={[0, -1.5, 0]} swing={a.swing - (running ? 0.185 : 0)} spread={angle}>
+                  <group position={[0, 0.4, 0.3]} scale={1 / unit}>
+                    {held}
+                  </group>
+                </Palm>
+              )}
             </group>
           );
         })}
         <group position={[0, 2.492, -0.065 * m.pop]} rotation={[m.pitch, m.headYaw, m.tilt]}>
-          <TownHead who={actor} m={m} frame={beat.local} open={open} />
+          <TownHead who={actor} m={m} frame={frame} open={open} />
         </group>
       </group>
     </group>

@@ -1,0 +1,148 @@
+import { z } from 'zod';
+import {
+  actions,
+  actors,
+  audioSchema,
+  cameras,
+  colors,
+  effects,
+  locations,
+  MAX_SHOTS,
+  shotSchema,
+  episodeSchema,
+} from '../timeline.ts';
+
+// Version 2 project format. Shots keep `frames` and `caption`, so narration
+// fitting and length limits work on both formats. Event times are seconds from
+// the start of their shot. Every field here is honored by the renderer.
+export const SCENE_VERSION = 2;
+const id = z
+  .string()
+  .regex(/^[a-z][a-z0-9_-]{0,31}$/)
+  .refine((s) => s !== 'camera', 'camera is reserved');
+const coord = z.number().min(-50).max(50);
+const point = z.tuple([coord, coord, coord]);
+const seconds = z.number().min(0.05).max(120);
+const scale = z.number().min(0.2).max(6);
+const place = z.union([point, id]);
+
+export const anchorSchema = z.union([
+  z.number().min(0).max(600),
+  // A spoken word of this shot, by position or text. Estimated until narration is timed.
+  z.strictObject({
+    word: z.union([z.int().min(0).max(43), z.string().min(1).max(44)]),
+    offset: z.number().min(-10).max(10).optional(),
+  }),
+  // Completion of another event in the same shot.
+  z.strictObject({ after: id, offset: z.number().min(0).max(60).optional() }),
+  z.strictObject({ fromEnd: z.number().min(0).max(600) }),
+]);
+
+const when = { id: id.optional(), at: anchorSchema.default(0) };
+export const expressions = ['neutral', 'surprised', 'eyes-closed'] as const;
+export const eventSchema = z.discriminatedUnion('do', [
+  // Gesture. Holds until the next gesture unless `seconds` is given.
+  z.strictObject({ ...when, do: z.literal('act'), who: id, action: z.enum(actions), seconds: seconds.optional() }),
+  // Walk to a point, or stop `gap` short of a character or object.
+  z.strictObject({
+    ...when,
+    do: z.literal('move'),
+    who: id,
+    to: place,
+    gap: z.number().min(0).max(10).optional(),
+    seconds: seconds.optional(),
+  }),
+  z.strictObject({ ...when, do: z.literal('face'), who: id, to: z.union([place, z.literal('camera')]) }),
+  z.strictObject({ ...when, do: z.literal('take'), who: id, object: id }),
+  z.strictObject({ ...when, do: z.literal('give'), who: id, object: id, to: id }),
+  z.strictObject({ ...when, do: z.literal('put'), who: id, object: id, to: point.optional() }),
+  // Lasting changes to a character or object. Only scale animates.
+  z.strictObject({
+    ...when,
+    do: z.literal('set'),
+    target: id,
+    scale: scale.optional(),
+    expression: z.enum(expressions).optional(),
+    visible: z.boolean().optional(),
+    seconds: seconds.optional(),
+  }),
+  z.strictObject({
+    ...when,
+    do: z.literal('sound'),
+    sound: z.enum(effects).exclude(['auto', 'none']),
+    gain: z.number().min(0).max(1).optional(),
+  }),
+  z.strictObject({ ...when, do: z.literal('effect'), effect: z.enum(['flash', 'shake']), seconds: seconds.optional() }),
+]);
+
+const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+const size = z.number().min(0.01).max(20);
+export const objectSchema = z
+  .strictObject({
+    id,
+    // Built from primitives. The origin is the center of the base.
+    parts: z
+      .array(
+        z.strictObject({
+          shape: z.enum(['box', 'sphere', 'cylinder']),
+          size: z.tuple([size, size, size]),
+          color,
+          at: point.default([0, 0, 0]),
+        }),
+      )
+      .min(1)
+      .max(16),
+    // Starts in someone's hand, or at a point in a location (default: the first shot's).
+    holder: id.optional(),
+    at: point.optional(),
+    location: z.enum(locations).optional(),
+  })
+  .refine((o) => (o.holder === undefined) !== (o.at === undefined), 'Give an object either holder or at');
+
+export const lightings = ['natural', 'warm', 'cool', 'dim'] as const;
+export const sceneShotSchema = z.strictObject({
+  location: z.enum(locations),
+  frames: shotSchema.shape.frames,
+  caption: shotSchema.shape.caption.default(''),
+  speaker: id.optional(), // whose mouth moves; omit for an off-screen narrator
+  captionStyle: audioSchema.shape.captions.unwrap().optional(),
+  label: shotSchema.shape.label.default(''),
+  labelStyle: z.enum(['plain', 'reveal', 'counter']).default('plain'),
+  labelAt: anchorSchema.optional(),
+  // Who is on stage. Omitted placement carries over from the last visit to this location.
+  characters: z
+    .array(
+      z.strictObject({
+        id,
+        at: point.optional(),
+        facing: z.number().min(-360).max(360).optional(), // degrees; 0 looks at the camera
+        color: z.enum(colors).optional(),
+      }),
+    )
+    .max(12)
+    .default([]),
+  camera: z
+    .strictObject({ type: z.enum(cameras), target: z.union([id, z.array(id).min(1).max(12)]).optional() })
+    .default({ type: 'wide' }),
+  lighting: z.enum(lightings).default('natural'),
+  events: z.array(eventSchema).max(64).default([]),
+});
+
+export const sceneSchema = z.strictObject({
+  version: z.literal(SCENE_VERSION),
+  title: episodeSchema.shape.title,
+  characterStyle: episodeSchema.shape.characterStyle,
+  audio: episodeSchema.shape.audio,
+  voice: episodeSchema.shape.voice.default(null),
+  cast: z
+    .array(z.strictObject({ id, model: z.enum(actors), color: z.enum(colors).optional() }))
+    .max(24),
+  objects: z.array(objectSchema).max(64).default([]),
+  shots: z.array(sceneShotSchema).min(1).max(MAX_SHOTS),
+});
+export type SceneProject = z.infer<typeof sceneSchema>;
+export type SceneShot = z.infer<typeof sceneShotSchema>;
+export type SceneEvent = z.infer<typeof eventSchema>;
+export type SceneObject = z.infer<typeof objectSchema>;
+export type Anchor = z.infer<typeof anchorSchema>;
+export type Expression = (typeof expressions)[number];

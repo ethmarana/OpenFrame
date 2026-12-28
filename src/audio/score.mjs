@@ -1,4 +1,5 @@
-import { checkProject, duration, FPS, MIN_SHOT, audioKey } from '../timeline.ts';
+import { checkAny } from '../scene/project.ts';
+import { duration, FPS, MIN_SHOT, audioKey } from '../timeline.ts';
 import { speak, AudioError } from './kokoro.mjs';
 import { SR, perFrame, cuesFor, addEffects } from './effects.mjs';
 
@@ -63,7 +64,7 @@ function encode(mix) {
 }
 
 export async function prepareAudio(input, progress = () => {}, synth = speak) {
-  const ep = checkProject(input);
+  const ep = checkAny(input);
   const lines = [],
     words = [];
   for (const [i, shot] of ep.shots.entries()) {
@@ -124,7 +125,7 @@ export async function prepareAudio(input, progress = () => {}, synth = speak) {
 export function studioMixer() {
   let last;
   return async (input, progress) => {
-    const ep = checkProject(input);
+    const ep = checkAny(input);
     if (last && last.key === audioKey(ep)) return { ...last.score, episode: ep, adjusted: false };
     const score = await prepareAudio(ep, progress);
     last = { key: audioKey(score.episode), score };

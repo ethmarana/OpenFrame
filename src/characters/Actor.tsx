@@ -1,20 +1,26 @@
 import { Block as B } from '../Blocks';
-import type { Beat, Shot } from '../timeline';
-import { pose } from '../animation/Movement';
+import type { ReactNode } from 'react';
+import type { Shot } from '../timeline';
+import { Palm } from './Palm';
 import { looks, palette } from './wardrobe';
 import { Head } from './Head';
 import { scarf } from './Avi';
-import { sides, snow, dark, type Cast } from './shared';
+import { sides, snow, dark, type Cast, type Motion } from './shared';
 export function Actor({
-  beat,
+  m,
+  frame,
+  label,
+  held,
   actor,
   color = 'original',
 }: {
-  beat: Beat;
+  m: Motion;
+  frame: number;
+  label: string;
+  held?: ReactNode;
   actor: Cast;
   color?: Shot['color'];
 }) {
-  const m = pose(beat);
   const { gait, altitude, bounce, breath } = m;
   const { skin, trim, hat } = looks[actor];
   const coat = color === 'original' ? looks[actor].coat : palette[color];
@@ -82,7 +88,7 @@ export function Actor({
                     at={[n * 0.13, 0, 0.036]}
                     size={[0.096, 0.133, 0.028]}
                     color={
-                      beat.shot.label.startsWith('1%') ? (n === -1 ? '#ff533c' : '#38556a') : '#68ffe8'
+                      label.startsWith('1%') ? (n === -1 ? '#ff533c' : '#38556a') : '#68ffe8'
                     }
                   />
                 ))}
@@ -114,6 +120,11 @@ export function Actor({
                     <B at={[0, -0.08, 0]} size={[0.311, 0.263, 0.428]} color={coat} radius={0.032} />
                     <B at={[0, -0.184, 0]} size={[0.325, 0.109, 0.44]} color={trim} radius={0.025} />
                     <B at={[0, -0.36, 0]} size={[0.288, 0.287, 0.363]} color={skin} radius={0.06} />
+                    {s === -1 && held && (
+                      <Palm at={[0, -0.5, 0]} swing={a.swing + a.elbow} spread={a.spread}>
+                        <group position={[0, 0.12, 0.14]}>{held}</group>
+                      </Palm>
+                    )}
                     {s === 1 && m.point > 0.4 && (
                       <B at={[0.06, -0.55, 0]} size={[0.105, 0.23, 0.155]} color={skin} radius={0.032} />
                     )}
@@ -122,7 +133,7 @@ export function Actor({
               );
             })}
             <group position={[0, 2.035, -m.pop * 0.092]} rotation={[m.pitch, m.headYaw, m.tilt]}>
-              <Head who={actor} m={m} frame={beat.local} />
+              <Head who={actor} m={m} frame={frame} />
             </group>
           </group>
         </group>

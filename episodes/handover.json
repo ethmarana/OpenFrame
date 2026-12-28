@@ -1,0 +1,70 @@
+{
+  "version": 2,
+  "title": "The growing apple",
+  "characterStyle": "town",
+  "audio": { "narrator": "af_heart", "effects": true, "captions": "phrase" },
+  "cast": [
+    { "id": "sam", "model": "kit" },
+    { "id": "merchant", "model": "milo", "color": "fern" }
+  ],
+  "objects": [
+    {
+      "id": "apple",
+      "holder": "merchant",
+      "parts": [
+        { "shape": "sphere", "size": [0.42, 0.4, 0.42], "color": "#e23b34" },
+        { "shape": "cylinder", "size": [0.05, 0.14, 0.05], "color": "#5b3a22", "at": [0, 0.36, 0] },
+        { "shape": "box", "size": [0.16, 0.03, 0.08], "color": "#4fae45", "at": [0.09, 0.43, 0] }
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "location": "square",
+      "frames": 135,
+      "caption": "Sam only wanted one ordinary apple.",
+      "characters": [
+        { "id": "sam", "at": [-2.4, 0, 0.2], "facing": 60 },
+        { "id": "merchant", "at": [1.1, 0, 0.2], "facing": -30 }
+      ],
+      "camera": { "type": "wide" },
+      "events": [
+        { "id": "arrive", "do": "move", "who": "sam", "to": "merchant", "gap": 1.9 },
+        { "do": "act", "who": "merchant", "action": "wave", "at": 0.3, "seconds": 1.3 },
+        { "id": "sale", "do": "give", "who": "merchant", "object": "apple", "to": "sam", "at": { "after": "arrive", "offset": 0.3 } }
+      ]
+    },
+    {
+      "location": "square",
+      "frames": 105,
+      "caption": "One bite, and suddenly he grew!",
+      "speaker": "sam",
+      "label": "UH OH",
+      "labelStyle": "reveal",
+      "labelAt": { "word": "grew" },
+      "characters": [{ "id": "sam" }, { "id": "merchant" }],
+      "camera": { "type": "pull" },
+      "events": [
+        { "do": "face", "who": "sam", "to": "camera" },
+        { "do": "set", "target": "sam", "scale": 1.6, "expression": "surprised", "seconds": 0.7, "at": { "word": "grew", "offset": -0.3 } },
+        { "do": "effect", "effect": "shake", "seconds": 0.8, "at": { "word": "grew" } },
+        { "do": "sound", "sound": "boing", "at": { "word": "grew" } },
+        { "do": "act", "who": "merchant", "action": "react", "at": { "word": "grew", "offset": 0.2 } }
+      ]
+    },
+    {
+      "location": "pines",
+      "frames": 105,
+      "caption": "He carried it all the way home.",
+      "lighting": "warm",
+      "characters": [{ "id": "sam", "at": [-1.6, 0, -0.5] }],
+      "camera": { "type": "wide" },
+      "events": [
+        { "do": "set", "target": "sam", "expression": "neutral" },
+        { "id": "home", "do": "move", "who": "sam", "to": [0.9, 0, 0.3] },
+        { "do": "act", "who": "sam", "action": "wave", "at": 0.5, "seconds": 1.4 },
+        { "do": "put", "who": "sam", "object": "apple", "at": { "after": "home", "offset": 0.2 } }
+      ]
+    }
+  ]
+}

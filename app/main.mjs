@@ -100,7 +100,10 @@ app
       try {
         const file = src.filePaths[0];
         if (!file.toLowerCase().endsWith('.json') || (await stat(file)).size > 256000) throw Error();
-        return { episode: checked(JSON.parse(await readFile(file, 'utf8'))) };
+        const project = checked(JSON.parse(await readFile(file, 'utf8')));
+        if ('version' in project)
+          return { error: 'This is a version 2 scene. Render it with npm run scene; the editor opens storyboards only.' };
+        return { episode: project };
       } catch {
         return { error: 'Choose a valid storyboard JSON, up to 60 shots and 120 seconds.' };
       }
