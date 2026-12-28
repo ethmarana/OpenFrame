@@ -30,6 +30,18 @@ app
     });
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     win.webContents.on('will-navigate', (e) => e.preventDefault());
+    // The page objects to closing while it has unsaved edits. Preventing this
+    // event overrides the objection and lets the window close.
+    win.webContents.on('will-prevent-unload', (e) => {
+      const choice = dialog.showMessageBoxSync(win, {
+        type: 'warning',
+        message: 'Discard unsaved storyboard edits and close?',
+        buttons: ['Keep editing', 'Discard'],
+        defaultId: 0,
+        cancelId: 0,
+      });
+      if (choice === 1) e.preventDefault();
+    });
     session.defaultSession.setPermissionRequestHandler((_wc, _permission, cb) => cb(false));
     let connection = null,
       busy = false;

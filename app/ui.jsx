@@ -275,7 +275,8 @@ function Studio() {
   }, [index, shot.frames]);
   useEffect(() => {
     const protect = (e) => {
-      if (dirty && !window.confirm('Discard unsaved storyboard edits and close?')) e.returnValue = false;
+      // Browsers block dialogs here. The desktop process asks in will-prevent-unload.
+      if (dirty) e.preventDefault();
     };
     window.addEventListener('beforeunload', protect);
     return () => window.removeEventListener('beforeunload', protect);
