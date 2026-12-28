@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { actions, effects } from '../../timeline.ts';
 import { expressions as faces } from '../../scene/schema.ts';
+import { compile, pointAt } from '../../scene/compile.ts';
 import { anchor, clamp, indexOf, line } from './tools.mjs';
 import { onTop } from './models.mjs';
 import { spotIn, surfaceIn } from './places.mjs';
@@ -19,6 +20,18 @@ const hints = { idle: 'stand still', look: 'look around', react: 'arms fly up in
 export const gestures = actions.filter((a) => a !== 'walk').map((id) => ({ id, about: hints[id] }));
 export const expressions = faces.map((id) => ({ id }));
 export const sounds = effects.filter((e) => e !== 'auto' && e !== 'none').map((id) => ({ id }));
+
+// Too small to read from far away.
+const subtle = ['nod', 'shake', 'look'];
+const far = ['wide', 'pull', 'high', 'low', 'orbit'];
+// Gestures that need something in the hand, and what to give someone who has nothing.
+const tools = { drink: 'cup', phone: 'phone', read: 'book', throw: 'ball', eat: 'apple' };
+const apple = {
+  parts: [
+    { shape: 'sphere', size: [0.3, 0.28, 0.3], color: '#d63a35', at: [0, 0, 0] },
+    { shape: 'cylinder', size: [0.03, 0.09, 0.03], color: '#5b3a22', at: [0, 0.26, 0] },
+  ],
+};
 
 const point = ([x = 0, z = 0]) => [clamp(x, -8, 8), 0, clamp(z, -12, 2)];
 // Each verb turns one plan action into one scene event, or nothing if it makes no
@@ -95,6 +108,34 @@ export const area = {
       }),
     ),
   }),
+  // The camera for a shot in which someone makes a small gesture.
+  closeUp(camera, events, people) {
+    const deed = events.find((e) => e.do === 'act' && subtle.includes(e.action));
+    return deed && people.length > 1 && far.includes(camera.type) ? { type: 'close', target: [deed.who] } : camera;
+  },
+  // Hands over what a gesture needs when the plan forgot it. It waits under the
+  // floor right below them, so taking it turns nobody around.
+  supply(project, { props }, needs = tools) {
+    const { shots: compiled } = compile(project);
+    const objects = [];
+    const shots = project.shots.map((s, line) => {
+      const extra = new Map();
+      for (const e of s.events) {
+        const want = e.do === 'act' && needs[e.action];
+        const now = compiled[line].timed.find((t) => t.event === e);
+        if (!want || !now) continue;
+        const holding = [...compiled[line].objects.values()].some((o) => o.holds.findLast((h) => h.start <= now.start + 18)?.holder === e.who);
+        const thing = props.some((p) => p.id === want) ? { prop: want } : want === 'apple' ? apple : null;
+        if (holding || !thing || objects.some((o) => o.who === e.who && o.line >= line - 1)) continue;
+        const [x, , z] = pointAt(compiled[line].actors.get(e.who).position, now.start);
+        const id = 'spare-' + want + '-' + (objects.length + 1);
+        objects.push({ who: e.who, line, object: { id, ...thing, location: s.location, at: [x, -3, z] } });
+        extra.set(e, { id: 'grab' + objects.length, do: 'take', who: e.who, object: id, at: e.at });
+      }
+      return extra.size ? { ...s, events: s.events.flatMap((e) => (extra.has(e) ? [extra.get(e), e] : [e])) } : s;
+    });
+    return objects.length ? { ...project, objects: [...project.objects, ...objects.map((o) => o.object)], shots } : project;
+  },
   // Plan ids of everything that is ever in someone's hand.
   carried: (scenes) =>
     new Set(scenes.flatMap((s) => s.actions.filter((a) => ['take', 'give', 'put'].includes(a.do)).map((a) => a.with))),

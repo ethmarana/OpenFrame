@@ -127,6 +127,8 @@ export function director(offered = {}) {
       varied.forEach((cut, index) => {
         const said = words.slice(cut.from, words.length ? starts[index + 1] : 0);
         const last = index === varied.length - 1;
+        const mine = ready(words.length ? events.shots[index] : index ? [] : events.shots.flat(), cut);
+        const camera = { type: cut.camera, ...(cut.focus.length ? { target: cut.focus.slice(0, 12) } : {}) };
         built.push({
           location: scene.place,
           frames: words.length ? shots.framesOf(said, last) : Math.max(30, Math.round(60 / varied.length)),
@@ -136,11 +138,12 @@ export function director(offered = {}) {
           ...(index || runsOn(takes[t - 1]?.scene, scene, script) ? { continues: true } : {}),
           ...(speaker ? { speaker } : {}),
           characters: index ? here.map((id) => ({ id })) : stage,
-          camera: { type: cut.camera, ...(cut.focus.length ? { target: cut.focus.slice(0, 12) } : {}) },
+          // The first shot of a scene has to show where it is.
+          camera: index ? actions.area.closeUp(camera, mine, here) : camera,
           ...light.area.shot(scene),
           // Without words every graphic belongs to the first shot.
           ...(words.length || !index ? captions.area.shot(scene, { words, starts: words.length ? starts : [0], index }) : {}),
-          events: ready(words.length ? events.shots[index] : index ? [] : events.shots.flat(), cut),
+          events: mine,
         });
       });
       const card = captions.area.endCard(scene);
@@ -181,7 +184,7 @@ export function director(offered = {}) {
     );
     if (dropped + lost)
       notes.push(dropped + lost + ' impossible action(s) were removed, such as giving away something not held.');
-    return { episode: checkScene(visible(settle(lastLooks(project), shots.estimate))), notes };
+    return { episode: checkScene(visible(settle(lastLooks(actions.area.supply(project, offer)), shots.estimate))), notes };
   }
   return { plan, instructions, direct };
 }

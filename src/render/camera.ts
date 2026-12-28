@@ -476,6 +476,10 @@ function plan(shot: Set): Plan & { awkward?: number } {
     const turn = type === 'low' ? 14 : 26;
     front = intimate || type === 'low' ? face - off * turn * deg + (off ? 0 : -8 * deg) : face * 0.45 + (off ? 0 : -6 * deg);
   }
+  const lying = lead.length > 0 && reclined(lead.at(-1)!);
+  // From the front someone lying down is two soles, and a bow is the top of a hat.
+  const bent = lying ? 70 : lead.some((s) => Math.hypot(...(s.drift ?? [0, 0])) > 0.35 * s.scale) ? 45 : 0;
+  if (bent && people.length === 1) front = face + (face > 0 ? -1 : 1) * bent * deg;
   front = clamp(front, -limit, limit);
 
   const points = (follow: boolean, kind: Kind) =>
@@ -503,14 +507,13 @@ function plan(shot: Set): Plan & { awkward?: number } {
     return { eye, pitch };
   };
   let best: (Plan & { cost: number; awkward: number }) | undefined;
-  const lying = lead.length > 0 && reclined(lead.at(-1)!);
   const tilts = type === 'low' ? [0, 14] : [0, 10, 22];
   for (const turn of [0, 14, -14, 28, -28, 44, -44, 62, -62, 85, -85])
     for (const tilt of tilts) {
       const yaw = front + turn * deg;
       if (Math.abs(wrap(yaw)) > limit + 1e-6) continue;
       // Someone lying down is seen from above, where the face is.
-      const pitch = (Math.max(style.pitch, lying ? 48 : -90) + tilt) * deg;
+      const pitch = (Math.max(style.pitch, lying ? (intimate ? 48 : 28) : -90) + tilt) * deg;
       const a = solve(still, yaw, pitch),
         b = solve(moving, yaw, pitch);
       const mid = mean(moving.map((q) => q.p)),

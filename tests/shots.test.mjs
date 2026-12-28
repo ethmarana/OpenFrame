@@ -231,9 +231,14 @@ test('cameras follow a head that sitting, bending or lying down carries away', (
       const stage = () => body(lift, drift);
       const camera = shoot({ type, targets: ['a'], frames: 30, stage }, 15);
       const [head] = headBoxes(camera, stage().people);
+      const [x0, z0] = drift ?? [0, 0];
       const [x, y] = [(head.left + head.right) / 2, (head.top + head.bottom) / 2];
       assert.ok(x > 0.15 && x < 0.85 && y > 0.1 && y < 0.66, `${name} ${type}: ${x.toFixed(2)} ${y.toFixed(2)}`);
-      if (name === 'lying' && type === 'close') assert.ok(camera.position[1] > 2.5, 'looks down at the face');
+      if (name === 'lying' && type === 'close') {
+        assert.ok(camera.position[1] > 2.5, 'looks down at the face');
+        const from = Math.atan2(camera.position[0] - x0, camera.position[2] - z0);
+        assert.ok(Math.abs(from - 0.4) > 0.8, 'from the side, not over the shoes');
+      }
     }
 });
 

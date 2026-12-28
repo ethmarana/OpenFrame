@@ -20,7 +20,7 @@ export const cameras = sceneCameras.map((id) => ({ id, about: about[id] }));
 
 export const area = {
   prompt: ({ cameras }) => [
-    'SHOTS: cut about once a second. Give each scene a shot for every three to five spoken words. `on` is the spoken word the cut lands on, copied from the script; it is "" for the first shot of a scene. Cut to what the words name: an insert the moment an object is mentioned or changes hands, a reaction on a surprise, the listener as well as the speaker. Never use the same camera and focus twice in a row, and come back to a wide shot whenever the place changes. Cameras find the front of a face by themselves.',
+    'SHOTS: cut about once a second. Give each scene a shot for every three to five spoken words. `on` is the spoken word the cut lands on, copied from the script; it is "" for the first shot of a scene. Cut to what the words name: an insert the moment an object is mentioned or changes hands, a reaction on a surprise, the listener as well as the speaker. Never use the same camera and focus twice in a row, and come back to a wide shot whenever the place changes. Show nods, head shakes and glances close up, and someone lying down from high. Cameras find the front of a face by themselves.',
     'CAMERAS: ' + line(cameras) + '. `focus` lists ids of characters or objects, main one first; [] frames everyone.',
   ],
   fields: ({ cameras }) => ({

@@ -455,3 +455,13 @@ test('built places bring spots, seats and surfaces, and new ones can be requeste
   assert.deepEqual(placeArea.cast(scene, stage), [{ id: 'kit', at: [-1, 0, -2], facing: 10 }]);
   assert.deepEqual(placeArea.rest(scene, stage).map((a) => [a.do, a.who, a.to]), [['sit', 'Kit', 'bench_left']]);
 });
+test('a gesture that needs something in the hand gets it', () => {
+  const raw = { ...demo, objects: [], scenes: [{ ...base, say: [at('Then he grew.')], cast: [kit, seller], actions: [act({ do: 'wave', who: 'Kit' })] }] };
+  const { episode } = direct(raw, script);
+  const given = actionArea.supply(episode, everything, { wave: 'cup' });
+  assert.equal(given.objects[0].prop, 'cup');
+  const compiled = compile(checked(given), estimate(given));
+  assert.deepEqual(evaluate(compiled, 20).actors[0].held.map((o) => o.id), [given.objects[0].id]);
+  assert.ok(Math.abs(evaluate(compiled, 20).actors[0].facing - Math.PI / 2) < 1e-6, 'without turning around');
+  assert.equal(actionArea.supply(given, everything, { wave: 'cup' }), given, 'and only once');
+});
