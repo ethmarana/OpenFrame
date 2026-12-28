@@ -1,6 +1,11 @@
 # OpenFrame development notes
 
-Status (2026-12-28): packages A, C, D, E, F and G are merged and work together. The test script, staged live through Claude Code, became a 21-shot, 21.5-second 1080p video; rendering took 34 seconds. B Narration is on hold. No agents are running. The audit sections below describe commit `418b550`.
+Status (2026-12-28): packages A, C, D, E, F and G, object placement (`src/scene/placement.ts`, `defects.ts`, `wear.ts`) and the second set of models, screens, places and cameras are merged. 182 tests pass. The user's one-minute script staged live as 62 shots with nothing reported missing; its 1080p render took about 95 seconds.
+
+In progress on branches, resume in this order:
+1. `quant-mesh`: seated faces hidden by chairs, screens or hands, head tilt while knitting, phone inserts, blocked cameras, half-empty room wides.
+2. Restage and render the script, with sound effects on, and inspect it. The masterclass screen is held about 3 seconds too long (a pan followed by an insert of the same screen).
+3. `quant-sophie` (`3af2e7b`): first rebuild of Sophie's hair, face and dress; not yet reviewed. Also fix the hole on top of the bun style.
 
 Known flaws, not started:
 - Scenery can block a wide shot: in the test video a park sign covers the top of the first shot.
