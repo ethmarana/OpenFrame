@@ -44,6 +44,7 @@ function fitScene(ep, lines, wordsFor) {
     if (!lines[i]) return s;
     const { need, fixed } = lines[i];
     // Inside a running sentence the cut falls on a word, so the length is exact.
+    // It rounds up, like captions, so the new shot opens with its first word showing.
     if (fixed) return { ...s, frames: need, auto: false };
     return { ...s, frames: s.auto ? need : Math.max(s.frames, need) };
   });
@@ -158,7 +159,7 @@ export async function prepareAudio(input, progress = () => {}, synth = speak) {
         const next = parts.slice(k + 1).find((p) => p.length);
         const fixed = k < group.length - 1;
         const end = fixed
-          ? Math.max(from + MIN_CUT, next ? Math.floor((lead + next[0].s) * FPS) : from + MIN_CUT)
+          ? Math.max(from + MIN_CUT, next ? Math.ceil((lead + next[0].s) * FPS - 1e-6) : from + MIN_CUT)
           : Math.max(from + (group.length > 1 ? MIN_CUT : MIN_SHOT), Math.ceil((voice.pcm.length / 24000 + lead + tail) * FPS));
         lines[i] = {
           pcm: k ? null : voice.pcm,
