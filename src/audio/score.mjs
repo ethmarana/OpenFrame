@@ -5,6 +5,7 @@ import { SR, perFrame, cuesFor, addEffects } from './effects.mjs';
 
 const lead = 0.05,
   tail = 0.12;
+const MAX_BREATH = 380; // characters in one recording
 
 // Keep cuts unless a line overruns. Share the deficit proportionally across
 // spare frames. Rounding cumulative totals preserves the exact requested end.
@@ -43,6 +44,7 @@ function fitScene(ep, lines, wordsFor) {
     if (!lines[i]) return s;
     const { need, fixed } = lines[i];
     // Inside a running sentence the cut falls on a word, so the length is exact.
+    // It rounds up, like captions, so the new shot opens with its first word showing.
     if (fixed) return { ...s, frames: need, auto: false };
     return { ...s, frames: s.auto ? need : Math.max(s.frames, need) };
   });
@@ -97,7 +99,21 @@ export function utterances(ep) {
     if (shot.continues && last?.at(-1) === i - 1) last.push(i);
     else groups.push([i]);
   });
-  return groups;
+  // The narrator accepts about 440 characters at once. Pause at a full stop or
+  // comma if there is one, so a long run never stops the video.
+  const text = (i) => ep.shots[i].caption.trim();
+  const size = (g) => g.reduce((n, i) => n + text(i).length + 1, 0);
+  return groups.flatMap((group) => {
+    const parts = [];
+    while (size(group) > MAX_BREATH && group.length > 1) {
+      let fits = 1;
+      while (size(group.slice(0, fits + 1)) <= MAX_BREATH) fits++;
+      const pause = group.slice(0, fits).findLastIndex((i) => /[.!?,;:…]["”']?$/.test(text(i))) + 1;
+      parts.push(group.slice(0, pause || fits));
+      group = group.slice(pause || fits);
+    }
+    return [...parts, group];
+  });
 }
 // Share the words of one utterance between its shots by counting letters, which
 // survives a narrator that joins or splits words differently from the text.
@@ -143,7 +159,7 @@ export async function prepareAudio(input, progress = () => {}, synth = speak) {
         const next = parts.slice(k + 1).find((p) => p.length);
         const fixed = k < group.length - 1;
         const end = fixed
-          ? Math.max(from + MIN_CUT, next ? Math.floor((lead + next[0].s) * FPS) : from + MIN_CUT)
+          ? Math.max(from + MIN_CUT, next ? Math.ceil((lead + next[0].s) * FPS - 1e-6) : from + MIN_CUT)
           : Math.max(from + (group.length > 1 ? MIN_CUT : MIN_SHOT), Math.ceil((voice.pcm.length / 24000 + lead + tail) * FPS));
         lines[i] = {
           pcm: k ? null : voice.pcm,

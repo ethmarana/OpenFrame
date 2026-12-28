@@ -26,7 +26,7 @@ export type CompiledShot = {
   graphicsAt: number[]; // start frame of each entry in shot.graphics
   wants: number; // frames needed to finish every action at its natural pace
 };
-export type CompiledScene = { project: SceneProject; shots: CompiledShot[]; issues: string[]; failed: Failure[] };
+export type CompiledScene = { project: SceneProject; shots: CompiledShot[]; issues: string[]; failed: Failure[]; absent: { line: number; id: string }[] };
 // An event that cannot happen. `word` means only its spoken anchor is wrong.
 export type Failure = { line: number; event: SceneEvent; word: boolean };
 
@@ -70,6 +70,7 @@ function spoken(shot: SceneShot, words: Word[], word: number | string) {
 export function compile(project: SceneProject, words: Word[] = []): CompiledScene {
   const issues: string[] = [];
   const failed: Failure[] = [];
+  const absent: CompiledScene['absent'] = []; // speakers and camera targets that are not there
   const cast = new Set(project.cast.map((c) => c.id));
   const things = new Set(project.objects.map((o) => o.id));
   if (cast.size + things.size !== new Set([...cast, ...things]).size)
@@ -138,7 +139,10 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
       return holder ? spot(holder, f) : at;
     };
     for (const id of [shot.speaker, shot.camera.target].flat())
-      if (id && !spot(id, 0)) complain(`${id} is not in this shot`);
+      if (id && !spot(id, 0)) {
+        complain(`${id} is not in this shot`);
+        absent.push({ line, id });
+      }
 
     const timed: TimedEvent[] = [];
     let wants = 0;
@@ -173,7 +177,6 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
       if (Math.abs(to - from) > 1e-6) facing.segments.push({ start: f, end: f + TURN, from, to });
     }
     function transfer(object: string, f: number, holder: string | null, at: Vec) {
-      wants = Math.max(wants, f + TRANSFER + 6);
       const end = Math.min(last, f + TRANSFER);
       objects.get(object)!.holds.push({ start: Math.ceil((f + end) / 2), holder, at });
       return end;
@@ -183,8 +186,10 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
     function apply(e: SceneEvent, f: number): number | null {
       const fail = (text: string) => (complain(`${e.do} · ${text}`), null);
       if ('who' in e && !actors.has(e.who)) return fail(`${e.who} is not on stage`);
+      // Events tied to the end move with it, so they must not push it further away.
+      const free = typeof e.at === 'object' && 'fromEnd' in e.at;
       const until = (n: number) => {
-        wants = Math.max(wants, f + Math.round(n) + 6);
+        if (!free) wants = Math.max(wants, f + Math.round(n) + 6);
         return Math.max(f + 1, Math.min(last, f + Math.round(n)));
       };
       switch (e.do) {
@@ -230,7 +235,8 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
           if (e.do === 'take') {
             if (holder) return fail(`${e.object} is held by ${holder}`);
             face(e.who, at, f);
-            return transfer(e.object, f, e.who, at);
+            until(TRANSFER);
+          return transfer(e.object, f, e.who, at);
           }
           if (holder !== e.who) return fail(`${e.who} does not hold ${e.object}`);
           const mine = pointAt(actors.get(e.who)!.position, f);
@@ -238,10 +244,12 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
             if (!actors.has(e.to) || e.to === e.who) return fail(`cannot give to ${e.to}`);
             face(e.who, pointAt(actors.get(e.to)!.position, f), f);
             face(e.to, mine, f);
+            until(TRANSFER);
             return transfer(e.object, f, e.to, mine);
           }
           const angle = numberAt(actors.get(e.who)!.facing, f);
           if (e.to) face(e.who, e.to, f);
+          until(TRANSFER);
           return transfer(e.object, f, null, e.to ?? [
             mine[0] + 0.8 * Math.sin(angle),
             mine[1],
@@ -325,5 +333,5 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
     const graphicsAt = (shot.graphics ?? []).map((g) => resolve(g.at) ?? 0);
     return { shot, actors, objects, timed, labelAt, graphicsAt, wants };
   });
-  return { project, shots, issues, failed };
+  return { project, shots, issues, failed, absent };
 }
