@@ -2,16 +2,17 @@ import { ramp } from '../animation/curves.ts';
 import { gaitOf } from '../animation/gaits.ts';
 import { library, rocking, type ActionName } from '../animation/library.ts';
 import { perform, type Act } from '../animation/Movement.ts';
-import { fromTorso, mix, turnX, turnY, turnZ } from '../animation/rig.ts';
+import { fromTorso, mix, SHOULDER, turnX, turnY, turnZ } from '../animation/rig.ts';
 import { headBoxes, objectOf, personOf, shoot, solids, type Panel, type Shot } from '../render/camera.ts';
+import type { Figure, Item, Scene } from '../render/jury.ts';
 import { boundsOf } from '../library/registry.ts';
 import type { CharacterItem, PropItem, ScreenKind } from '../library/schema.ts';
 import { tilesOf } from '../props/tiles.ts';
 import type { Tile } from '../props/screens.ts';
-import { laid, layOf, liesFlat, openOf, outside, piecesOf, roomOfPieces } from './shape.ts';
+import { boxesOf, boxOf, boxOfSolid, laid, layOf, liesFlat, openOf, outside, pagesBehind, piecesOf, roomOfPieces, type Box } from './shape.ts';
 import type { Focus } from './attention.ts';
 import { fitOf, HEAD_AT, type Worn } from './wear.ts';
-import { raisedBy } from '../places/stage.ts';
+import { hiddenLayers, raisedBy } from '../places/stage.ts';
 import { stageOf } from '../places/registry.ts';
 import { actors as originals, locate, smooth, type Episode } from '../timeline.ts';
 import type { SceneObject } from './schema.ts';
@@ -144,6 +145,8 @@ function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, sc
       return screen && hold && !hold.holder ? outside(screen.center, { at: hold.at, facing: radians(thing!.facing), scale: numberAt(object.scale, f) }) : aim('look', on, me, f);
     }),
   });
+  // Nobody reads the cover of an open book.
+  if (item && m.held.turn[1] !== 0 && pagesBehind(item.parts, props.get(item.id))) m.held.turn = [m.held.turn[0], 0, 0];
   // Someone who grows or shrinks on a seat stays on it: their knees move, not their hips.
   const down = list.findLast((a) => a.size !== undefined && a.start <= f);
   if (down) {
@@ -317,8 +320,10 @@ function panelInHand(a: Performer, o: Performer['held'][number]): Panel | undefi
   const { min, max, screen: lit } = roomOf(o);
   // A page has no screen, but it is read the same way.
   const page = o.item?.actions.includes('read') || a.reads;
-  const screen = lit ?? (page ? { center: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, max[2]] as Vec, size: [max[0] - min[0], max[1] - min[1]] as [number, number] } : undefined);
+  const out = !lit && pagesBehind(o.parts, o.item) ? -1 : 1; // the side with the writing
+  const screen = lit ?? (page ? { center: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, out < 0 ? min[2] : max[2]] as Vec, size: [max[0] - min[0], max[1] - min[1]] as [number, number] } : undefined);
   if (!screen) return;
+
   const g = o.item?.attach.grip ?? [0, 0, 0];
   const [pitch, yaw] = a.m.held.turn;
   const world = (p: Vec) => {
@@ -327,21 +332,116 @@ function panelInHand(a: Performer, o: Performer['held'][number]): Panel | undefi
   };
   const [x, y, z] = screen.center;
   const center = world([x, y, z]);
-  const ahead = world([x, y, z + 1]).map((v, k) => v - center[k]);
+  const ahead = world([x, y, z + out]).map((v, k) => v - center[k]);
   return { center, size: screen.size.map((v) => v * o.scale) as [number, number], yaw: Math.atan2(ahead[0], ahead[2]), pitch: Math.atan2(ahead[1], Math.hypot(ahead[0], ahead[2])) };
+}
+
+// The front of something with writing or a picture on it, in its own space.
+function frontOf({ parts = [], item, lay }: Omit<Shown, 'scale'>) {
+  const list = item?.model.type === 'parts' ? item.model.parts : parts;
+  const p = list.filter((x) => x.screen || x.text).sort((a, b) => b.size[0] * b.size[1] - a.size[0] * a.size[1])[0];
+  if (!p) return;
+  const [pitch, yaw, roll] = (p.turn ?? [0, 0, 0]).map((d) => radians(d));
+  const way = turnY(turnX(turnZ([0, 0, 1], roll), pitch), yaw);
+  const at: Vec = [p.at[0], p.at[1] + p.size[1] / 2, p.at[2] + p.size[2] / 2];
+  // Lying on its back, what was in front is on top.
+  return lay ? { at: [at[0], at[2] + lay[1], lay[2] - at[1]] as Vec, way: [way[0], way[2], -way[1]] as Vec } : { at, way };
+}
+// The drawn bodies and the pieces of things, for judging a picture.
+function measured({ actors, objects }: ReturnType<typeof staged>): Scene {
+  const people = new Map(
+    actors.map((a): [string, Figure] => {
+      const spot = { at: a.position, facing: a.facing, scale: a.scale };
+      const head = (at: Vec) => wornAt(a, { bone: 'head', at });
+      const [middle, front] = [head([0, 0, 0]), head([0, 0, 1])];
+      const { hip } = a.m.trunk;
+      const top = fromTorso([0, 0.96, 0], a.m.trunk);
+      const body = (p: Vec) => outside(p, spot);
+      return [
+        a.id,
+        {
+          head: middle,
+          ahead: front.map((v, k) => (v - middle[k]) / a.scale) as Vec,
+          face: [[-0.13, 0.02, 0.32], [0.13, 0.02, 0.32], [0, -0.12, 0.32], [0, 0.14, 0.32]].map((p) => head(p as Vec)),
+          size: a.scale,
+          arms: [-1, 1].map((s) => [body(fromTorso([s * SHOULDER[0], SHOULDER[1], 0], a.m.trunk)), body(a.m.hand(s))]) as [Vec, Vec][],
+          trunk: boxOf({ min: [hip[0] - 0.46, Math.min(hip[1], top[1]), Math.min(hip[2], top[2]) - 0.22], max: [hip[0] + 0.46, Math.max(hip[1], top[1]), Math.max(hip[2], top[2]) + 0.22] }, spot),
+        },
+      ];
+    }),
+  );
+  const items = [
+    ...objects.map((o): Item => {
+      const front = frontOf(o);
+      return {
+        id: o.id,
+        boxes: boxesOf(o.lay ? laid(piecesOf(o.parts, o.item)) : piecesOf(o.parts, o.item), o),
+        ...(front ? { front: { at: outside(front.at, o), way: outside(front.way, { at: [0, 0, 0], facing: o.facing, scale: 1 }) } } : {}),
+      };
+    }),
+    ...actors.flatMap((a) =>
+      a.held.map((o): Item => {
+        const front = a.reads ? undefined : frontOf(o);
+        const page = a.reads ? panelInHand(a, o) : undefined;
+        const g = o.item?.attach.grip ?? [0, 0, 0];
+        const [pitch, yaw] = a.m.held.turn;
+        const spot = { at: a.position, facing: a.facing, scale: a.scale };
+        const world = (p: Vec) => {
+          const from = turnX(turnY(p.map((v, k) => ((v - g[k]) * o.scale) / a.scale) as Vec, yaw), pitch);
+          return outside(fromTorso(a.m.held.at.map((v, k) => v + from[k]) as Vec, a.m.trunk), spot);
+        };
+        const at = front && world(front.at);
+        const out = front && world(front.at.map((v, k) => v + front.way[k]) as Vec);
+        return {
+          id: o.id,
+          holder: a.id,
+          boxes: boxesOf(piecesOf(o.parts, o.item), { at: heldAt(a, o), facing: a.facing + yaw, scale: o.scale }),
+          ...(page ? { front: { at: page.center, way: [Math.sin(page.yaw) * Math.cos(page.pitch), Math.sin(page.pitch), Math.cos(page.yaw) * Math.cos(page.pitch)] as Vec } } : {}),
+          ...(at && out ? { front: { at, way: out.map((v, k) => (v - at[k]) / o.scale) as Vec } } : {}),
+        };
+      }),
+    ),
+  ];
+  return { people, items };
+}
+// The scenery as it is drawn for a camera, without the walls it stands behind.
+const drawn = new WeakMap<CompiledShot, Map<string, Box[]>>();
+function wallsFrom(compiled: CompiledShot, eye: Vec): Box[] {
+  const { place } = compiled.shot;
+  if (!place) return [];
+  const built = stageOf(place);
+  const gone = hiddenLayers(built, [eye]);
+  const known = drawn.get(compiled) ?? new Map<string, Box[]>();
+  drawn.set(compiled, known);
+  const key = [...gone].join();
+  let found = known.get(key);
+  if (!found) {
+    const people = [...compiled.actors.values()].map((a) => pointAt(a.position, 0));
+    const [x, z] = [0, 2].map((k) => people.reduce((n, p) => n + p[k], 0) / Math.max(1, people.length));
+    found = built.solids
+      .filter((s) => s.part !== 'room' && !gone.has(s.layer) && !(s.loose && place.cleared?.includes(s.loose)))
+      .map(boxOfSolid)
+      .filter((b) => Math.hypot(b.x - x, b.z - z) - Math.hypot(b.hx, b.hz) < 18 && Math.max(b.hx, b.hz, (b.y1 - b.y0) / 2) > 0.04 && b.y1 > 0.3);
+    known.set(key, found);
+  }
+  return found;
 }
 
 // What the camera sees of the same stage. A shot is framed from several of its
 // frames, so each result is kept; it depends only on the project and the frame.
-const views = new WeakMap<CompiledShot, Shot['stage']>();
+type Views = { stage: Shot['stage']; scene: (f: number) => Scene };
+const views = new WeakMap<CompiledShot, Views>();
 function viewOf(scene: CompiledScene, compiled: CompiledShot) {
   const known = views.get(compiled);
   if (known) return known;
   const frames = new Map<number, ReturnType<Shot['stage']>>();
+  const seen = new Map<number, Scene>();
   const view: Shot['stage'] = (f) => {
     let found = frames.get(f);
     if (!found) {
-      const { actors, objects } = staged(scene, compiled, f);
+      const drawing = staged(scene, compiled, f);
+      const { actors, objects } = drawing;
+      if (compiled.shot.place) seen.set(f, measured(drawing));
       found = {
         people: actors.map((a) => personOf(a)),
         objects: [
@@ -367,8 +467,9 @@ function viewOf(scene: CompiledScene, compiled: CompiledShot) {
     }
     return found;
   };
-  views.set(compiled, view);
-  return view;
+  const both = { stage: view, scene: (f: number) => (view(f), seen.get(f)!) };
+  views.set(compiled, both);
+  return both;
 }
 
 // Everything visible at one frame, computed from the compiled data alone.
@@ -378,7 +479,7 @@ export function evaluate(scene: CompiledScene, frame: number) {
   const compiled = shots[beat.index];
   const { shot, local: f } = beat;
   const { actors, objects } = staged(scene, compiled, f, frame);
-  const stage = viewOf(scene, compiled);
+  const { stage, scene: seen } = viewOf(scene, compiled);
   const strength = (kind: 'flash' | 'shake') =>
     Math.max(
       0,
@@ -402,6 +503,7 @@ export function evaluate(scene: CompiledScene, frame: number) {
       speaker: shot.speaker,
       busy: compiled.timed.flatMap(({ event: e }) => [('who' in e && e.who) || '', 'target' in e && typeof e.target === 'string' ? e.target : '', 'to' in e && typeof e.to === 'string' ? e.to : '']),
       round: Boolean(shot.place),
+      ...(shot.place ? { drawn: seen, walls: (eye: Vec) => wallsFrom(compiled, eye) } : {}),
       storefront: shot.location === 'bakery',
     },
     f,

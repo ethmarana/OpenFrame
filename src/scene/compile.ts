@@ -623,6 +623,8 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
             const coming = [...objects.values()].map((o) => o.holds.at(-1)!).find((h) => h.holder === e.who && !h.worn && h.start > f);
             if (coming) f = Math.min(limit, coming.start + 3);
           }
+          // Too far away to touch: go up to it.
+          if (e.action === 'reach' && typeof e.target === 'string' && objects.has(e.target)) f = near(e.who, spot(e.target, f)!, 1.6, 1, f);
           const place = typeof e.target === 'string' ? spot(e.target, f) : e.target;
           if (e.target && !place) return fail(`${e.target} is not in this shot`);
           // Someone already on their way runs or sneaks there.
