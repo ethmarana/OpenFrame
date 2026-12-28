@@ -7,6 +7,7 @@ import { color, count, flag, length, part, seq, sides } from './define.ts';
 export const floors = ['boards', 'tile', 'terrazzo', 'carpet', 'concrete', 'asphalt', 'paving', 'cobble', 'grass', 'paint'] as const;
 export const walls = ['plaster', 'paper', 'brick', 'stone', 'siding', 'tile', 'boards', 'paint'] as const;
 
+const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 const opening = z.object({
   kind: z.enum(['window', 'door', 'glass-door', 'arch']),
   x: z.number().min(-40).max(40), // from the middle of the wall, to the right seen from inside
@@ -17,8 +18,8 @@ const opening = z.object({
   color: color('#7a4a2b'),
   open: z.number().min(0).max(110).default(0), // degrees a door stands open
   bars: count(2, 1, 6),
-  curtains: color('#ffffff').optional(),
-  blind: color('#ffffff').optional(),
+  curtains: hex.optional(),
+  blind: hex.optional(),
 });
 export type Opening = z.infer<typeof opening>;
 

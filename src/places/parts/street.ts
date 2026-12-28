@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { shade } from '../builder.ts';
-import { color, flag, length, part, seq, sides, text } from './define.ts';
+import { color, count, flag, length, part, seq, sides, text } from './define.ts';
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 export const DROP = 0.14; // how far a road lies below its pavement
@@ -214,5 +214,102 @@ export const street = {
       for (const k of seq(9)) b.ball('satin', tint, [0.13, 0.12, 0.13], [x + ((k % 3) - 1) * 0.22, 1.72 + (k % 2) * 0.06, 0.12 + (Math.floor(k / 3) - 1) * 0.27], { detail: 1 });
     }
     b.rest([0, 1.4, 0.5], [3, 0.4]);
+  }),
+  fuel_canopy: part(
+    'A gas station canopy on columns with bright ceiling lights and a name band. Cars drive through along x',
+    { width: length(13, 5, 30), depth: length(8, 3, 20), height: length(5.4, 3.5, 9), color: color('#d8362f'), name: text('FUEL STOP', 22) },
+    (b, p) => {
+      const { width: w, depth: d, height: h } = p;
+      for (const x of sides) for (const s of sides) {
+        b.box('concrete', '#c9c6bd', [0.8, 0.3, 0.8], [x * w * 0.34, 0, s * d * 0.3], { bevel: 0.05 });
+        b.box('satin', '#f1efe8', [0.42, h, 0.42], [x * w * 0.34, 0, s * d * 0.3], { bevel: 0.04 });
+      }
+      b.box('satin', '#f4f2ec', [w, 0.75, d], [0, h, 0], { bevel: 0.05 });
+      for (const s of sides) {
+        b.box('satin', p.color, [w + 0.08, 0.36, 0.08], [0, h + 0.2, s * (d / 2 + 0.02)]);
+        b.box('satin', p.color, [0.08, 0.36, d + 0.08], [s * (w / 2 + 0.02), h + 0.2, 0]);
+      }
+      b.print({ kind: 'sign', text: p.name, ink: '#ffffff', paper: p.color, font: 'bold' }, [Math.min(w * 0.6, 1 + p.name.length * 0.5), 0.62], [0, h + 0.38, d / 2 + 0.07]);
+      for (const x of [-0.3, 0, 0.3]) for (const s of sides) {
+        b.box('lit', '#fff3d6', [1.7, 0.06, 0.6], [x * w, h - 0.05, s * d * 0.2]);
+        b.lamp([x * w, h - 0.4, s * d * 0.2], '#fff0d0', 6);
+      }
+    },
+  ),
+  fuel_pump: part('A gas pump with a number, hose and nozzle, facing +z, on a raised island', { color: color('#d8362f'), number: count(4, 1, 99) }, (b, p) => {
+    b.contact([2.6, 1.7]);
+    b.box('concrete', '#c9c6bd', [2.4, 0.16, 1.3], [0, 0, 0], { bevel: 0.05 });
+    b.box('satin', p.color, [1.04, 1.5, 0.62], [0, 0.14, 0], { bevel: 0.05 });
+    b.box('satin', '#f4f1e8', [1, 0.76, 0.54], [0, 1.6, 0], { bevel: 0.04 });
+    b.box('satin', p.color, [1.12, 0.24, 0.66], [0, 2.34, 0], { bevel: 0.05 });
+    for (const s of sides)
+      b.put([0, 0, 0], s > 0 ? 0 : 180, () => {
+        b.box('paint', '#161b22', [0.8, 0.44, 0.03], [0, 1.82, 0.27]);
+        b.print({ kind: 'lines', lines: ['$ 33.71', '9.660'], ink: '#1c2a1e', paper: '#c7d8b4', font: 'neat' }, [0.74, 0.38], [0, 2.04, 0.29], undefined, 'screen');
+        for (const i of seq(3)) b.box('satin', ['#5fae57', '#e9b93e', '#3f7fae'][i], [0.2, 0.09, 0.04], [(i - 1) * 0.27, 1.68, 0.27]);
+        b.print({ kind: 'round', text: String(p.number), ink: '#1d2029', paper: '#ffffff', border: '#f7d04a' }, [0.52, 0.52], [0, 1.2, 0.325]);
+      });
+    b.box('satin', '#2a2e38', [0.16, 0.42, 0.3], [0.58, 1.12, 0], { bevel: 0.02 });
+    b.box('satin', '#2f8f55', [0.12, 0.14, 0.36], [0.7, 1.42, 0.06], { bevel: 0.03 });
+    b.box('satin', '#2f8f55', [0.09, 0.32, 0.1], [0.7, 1.16, -0.02], { bevel: 0.02 });
+    const way: [number, number, number][] = [[0.7, 1.18, -0.02], [0.75, 0.7, -0.06], [0.88, 0.36, -0.1], [1.02, 0.46, -0.12], [1.06, 1.1, -0.12], [0.98, 1.8, -0.1], [0.78, 2.24, -0.08], [0.5, 2.42, -0.06]];
+    for (const [i, q] of way.slice(1).entries()) b.rod('satin', '#23262d', way[i], q, 0.04, 0.04, 8);
+  }),
+  price_sign: part('A tall gas station sign with a name and fuel prices, facing +z', { color: color('#d8362f'), name: text('FUEL STOP', 14), height: length(6.4, 3, 12) }, (b, p) => {
+    const h = p.height;
+    b.contact([2.6, 1.2]);
+    for (const s of sides) b.box('satin', '#4b505c', [0.2, h - 0.2, 0.24], [s * 1.05, 0, 0]);
+    b.box('satin', '#f4f2ec', [2.6, 3.4, 0.36], [0, h - 3.4, 0], { bevel: 0.05 });
+    for (const s of sides)
+      b.put([0, 0, 0], s > 0 ? 0 : 180, () => {
+        b.print({ kind: 'sign', text: p.name, ink: '#ffffff', paper: p.color, font: 'bold' }, [2.4, 0.95], [0, h - 0.62, 0.19]);
+        for (const [i, [name, cost]] of [['REGULAR', '3.49'], ['PLUS', '3.79'], ['DIESEL', '3.99']].entries())
+          b.print({ kind: 'sign', text: name + '  ' + cost, ink: '#ffe08a', paper: '#1d232c', font: 'bold' }, [2.3, 0.62], [0, h - 1.5 - i * 0.7, 0.19], undefined, 'screen');
+      });
+  }),
+  scaffold: part('Scaffolding along x in front of a half-built brick wall, with planks and a ladder', { length: length(10, 4, 30), floors: count(2, 1, 4), color: color('#b5684a') }, (b, p) => {
+    const [w, s] = [p.length, 2.3],
+      n = Math.max(2, Math.round(w / 2.5));
+    // The wall steps down toward one end, where it is still being laid.
+    for (const i of seq(n * 2)) {
+      const tall = p.floors * s * (i < n ? 1 : 1 - ((i - n + 1) / n) * 0.6);
+      b.box('brick', p.color, [w / (n * 2) + 0.01, tall, 0.5], [((i + 0.5) / (n * 2) - 0.5) * w, 0, -1.6]);
+    }
+    for (const i of seq(n + 1)) for (const z of [0, -1.1]) b.tube('metal', '#aeb4bb', [0.06, 0.06, p.floors * s + 1.1], [(i / n - 0.5) * w, 0, z], { seg: 8 });
+    for (const f of seq(p.floors)) {
+      const y = (f + 1) * s;
+      for (const z of [0, -1.1]) for (const up of [0, 1]) if (up === 0 || z === 0) b.rod('metal', '#aeb4bb', [-w / 2, y + up - 0.08, z], [w / 2, y + up - 0.08, z], 0.05, 0.05, 6);
+      for (const k of seq(3)) b.box('wood', '#c39a62', [w, 0.07, 0.34], [0, y, -0.18 - k * 0.37]);
+      for (const i of seq(n)) if ((i + f) % 2) b.rod('metal', '#aeb4bb', [(i / n - 0.5) * w, y - s, 0.02], [((i + 1) / n - 0.5) * w, y - 0.1, 0.02], 0.04, 0.04, 6);
+    }
+    for (const e of sides) b.beam('wood', '#d9b06a', [w * 0.3 + e * 0.28, 0, 1], [w * 0.3 + e * 0.28, s + 0.7, 0.12], 0.09, 0.09);
+    for (const k of seq(8)) {
+      const u = (k + 0.7) / 8.4;
+      b.box('wood', '#d9b06a', [0.56, 0.06, 0.08], [w * 0.3, u * (s + 0.7), 1 - 0.88 * u]);
+    }
+  }),
+  site_stuff: part('Building materials: a stack of bricks, cement bags, a wheelbarrow or traffic cones', { kind: z.enum(['bricks', 'bags', 'barrow', 'cones']).default('bricks') }, (b, p) => {
+    b.contact([2, 1.6]);
+    if (p.kind === 'bricks') {
+      b.box('wood', '#b98a5a', [1.7, 0.16, 1.1], [0, 0, 0]);
+      for (const y of seq(4)) for (const i of seq(4)) for (const k of sides) b.box('satin', b.rand.pick(['#b5593f', '#a94f38', '#c26a4c']), [0.38, 0.2, 0.48], [(i - 1.5) * 0.4 + (y % 2) * 0.02, 0.16 + y * 0.215, k * 0.25], { bevel: 0.015 });
+      for (const i of seq(2)) b.box('satin', '#b5593f', [0.38, 0.2, 0.48], [-0.4 + i * 0.6, 1.02, 0.1], { rot: [0, 14 + i * 30, 0], bevel: 0.015 });
+    } else if (p.kind === 'bags') {
+      for (const [x, y, a] of [[-0.5, 0, 4], [0.5, 0, -6], [0, 0.3, 8]]) b.box('fabric', '#d9d2c2', [0.95, 0.3, 0.7], [x, y, 0], { rot: [0, a, 0], bevel: 0.12 });
+    } else if (p.kind === 'barrow') {
+      b.box('satin', '#3f7f5b', [1.1, 0.42, 0.8], [0, 0.42, 0], { bevel: 0.1 });
+      b.box('paint', '#9c9a93', [0.9, 0.06, 0.62], [0, 0.82, 0], { bevel: 0.02 });
+      b.tube('paint', '#1b1c20', [0.28, 0.28, 0.16], [0.75, 0.28, -0.08], { rot: [90, 0, 0], seg: 18 });
+      for (const s of sides) {
+        b.rod('wood', '#b98a5a', [0.75, 0.3, s * 0.16], [-1.15, 0.72, s * 0.34], 0.045, 0.045, 6);
+        b.rod('metal', '#4b505c', [-0.35, 0.45, s * 0.3], [-0.42, 0, s * 0.32], 0.04, 0.04, 6);
+      }
+    } else
+      for (const i of seq(3)) {
+        const [x, z] = [(i - 1) * 0.8, (i % 2) * 0.25];
+        b.box('satin', '#23262d', [0.5, 0.06, 0.5], [x, 0, z], { bevel: 0.02 });
+        b.tube('satin', '#f26a1b', [0.04, 0.19, 0.78], [x, 0.06, z], { seg: 16 });
+        b.tube('satin', '#f6f3ea', [0.092, 0.13, 0.2], [x, 0.4, z], { seg: 16 });
+      }
   }),
 };

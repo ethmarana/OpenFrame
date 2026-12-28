@@ -187,7 +187,22 @@ export const town: SetInput = {
   ],
 };
 
+// The same streets with somebody at most windows, for flying past them.
+export const busyTown: SetInput = {
+  id: 'busy_town',
+  parts: town.parts.flatMap((p): PlacedInput[] => (p.part === 'house' ? [{ ...p, people: 0.78, lit: 0.95 }] : (p.part === 'post_sign' && p.text === 'MAPLE ROAD') || (p.part === 'tree' && p.at![1] === 0 && Math.abs(p.at![2] + 8.8) < 0.5) ? [] : [p])),
+};
+
 export const outdoors: PlaceInput[] = [
+  {
+    id: 'street_windows', name: 'Street, people at windows', about: 'The town street at dusk with people in the windows of the houses, lit by price charts on their screens. Made for the fly camera',
+    indoor: false, mood: 'lamp', haze: 3,
+    view: { set: 'busy_town', at: [-13, 0, -4.4], turn: -20, detail: 21, reach: 85 },
+    spots: [
+      { name: 'pavement_left', at: [-1.2, 0, 0], facing: 25 },
+      { name: 'pavement_right', at: [1.2, 0, 0], facing: -25 },
+    ],
+  },
   {
     id: 'street', name: 'Town street', about: 'A sunny town road with a striped crossing, houses with gardens and parked cars',
     indoor: false, mood: 'sunny', haze: 2.4,
