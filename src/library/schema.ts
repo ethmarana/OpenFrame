@@ -48,7 +48,7 @@ export const partSchema = scenePart.extend({
 });
 export type Part = z.infer<typeof partSchema>;
 
-export const attachNames = ['head', 'eyes', 'left-hand', 'right-hand', 'seat', 'grip', 'top'] as const;
+export const attachNames = ['head', 'eyes', 'left-hand', 'right-hand', 'seat', 'grip', 'top', 'neck'] as const;
 const file = z.string().regex(/^[a-z][a-z0-9_-]{0,31}\.(glb|gltf)$/, 'Use a bare file name such as robot.glb');
 const about = {
   version: z.literal(LIBRARY_VERSION).default(LIBRARY_VERSION),
@@ -63,7 +63,8 @@ const about = {
   }),
   // Width, height and depth in scene units; a teenager is about 2.4 tall.
   size,
-  // Named places on the model. A held object is placed by its `grip`.
+  // Named places on the model. A held object is placed by its `grip`. A worn one
+  // is placed by its `neck`, `head` or `eyes`, the point that meets the wearer's own.
   attach: z.partialRecord(z.enum(attachNames), point).default({}),
   actions: z.array(z.enum(['hold', 'sit', 'place-on', 'open', 'wear', 'read', 'drink'])).max(7).default([]),
 };
