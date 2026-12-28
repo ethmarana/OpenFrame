@@ -57,6 +57,38 @@ name. Do not clone a real person's voice without their permission.
 
 **Order of work.** Follow the roadmap in DEVELOPMENT.md, not section 21.
 
+# SUBAGENTS
+
+Use subagents only when the user asks for them. The packages, file ownership
+and briefs are in DEVELOPMENT.md under "Parallel work plan".
+
+**Lead** (the session talking to the user)
+- Finish and commit the foundation before starting any parallel package.
+- Give each agent one package, using the brief template. Agents start with no
+  memory of the conversation, so the brief must stand on its own.
+- Run at most three building agents at once, and only on packages whose
+  dependencies are merged. Every agent uses the user's plan limits.
+- Own all shared files. Decide contract changes; agents only request them.
+- Merge one package at a time. After each merge run the checks and the old
+  project comparison, and look at a rendered preview yourself. An agent's
+  report is not proof.
+- Update DEVELOPMENT.md, push, and tell the user what works and what does not.
+
+**Agent** (you were given a package)
+- Read your brief, your package and the contracts in DEVELOPMENT.md. Skip the
+  long specification below except the sections your brief names.
+- Work only in your own worktree and edit only files your package owns. If you
+  need a shared file changed, stop that part and put the exact change you need
+  in your report.
+- Do not start other agents, push, merge, edit CLAUDE.md or DEVELOPMENT.md, or
+  add a dependency. Request these instead.
+- Commit to your worktree's branch, only with checks passing.
+- Look at the frames you render. Report honestly what failed or was not tested.
+
+**Branches.** Agent worktrees need temporary branches. This is the only
+exception to the rule against separate branches: the lead merges them into
+main and removes them.
+
 # OpenFrame — General-Purpose 3D Animation Engine
 
 You are the lead software architect and graphics engineer responsible
@@ -924,7 +956,8 @@ or schema exists. Verify that it actually works in the renderer.
 Run tests and render representative previews after major changes.
 
 Commit completed, tested milestones to the existing main branch.
-Do not create a separate branch. Do not overwrite unrelated work.
+Do not create a separate branch, except the temporary worktree branches
+described under SUBAGENTS. Do not overwrite unrelated work.
 
 Preserve existing functionality and prioritize quality over rushing
 through the checklist.

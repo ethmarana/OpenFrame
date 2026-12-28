@@ -1,6 +1,6 @@
 # OpenFrame development notes
 
-Status: the scene runtime and the script pipeline are done (2026-12-28). Next is roadmap step 2, captions and cutting. The audit sections below describe commit `418b550`, before that work.
+Status: the scene runtime and the script pipeline are done (2026-12-28). Next is the foundation in the parallel work plan, then roadmap step 2. The audit sections below describe commit `418b550`, before that work.
 
 ## Scene runtime (step 1)
 
@@ -185,7 +185,7 @@ Reordered on 2026-12-28 around the owner's pipeline and the visual target. It re
 
 **Library rule.** The owner supplies the main characters and the AI must use those first. It creates a model only when the script needs something the library lacks, and the result is saved for later videos.
 
-**Architecture note for step 2.** A shot currently owns one line of narration. Cutting several times inside a line needs narration separated from shots, which step 3 also needs for flowing speech. Design that change once.
+**Architecture note.** A shot currently owns one line of narration. Fast cutting and flowing speech both need narration separated from shots. That is F1 in the parallel work plan.
 
 **Voice findings**
 - The app uses `model_quantized.onnx` (92 MB), a compressed Kokoro model. The full model is 325 MB. It offers 2 of 28 English voices and speaks each shot separately.
@@ -195,6 +195,104 @@ Reordered on 2026-12-28 around the owner's pipeline and the visual target. It re
 **Open questions for the owner**
 - Are there existing character models, or can they be made in Blender?
 - Which narrator voice?
+
+## Parallel work plan
+
+How the roadmap splits between subagents. Rules for the lead and the agents are in CLAUDE.md under SUBAGENTS. Nothing here has started.
+
+```
+Foundation (lead, alone)
+   ├─ A Captions ────────┐
+   ├─ B Narration        ├─ wave 1, in parallel
+   ├─ C Light, materials ┘
+   │
+   ├─ D Shots and cutting  (after A and B)  ┐ wave 2
+   ├─ E Model library      (after C)        ┘
+   │
+   ├─ F Places             (after E)        ┐ wave 3
+   └─ G Acting             (after E)        ┘
+```
+
+### Foundation: lead only, before any agent
+
+Today almost every feature touches `Reel.tsx`, `evaluate.ts`, `schema.ts`, `director.mjs` and `ui.jsx`. Parallel agents would collide there, so these come first:
+
+| # | Work | Done when |
+| --- | --- | --- |
+| F1 | Separate narration from shots: a line of speech can span several shots, and words are addressed by line, not by shot | One line plays unbroken over three cuts; old projects are unchanged |
+| F2 | Split `Reel.tsx` into camera, light, stage, caption and overlay files under `src/render/`; split `evaluate.ts` the same way | `Reel.tsx` only assembles them |
+| F3 | Let each area register what it offers the AI (actions, shots, places, models, light) in its own file under `src/ai/manifest/`; `director.mjs` assembles the prompt and schema | Adding an action needs no edit to `director.mjs` |
+| F4 | Split `ui.jsx` into one file per panel | A panel can change without touching the others |
+| F5 | Add `npm run compare` (old projects against saved stills) and `npm run sheet` (contact sheet of any project). Save one real test script | Both run with one command from a worktree |
+| F6 | Add the schema fields and types that A–G need, each ignored until its package renders it | The contracts below exist as types |
+
+F6 is a deliberate, temporary exception to "add a field together with its rendering". A field stays out of the AI manifest until it renders.
+
+### Packages
+
+Paths marked * are created by the foundation or the package. Each package also owns its tests in `tests/<package>.test.mjs`.
+
+| Package | Roadmap | Owns | Finished when |
+| --- | --- | --- | --- |
+| A Captions | 2 | `src/audio/captions.ts`, `WordCaptions.tsx`, `src/render/captions*` | One bold word at a time, colored by meaning, and never over a face in the test script |
+| B Narration | 3 | `src/audio/kokoro.mjs`, `score.mjs`, `effects.mjs`, `src/audio/voices/*`, `app/Sound.jsx` | Full-quality model and more voices work; speech flows across cuts; ElevenLabs is optional and off by default |
+| C Light and materials | 4 | `src/render/light*`, `src/render/materials*`, `Blocks.tsx`, `src/scenes/shared.tsx`, `Atmosphere.tsx` | Warm and dark presets, shadows, glow and shallow focus render in every set; render time is measured |
+| D Shots and cutting | 2 | `src/render/camera*`, `src/ai/manifest/shots*`, `src/ai/script.mjs` | The test script averages about one cut per second with inserts, and subjects stay in frame |
+| E Model library | 5 | `src/library/*`, `src/characters/`, `src/props/`, `app/Library*` | An imported character walks, holds, talks and reacts; a created model is saved and reused in a second project |
+| F Places | 6 | `src/places/*`, `src/scenes/` except C's files | A room described in a script is built from the library and is identical on each visit |
+| G Acting | 7 | `src/animation/`, `src/ai/manifest/actions*` | Hands meet objects, expressions read in close-up, typing works; Town and imported characters both perform them |
+
+**Shared, lead only:** `src/scene/`, `src/timeline.ts`, `src/Reel.tsx`, `src/ai/director.mjs`, `src/ai/providers.mjs`, `src/ai/assistants.mjs`, `app/ui.jsx`, `app/main.mjs`, `app/preload.cjs`, `app/export.mjs`, `package.json`, `package-lock.json`, the docs, and existing tests.
+
+### Contracts
+
+Agents build against these. Only the lead changes them.
+
+- **Frames are pure.** Everything visible comes from the project and the frame number. No clocks, unseeded randomness or state kept between frames.
+- **Words** are `{ line, w, s, e }` in seconds, where `line` is the narration line (F1). A and D read them; B produces them.
+- **Subjects:** the evaluator reports each character's position, scale and head box. A uses it to clear faces, D to frame, C to focus.
+- **Rig:** a character model exposes named joints and attachment points (head, eyes, both hands, seat). E guarantees them for every character; G animates only through them.
+- **Library item:** id, kind, source and license, size, attachment points, supported actions, and file or primitive parts. E defines it; F and D read it.
+- **AI data only.** The AI returns validated JSON. It never supplies code, paths or URLs.
+- **Old projects** must render the same unless the user approves a visual change. C will need that decision before changing how old projects look.
+
+### Practical limits
+
+- A new worktree has no `node_modules`, `output/`, `build/` or `references/`, because git ignores them. Link `node_modules` to the main folder, and give agents the absolute path to `references/style_target/`. Never add the link or the references to a commit.
+- Full renders are heavy. Agents check with stills and 540p clips, and only one full render runs at a time.
+- Calls to Claude Code or Codex spend the user's plan. Agents use saved replies. The lead does the live runs.
+- Installing a package or downloading a model goes through the lead, because it changes shared files and the user's disk.
+
+### Brief template
+
+```
+Package: <letter and name>. Worktree: <path>. Base commit: <hash>.
+Goal: <the "finished when" text>.
+Read first: CLAUDE.md (CURRENT DIRECTION, SUBAGENTS), DEVELOPMENT.md (Visual target,
+  Contracts, your package), and CLAUDE.md sections <numbers>.
+You may edit: <owned paths>. Everything else is read-only.
+Use from other packages: <types and functions, with file paths>.
+Out of scope: <nearby work that belongs to someone else>.
+Style frames: <absolute path>/references/style_target/
+Verify: npm run check, npm run compare, and a contact sheet of the test script that you look at.
+Report: commit hash; what works, with evidence; what failed or was not tested;
+  shared changes you need, as exact edits; decisions the user must make.
+```
+
+### Merge order and gates
+
+1. Wave 1 merges B, then A, then C. Wave 2 merges E, then D. Wave 3 merges F, then G.
+2. After each merge: `npm run check`, `npm run compare`, `npm run build`, and the test script's contact sheet beside the target frames.
+3. After each wave: one live script-to-MP4 run in the real app, shown to the user before the next wave starts.
+4. A package that fails its "finished when" goes back to its agent with the evidence. It is not merged half-working.
+
+### Needed from the user
+
+| Before | Decision |
+| --- | --- |
+| B finishes | A narrator voice, or approval to try ElevenLabs |
+| C starts | Whether old sample projects may change look |
+| E starts | At least one character model to import, or a licensed stand-in |
 
 ### Design constraints for step 1
 - Word anchors are only known after narration, so resolve in this order: narrate, fit durations, resolve anchors, evaluate.
