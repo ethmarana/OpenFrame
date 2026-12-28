@@ -6,7 +6,7 @@ Main goal, set by the user on 2026-12-28: solidify the reasoning and physics of 
 
 In progress on branches, resume in this order:
 1. Done: `quant-mesh`, round 2 (merged 2026-12-28).
-2. `quant-mesh`, common sense. Each rule is behaviour in the engine plus an independent check in `src/scene/defects.ts`:
+2. `quant-mesh`, common sense. Attention, use and support are merged; cameras that choose by what the checks see, paths and continuity are in progress. Each rule is behaviour in the engine plus an independent check in `src/scene/defects.ts`:
    - Attention: eyes, head and shoulders follow what a person uses, talks to or listens to.
    - Use: people face, reach and touch what they use, and sit on their seats.
    - Support: things rest with their centre of mass on what holds them; dropped and thrown things fall, land and stay.
@@ -14,7 +14,7 @@ In progress on branches, resume in this order:
    - Continuity: people and things stay where the last shot left them.
 3. Restage and render the quant script with sound effects on, and inspect it.
 
-- Sophie (curls, face, tiered dress) is merged. Known: forehead seam lines up close, curl bits through a hand at her face, an arm corner through Dino's sleeve in a hug. In the first samples, pale hair and skin glow too much in warm lamp light, and her arms hide her face while typing.
+- Sophie (curls, face, tiered dress that lies flat on any seat) is merged. Known: a small gap in the parting from above, the skirt stands out when she lies down, an arm corner through Dino's sleeve in a hug.
 
 Polish phase, asked for by the user on 2026-12-28, after the steps above. The user likes the lighting; its standard is the reference videos in `references/style_target/`. Change it only to get closer to them.
 4. Write at least five sample scripts of different kinds in `tests/samples/` (original stories; home, school, street, shop, office, outdoors; dialogue, crowds, held, worn and carried things, sitting, eating, giving, vehicles, screens, a giant). Stage each live, run `defects.ts` on it, and render it.
