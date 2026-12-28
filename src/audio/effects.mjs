@@ -53,9 +53,15 @@ function sceneCues(project, words) {
   const cues = [];
   let start = 0,
     previous;
-  compile(project, words).shots.forEach(({ shot, timed, actors }, line) => {
-    const put = (kind, offset, gain = 1) =>
-      cues.push({ kind, frame: start + Math.min(shot.frames - 1, Math.round(offset)), gain, line });
+  const { shots } = compile(project, words);
+  shots.forEach(({ shot, timed, actors, before }, line) => {
+    const goesOn = shots[line + 1]?.before > 0;
+    const put = (kind, offset, gain = 1) => {
+      const at = Math.round(offset);
+      // An action that spans a cut is listed in both shots. Each plays its own part.
+      if ((before && at < 0) || (goesOn && at >= shot.frames)) return;
+      cues.push({ kind, frame: start + Math.min(shot.frames - 1, at), gain, line });
+    };
     if (previous && previous !== shot.location) put('whoosh', 0, 0.62);
     for (const [, { acts }] of actors)
       for (const a of acts)
