@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { direct, director, everything } from '../src/ai/director.mjs';
 import { area as actionArea, fromActing } from '../src/ai/manifest/actions.mjs';
 import { fromLibrary } from '../src/ai/manifest/models.mjs';
-import { area as placeArea, fromPlaces } from '../src/ai/manifest/places.mjs';
+import { area as placeArea } from '../src/ai/manifest/places.mjs';
 import { builtIn, openLibrary } from '../src/library/registry.ts';
 import { generate, requestFor, readPlan } from '../src/ai/providers.mjs';
 import { ask, cleanEnv } from '../src/ai/assistants.mjs';
@@ -321,24 +321,26 @@ test('the two-minute sample covers every frame, actor, action, scene and camera'
 test('other lists plug in without changing the director', () => {
   const paper = { shape: 'box', size: [0.5, 0.4, 0.02], color: '#ffffff', at: [0, 0, 0] };
   const { plan, instructions, direct } = director({
+    newPlaces: null,
     models: [{ id: 'dino', about: 'the lead' }, { id: 'kit', about: 'a friend' }],
     props: [{ id: 'note', about: 'a paper note', parts: [paper] }],
-    places: [{ id: 'square', about: 'a town', spots: [{ id: 'bench', at: [1.5, 0, -1], facing: 30 }] }],
+    places: [{ id: 'park_bench', about: 'a town', spots: [{ id: 'bench_left', pose: 'sit' }] }],
     expressions: [{ id: 'surprised' }],
   });
   assert.match(instructions(), /note \(a paper note\)/);
-  assert.match(instructions(), /square \(a town; spots bench\)/);
+  assert.match(instructions(), /park_bench \(a town; spots bench_left\*\)/);
   assert.ok(!instructions().includes('luna'));
-  const item = { id: 'letter', prop: 'note', text: 'Hi', where: 'shelf', place: 'square', at: [], parts: [] };
+  const { newPlaces, ...plain } = demo; // not asked for while nothing can build one
+  const item = { id: 'letter', prop: 'note', text: 'Hi', where: 'shelf', place: 'park_bench', at: [], parts: [] };
   const raw = {
-    ...demo,
+    ...plain,
     characters: [{ id: 'Kit', model: 'kit', color: 'original' }],
     objects: [item, { ...item, id: 'shelf', prop: 'custom', text: '', where: '', at: [1, -2], parts: [{ ...part, size: [3, 1, 1], shape: 'box' }] }],
-    scenes: [{ ...base, say: [at('Then he grew.')], cast: [{ id: 'Kit', spot: 'bench', at: [] }], actions: [act({ do: 'look_surprised', who: 'Kit' })] }],
+    scenes: [{ ...base, say: [at('Then he grew.')], place: 'park_bench', cast: [{ id: 'Kit', spot: 'bench_left', at: [] }], actions: [act({ do: 'look_surprised', who: 'Kit' })] }],
   };
   assert.equal(plan.parse(raw).objects.length, 2);
   const { episode } = direct(raw, script);
-  assert.deepEqual(episode.shots[0].characters[0], { id: 'kit', at: [1.5, 0, -1], facing: 30 });
+  assert.deepEqual(episode.shots[0].characters[0], { id: 'kit', at: 'bench_left' });
   assert.deepEqual(episode.objects.find((o) => o.id === 'letter').at, [1, 1, -2], 'stands on the shelf');
   assert.deepEqual(['prop', 'text'].map((k) => episode.objects.find((o) => o.id === 'letter')[k]), ['note', 'Hi']);
   assert.throws(() => plan.parse({ ...raw, characters: [{ id: 'x', model: 'luna', color: 'original' }] }));
@@ -419,42 +421,29 @@ test('saved models and an acting library are offered as data', () => {
   ]);
   assert.equal(lost, 1);
 });
-test('built places bring spots, seats and surfaces, and new ones can be requested', () => {
-  const list = [{ id: 'square', name: 'Park', about: 'Green park.', indoor: false, mood: 'golden' }];
-  const spotsOf = () => [
-    { name: 'path', at: [0, 0, 0], facing: 0, pose: 'stand' },
-    { name: 'bench_left', at: [-1, 0.7, -2], facing: 10, pose: 'sit' },
-    ...[1, 2, 3].map((n) => ({ name: 'desk_' + n, at: [n, 0.7, -4], facing: 0, pose: 'sit' })),
-  ];
-  const offer = {
-    places: fromPlaces(list, spotsOf, () => [{ name: 'table', at: [2, 1.1, -1], size: [1, 1] }]),
-    newPlaces: { kinds: ['library', 'office'], sizes: ['small', 'large'], styles: ['cozy'], contents: ['desk', 'clock'] },
-    gestures: fromActing({ sit: { about: 'sits', seat: true } }),
-  };
-  const staged = director(offer);
-  assert.match(staged.instructions(), /square \(Green park; mood golden; spots path bench_left\* desk_1\.\.3\*; surfaces table\)/);
-  const scene = { ...base, cast: [{ id: 'Kit', spot: 'bench_left', at: [] }] };
+test('built places bring spots and surfaces, seats seat people, and new places can be requested', () => {
+  const prompt = director().instructions();
+  assert.match(prompt, /cafe \([^)]*spots customer_left [^)]*seat_1\.\.8\*; surfaces counter table_1\.\.4\)/);
+  assert.match(prompt, /kind bedroom, living_room/);
   const request = { id: 'Old Library!', kind: 'library', size: 'large', style: 'cozy', contents: ['clock', 'clock'] };
   const raw = {
     ...demo,
     newPlaces: [request, { ...request, id: 'unused' }],
-    objects: [{ ...demo.objects[0], where: 'table' }],
+    objects: [{ ...demo.objects[0], where: 'counter', place: 'cafe' }],
     scenes: [
-      { ...scene, say: [at('Then he grew.')] },
+      { ...base, place: 'cafe', say: [1, 2, 3, 4, 5].map((n) => at(texts[n - 1])).filter((n) => [4, 5].includes(n)), cast: [{ id: 'Kit', spot: 'seat_1', at: [] }] },
+      { ...base, place: 'Old Library!', say: [at('Thanks! I love it.')], speaker: 'Kit', cast: [{ id: 'Kit', spot: '', at: [0, 0, 0] }] },
+      { ...base, place: 'nowhere', say: [at('Then he grew.')], cast: [{ id: 'Kit', spot: '', at: [0, 0, 0] }] },
     ],
   };
-  const { episode } = director({ ...offer, gestures: everything.gestures }).direct(raw, script);
-  assert.deepEqual(episode.shots[0].characters[0], { id: 'kit', at: [-1, 0.7, -2], facing: 10 });
-  assert.deepEqual(episode.objects[0].at, [2, 1.1, -1]);
-  // Requests become project data under safe, unused ids; the rest of the plan follows.
-  const found = placeArea.settle({ ...raw, scenes: [{ place: 'Old Library!' }, { place: 'nowhere' }, { place: 'square' }] }, { ...everything, ...offer });
-  assert.deepEqual(found.made, [{ id: 'old_library', request: { kind: 'library', size: 'large', style: 'cozy', contents: ['clock'] } }]);
-  assert.deepEqual(found.scenes.map((s) => s.place), ['old_library', 'square', 'square']);
-  assert.deepEqual(found.lost, ['nowhere']);
-  // Once sitting exists, a seat makes its occupant sit down, feet on the floor.
-  const stage = { offer: { ...everything, ...offer }, person: (id) => (id === 'Kit' ? 'kit' : undefined) };
-  assert.deepEqual(placeArea.cast(scene, stage), [{ id: 'kit', at: [-1, 0, -2], facing: 10 }]);
-  assert.deepEqual(placeArea.rest(scene, stage).map((a) => [a.do, a.who, a.to]), [['sit', 'Kit', 'bench_left']]);
+  const { episode, notes } = direct(raw, script);
+  assert.deepEqual(checked(episode), episode);
+  assert.deepEqual(episode.places.map((p) => [p.id, p.request.kind, p.request.contents]), [['old_library', 'library', ['clock']]]);
+  assert.ok(episode.shots.some((s) => s.location === 'old_library'));
+  assert.ok(notes.some((n) => n.includes('nowhere')));
+  assert.ok(episode.objects[0].at[1] > 1, 'the apple stands on the counter');
+  const [kit] = evaluate(compile(episode), 0).actors;
+  assert.ok(kit.m.hip[1] < -0.05 && kit.position[1] === 0, 'seated with feet on the floor');
 });
 test('a gesture that needs something in the hand gets it', () => {
   const raw = { ...demo, objects: [], scenes: [{ ...base, say: [at('Then he grew.')], cast: [kit, seller], actions: [act({ do: 'wave', who: 'Kit' })] }] };
