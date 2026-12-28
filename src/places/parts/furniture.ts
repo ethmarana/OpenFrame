@@ -139,7 +139,7 @@ export function leaves(b: Builder, y: number, n: number, reach: number, greens =
       color: greens[i % greens.length],
     });
   }
-  b.shards('satin', list);
+  b.shards(list);
 }
 const topped = z.array(z.enum(things)).max(12).default([]);
 // Spread things along a surface.
@@ -383,12 +383,12 @@ export const furniture = {
         b.tube('metal', '#4a3a2c', [0.035, 0.035, h], [0, 0, 0], { seg: 8 });
         b.tube('lit', p.color, [0.32 * k * s, 0.52 * k * s, 0.62 * k * s], [0, h - 0.1, 0], { seg: 22, open: true });
         b.tube('glow', '#fff3cf', [0.3 * k * s, 0.3 * k * s, 0.01], [0, h + 0.48 * k * s, 0], { seg: 16 });
-        b.lamp([0, h + 0.25 * k, 0.1], p.light, p.kind === 'floor' ? 10 : 6);
+        b.lamp([0, h + 0.25 * k, 0.1], p.light, p.kind === 'floor' ? 12 : 8);
       } else if (p.kind === 'pendant') {
         b.tube('metal', '#2f2a28', [0.02, 0.02, p.drop], [0, -p.drop, 0], { seg: 6 });
         b.tube('satin', p.color, [0.1 * s, 0.52 * s, 0.4 * s], [0, -p.drop - 0.4 * s, 0], { seg: 24, open: true });
         b.ball('glow', '#fff1c9', [0.2 * s, 0.2 * s, 0.2 * s], [0, -p.drop - 0.34 * s, 0]);
-        b.lamp([0, -p.drop - 0.5 * s, 0], p.light, 8);
+        b.lamp([0, -p.drop - 0.5 * s, 0], p.light, 13);
       } else if (p.kind === 'panel') {
         b.box('satin', '#d9dcdf', [2.5 * s, 0.09, 1.25 * s], [0, -0.09, 0]);
         b.sheet('glow', p.light, [2.36 * s, 1.1 * s], [0, -0.095, 0], [90, 0, 0]);

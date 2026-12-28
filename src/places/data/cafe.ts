@@ -20,7 +20,7 @@ export const cafe: PlaceInput = {
     { part: 'shelf', on: 'north', at: [-3.9, 4.5, -8.18], width: 2.4, things: ['mug', 'plant', 'mug'] },
     { part: 'shelf', on: 'north', at: [3.9, 3.4, -8.18], width: 2.4, things: ['bottle', 'jar', 'bottle', 'jar'] },
     { part: 'shelf', on: 'north', at: [3.9, 4.5, -8.18], width: 2.4, things: ['plant', 'box', 'jar'] },
-    { part: 'lamp', kind: 'pendant', on: 'top', at: [-1.7, 5.6, -3.9], color: '#e0a83c', drop: 1.3, repeat: { count: 3, step: [1.7, 0, 0] }, size: 0.85 },
+    { part: 'lamp', kind: 'pendant', on: 'top', at: [-1.7, 5.6, -3.9], color: '#e0a83c', drop: 0.6, repeat: { count: 3, step: [1.7, 0, 0] }, size: 0.85 },
     ...[[-4.7, -2.4], [-4.7, 1.8], [4.7, -2.2], [4.7, 2]].flatMap(([x, z], i) => [
       { part: 'table' as const, round: true, at: [x, 0, z] as [number, number, number], size: [1.9, 1.9] as [number, number], color: '#a9713f', things: (i % 2 ? ['cake'] : ['mug', 'plate']) as ('cake' | 'mug' | 'plate')[], id: 'table_' + (i + 1), seed: i },
       { part: 'chair' as const, at: [x, 0, z - 1.35] as [number, number, number], color: wood, id: 'seat_' + (i * 2 + 1) },

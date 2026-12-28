@@ -176,7 +176,7 @@ function room(q: z.infer<typeof requestSchema>, r: Random): Partial<PlaceInput> 
       parts.push({ part: 'table', id, round, size: round ? [1.8, 1.8] : [1.7, 2.6], color: look.wood, at: [x, 0, at], things: round ? ['mug', 'cake'] : [kind === 'library' ? 'books' : 'bowl'], seed: r.int(0, 999) });
       for (const s of [-1, 1]) if (round || Math.abs(x - 1.5) > 0) parts.push({ part: 'chair', id: id + (s < 0 ? '_seat_1' : '_seat_2'), color: look.wood, turn: s < 0 ? 0 : 180, at: [x, 0, at + s * (round ? 1.35 : 1.75)] });
     } else if (item === 'school_desks')
-      for (const [j, at] of [-3.9, -6.1].entries())
+      for (const [j, at] of [-4.7, -6.9].entries())
         for (const [i, x] of [-W / 2 + 1.5, -W / 2 + 3.7, W / 2 - 3.7, W / 2 - 1.5].entries()) {
           parts.push({ part: 'desk', color: look.wood, at: [x, 0, at], turn: 180, things: r.chance(0.6) ? ['books'] : ['papers'], seed: r.int(0, 999) });
           parts.push({ part: 'chair', style: 'school', color: i % 2 ? look.accent : look.second, id: 'seat_' + (j * 4 + i + 1), at: [x, 0, at + 1.05], turn: 180 });

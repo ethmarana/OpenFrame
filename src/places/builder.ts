@@ -349,7 +349,7 @@ export class Builder {
     }
   }
   // Loose double-sided triangles: leaves, petals, blades of grass.
-  shards(surface: SurfaceName, list: { points: Vec[]; normal: Vec; color: string }[]) {
+  shards(list: { points: Vec[]; normal: Vec; color: string }[]) {
     const p: number[] = [],
       n: number[] = [],
       t: number[] = [],
@@ -363,9 +363,9 @@ export class Builder {
         t.push(q[0], q[1] + q[2]);
         tones.push(rgb(s.color));
       }
-      for (let i = 2; i < s.points.length; i++) index.push(base, base + i - 1, base + i, base, base + i, base + i - 1);
+      for (let i = 2; i < s.points.length; i++) index.push(base, base + i - 1, base + i);
     }
-    if (p.length) this.add(surface, (i) => tones[i], p, n, t, index);
+    if (p.length) this.add('blade', (i) => tones[i], p, n, t, index);
   }
   // Something printed, drawn or shown: signs, posters, boards, clocks, screens.
   print(art: Print, size: [number, number], at: Vec, rot?: Vec, on: 'print' | 'screen' = 'print') {

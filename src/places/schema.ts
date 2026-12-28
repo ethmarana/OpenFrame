@@ -13,6 +13,9 @@ export const placeSchema = z.strictObject({
   about: z.string().min(1).max(200), // one sentence for the AI
   indoor: z.boolean(),
   mood: z.enum(moods),
+  // How much further away the mood's fog lies here. Streets and long corridors
+  // need more than a small set.
+  haze: z.number().min(0.5).max(8).default(1),
   // Several places can be views of one shared set, such as the town. `at` is the
   // point of the set where the characters stand, and `turn` the way they face.
   view: z
@@ -22,7 +25,7 @@ export const placeSchema = z.strictObject({
       turn: facing,
       pitch: z.number().min(-60).max(60).default(0), // tips the far side up, for views from above
       scale: z.number().min(0.01).max(4).default(1),
-      detail: z.number().min(0).max(400).default(27), // full detail within this distance
+      detail: z.number().min(0).max(400).default(21), // full detail within this distance
       reach: z.number().min(5).max(600).default(120), // nothing is built beyond it
     })
     .optional(),

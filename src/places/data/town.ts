@@ -100,7 +100,7 @@ export const town: SetInput = {
     { part: 'street_lamp', at: [-6.2, 0, -5], repeat: { count: 5, step: [-14, 0, 0] } },
     { part: 'street_lamp', at: [12.4, 0, -4.9], repeat: { count: 4, step: [14, 0, 0] } },
     { part: 'street_lamp', at: [10, 0, 5], repeat: { count: 2, step: [13, 0, 0] } },
-    { part: 'street_lamp', at: [-10, 0, 5], repeat: { count: 2, step: [-13, 0, 0] } },
+    { part: 'street_lamp', at: [-21, 0, 5], repeat: { count: 2, step: [-13, 0, 0] } },
     { part: 'post_box', at: [13.5, 0, -5.4] },
     { part: 'bin', at: [28.6, 0, -4.9] },
     { part: 'easel', at: [28.2, 0, -7.2], title: 'TODAY', lines: ['warm buns', 'hot cocoa', 'apple pie'], turn: 14 },
@@ -111,6 +111,7 @@ export const town: SetInput = {
     { part: 'market_stall', at: [53, 0, -7.4], goods: 'fruit' },
     { part: 'bunting', at: [30, 6.6, -4.4], length: 26, sag: 1.1 },
     car(-17, -2.4, 0, '#c8443c'),
+    car(10, -2.7, 0, '#d8a02f'),
     car(-27, 2.4, 180, '#e6b13c', 'saloon'),
     car(19.5, 2.4, 180, '#3f7396'),
     car(33, 2.4, 180, '#e9e4d6', 'van'),
@@ -189,8 +190,8 @@ export const town: SetInput = {
 export const outdoors: PlaceInput[] = [
   {
     id: 'street', name: 'Town street', about: 'A sunny town road with a striped crossing, houses with gardens and parked cars',
-    indoor: false, mood: 'sunny',
-    view: { set: 'town', at: [0, -0.14, -1.7], turn: -27 },
+    indoor: false, mood: 'sunny', haze: 2.4,
+    view: { set: 'town', at: [0, -0.14, -1.7], turn: -60, detail: 19 },
     spots: [
       { name: 'crossing_left', at: [-1.2, 0, 0], facing: 30 },
       { name: 'crossing_right', at: [1.2, 0, 0], facing: -30 },
@@ -199,8 +200,8 @@ export const outdoors: PlaceInput[] = [
   },
   {
     id: 'shops', name: 'Shopping street', about: 'A row of small shops with awnings and lit windows: florist, bakery, bookshop, toys, clothes',
-    indoor: false, mood: 'sunny',
-    view: { set: 'town', at: [22, 0, -5.6], turn: -52 },
+    indoor: false, mood: 'sunny', haze: 2.4,
+    view: { set: 'town', at: [22, 0, -4.8], turn: -52 },
     spots: [
       { name: 'pavement_left', at: [-1.1, 0, 0], facing: 25 },
       { name: 'pavement_right', at: [1.1, 0, 0], facing: -25 },
@@ -208,7 +209,7 @@ export const outdoors: PlaceInput[] = [
   },
   {
     id: 'park', name: 'Maple Park', about: 'A park lawn under a huge pink blossom tree, with railings and the town houses behind',
-    indoor: false, mood: 'sunny',
+    indoor: false, mood: 'sunny', haze: 2.4,
     view: { set: 'town', at: [-12, 0, 18.8], turn: 0 },
     spots: [
       { name: 'under_tree_left', at: [-1.3, 0, 0], facing: 40 },
@@ -218,7 +219,7 @@ export const outdoors: PlaceInput[] = [
   },
   {
     id: 'park_bench', name: 'Park bench', about: 'A bench beside a path in the park, autumn leaves on the grass, railings and houses behind',
-    indoor: false, mood: 'sunny',
+    indoor: false, mood: 'sunny', haze: 2.4,
     view: { set: 'town', at: [13, 0, 15.9], turn: 0 },
     spots: [
       { name: 'path_left', at: [-1.2, 0, 0], facing: 30 },
@@ -227,7 +228,7 @@ export const outdoors: PlaceInput[] = [
   },
   {
     id: 'school_front', name: 'School entrance', about: 'The front steps of a brick school with a clock and its name over the doors',
-    indoor: false, mood: 'sunny',
+    indoor: false, mood: 'sunny', haze: 2.4,
     view: { set: 'town', at: [43.8, 0.01, 29], turn: -90 },
     spots: [
       { name: 'steps_left', at: [-1.2, 0, 0], facing: 30 },
@@ -236,7 +237,7 @@ export const outdoors: PlaceInput[] = [
   },
   {
     id: 'town_above', name: 'Town from above', about: 'The whole town from high up, for establishing shots. Anyone standing here is a giant',
-    indoor: false, mood: 'sunny',
+    indoor: false, mood: 'sunny', haze: 2.4,
     view: { set: 'town', at: [2, 0, 6], turn: -18, pitch: 24, scale: 0.09, detail: 0, reach: 260 },
     spots: [{ name: 'giant', at: [0, 0, 0], facing: 0 }],
   },

@@ -84,7 +84,7 @@ export const signs = {
       b.rod('paint', '#efe7d8', [x, y(i), 0], [x + p.length / n, y(i + 1), 0], 0.015, 0.015, 4);
       list.push({ points: [[x + 0.06, y(i + 0.1), 0], [x + 0.56, y(i + 0.9), 0], [x + 0.31, y(i + 0.5) - 0.55, 0]] as Vec[], normal: [0, 0.3, 1] as Vec, color: tints[i % 5] });
     }
-    b.shards('paint', list);
+    b.shards(list);
   }),
   post_sign: part(
     'A street sign on a pole: round, square or a street name plate',

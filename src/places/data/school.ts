@@ -88,7 +88,7 @@ export const schoolSets = [corridor, classroom];
 export const schoolPlaces: PlaceInput[] = [
   {
     id: 'school_corridor', name: 'School corridor', about: 'A long bright school corridor with lockers on both sides, notice boards and a dance banner',
-    indoor: true, mood: 'corridor', view: { set: 'corridor' },
+    indoor: true, mood: 'corridor', haze: 3, view: { set: 'corridor' },
     spots: [
       { name: 'middle_left', at: [-1.1, 0, 0], facing: 30 },
       { name: 'middle_right', at: [1.1, 0, 0], facing: -30 },
@@ -97,7 +97,7 @@ export const schoolPlaces: PlaceInput[] = [
   },
   {
     id: 'school_lockers', name: 'School lockers', about: 'Close in front of a wall of teal lockers in the school corridor',
-    indoor: true, mood: 'corridor', view: { set: 'corridor', at: [0, 0, 0], turn: 90 },
+    indoor: true, mood: 'corridor', haze: 3, view: { set: 'corridor', at: [0, 0, 0], turn: 90 },
     spots: [
       { name: 'locker_left', at: [-1.2, 0, -1.2], facing: 20 },
       { name: 'locker_right', at: [1.2, 0, -1.2], facing: -20 },
@@ -105,7 +105,7 @@ export const schoolPlaces: PlaceInput[] = [
   },
   {
     id: 'classroom', name: 'Classroom', about: 'A classroom seen from the teacher\'s end: rows of desks facing the camera, windows, and a notice board at the back',
-    indoor: true, mood: 'corridor', view: { set: 'classroom' },
+    indoor: true, mood: 'corridor', haze: 3, view: { set: 'classroom' },
     spots: [
       { name: 'front_left', at: [-1.2, 0, 0], facing: 0 },
       { name: 'front_right', at: [1.2, 0, 0], facing: 0 },
@@ -114,7 +114,7 @@ export const schoolPlaces: PlaceInput[] = [
   },
   {
     id: 'classroom_board', name: 'Classroom board', about: 'The same classroom seen from the students\' side: a teacher stands in front of the chalkboard',
-    indoor: true, mood: 'corridor', view: { set: 'classroom', at: [0, 0, 2.6], turn: 180 },
+    indoor: true, mood: 'corridor', haze: 3, view: { set: 'classroom', at: [0, 0, 2.6], turn: 180 },
     spots: [
       { name: 'teacher', at: [0, 0, -1.4], facing: 0 },
       { name: 'student', at: [-1.2, 0, 0.6], facing: 150 },

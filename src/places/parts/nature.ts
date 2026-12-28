@@ -6,7 +6,7 @@ const palettes = {
   green: ['#5d9f45', '#4c8a3f', '#7bb654'],
   fresh: ['#6fb58a', '#58a07a', '#93cba0'],
   dark: ['#3d7348', '#33633f', '#518a55'],
-  blossom: ['#e59cc4', '#d985b4', '#f3bcd8'],
+  blossom: ['#e8a2d6', '#d68cc8', '#f4c0e4'],
   autumn: ['#e0902f', '#c96a28', '#efb23f'],
 };
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
@@ -59,24 +59,24 @@ export const nature = {
       }
       if (p.kind === 'bare') return;
       if (!wide || b.low) tips.push([lean, h * 0.88, 0], [lean, h * 0.68, 0]);
-      const size = h * (wide ? 0.125 : tall ? 0.14 : 0.155) * (b.low ? 1.45 : 1);
-      const clumps: { at: Vec; r: Vec }[] = [];
+      const size = h * (wide ? 0.085 : tall ? 0.14 : 0.155) * (b.low ? 1.45 : 1);
+      const clumps: { at: Vec; r: Vec; tone: number }[] = [];
       for (const [i, tip] of tips.entries())
-        for (const k of seq(b.low ? 1 : wide ? 2 : 1)) {
+        for (const k of seq(b.low ? 1 : wide ? 3 : 1)) {
           const s = size * r.between(0.78, 1.2) * (k ? 0.72 : 1),
             jump = () => r.between(-1, 1) * size * 1.25;
           const at: Vec = k ? [tip[0] + jump(), tip[1] + r.between(-0.45, 0.9) * size, tip[2] + jump()] : tip,
             radius: Vec = [s * 1.12, s * 0.86, s * 1.12];
-          clumps.push({ at, r: radius });
-          b.ball('leaf', tints[(i + k) % 3], radius, at, { detail: b.far ? 0 : b.low ? 1 : 2, dent: 0.13, dark: 0.5 });
+          clumps.push({ at, r: radius, tone: (i + k) % 3 });
+          b.ball('leaf', tints[(i + k) % 3], radius, at, { detail: b.far ? 0 : b.low ? 1 : 2, dent: 0.07, dark: 0.22 });
         }
       if (b.low) return;
       // Loose leaves break up the outline.
       const list = [],
-        leaf = wide ? h * 0.012 : h * 0.015,
-        d = () => r.between(-1, 1) * leaf * 1.7;
+        leaf = wide ? h * 0.009 : h * 0.012,
+        d = () => r.between(-1, 1) * leaf;
       for (const c of clumps)
-        for (const i of seq(wide ? 90 : 48)) {
+        for (const i of seq(wide ? 120 : 90)) {
           const y = r.between(-0.85, 1),
             a = r() * Math.PI * 2,
             q = Math.sqrt(1 - y * y);
@@ -84,15 +84,16 @@ export const nature = {
             o = n.map((v, k) => c.at[k] + v * c.r[k] * 1.06);
           list.push({
             points: [
-              [o[0] + d(), o[1] + d(), o[2] + d()],
-              [o[0] + d(), o[1] + d(), o[2] + d()],
-              [o[0] + n[0] * leaf + d(), o[1] + n[1] * leaf - leaf, o[2] + n[2] * leaf + d()],
+              [o[0] - n[2] * leaf * 1.5 + d(), o[1], o[2] + n[0] * leaf * 1.5],
+              [o[0] + n[0] * leaf, o[1] + n[1] * leaf - leaf, o[2] + n[2] * leaf + d()],
+              [o[0] + n[2] * leaf * 1.5, o[1] + d(), o[2] - n[0] * leaf * 1.5],
+              [o[0] + n[0] * leaf * 0.7, o[1] + n[1] * leaf + leaf, o[2] + n[2] * leaf * 0.7 + d()],
             ] as Vec[],
             normal: [n[0] * 0.7, n[1] * 0.7 + 0.4, n[2] * 0.7] as Vec,
-            color: shade(tints[i % 3], 0.8 + 0.125 * (y + 1) + r() * 0.12),
+            color: shade(tints[c.tone], 0.84 + 0.07 * (y + 1) + r() * 0.12),
           });
         }
-      b.shards('paint', list);
+      b.shards(list);
     },
   ),
   bush: part('A round garden bush, optionally flowering', { size: length(1.4, 0.3, 6), color: color('#4c8a3f'), flowers: hex.optional() }, (b, p) => {
@@ -125,7 +126,7 @@ export const nature = {
         color: shade(p.color, b.rand.between(0.85, 1.15)),
       });
     }
-    b.shards('paint', list);
+    b.shards(list);
   }),
   flowers: part('A flower bed, or a planter box full of flowers when `box` has a color', { size: z.tuple([length(3, 0.3, 20), length(0.9, 0.2, 10)]).default([3, 0.9]), box: hex.optional(), colors: z.array(hex).min(1).max(5).default(['#f0759a', '#f7d154', '#ffffff', '#b06fc4']) }, (b, p) => {
     const [w, d] = p.size,
@@ -145,7 +146,7 @@ export const nature = {
       if (b.low) continue;
       for (const s of sides) blades.push({ points: [[x - 0.05, y, at], [x + 0.05, y, at + 0.03], [x + s * 0.12, y + h * 0.95, at + s * 0.06]] as Vec[], normal: [0, 1, 0.3] as Vec, color: i % 2 ? '#4c8a3f' : '#6aa552' });
     }
-    b.shards('paint', blades);
+    b.shards(blades);
   }),
   scatter: part(
     'Grass blades, petals or fallen leaves spread over an area. `clear` keeps strips free, each as [x, z, width, depth]',
@@ -171,7 +172,7 @@ export const nature = {
           list.push({ points: [[x - c * r, y, at - s * r], [x + s * r * 0.6, y + 0.02, at - c * r * 0.6], [x + c * r, y, at + s * r], [x - s * r * 0.6, y + 0.03, at + c * r * 0.6]] as Vec[], normal: [0, 1, 0] as Vec, color: tints[i % tints.length] });
         }
       }
-      b.shards('paint', list);
+      b.shards(list);
     },
   ),
   hills: part('Distant rolling hills with trees, spread along x', { width: length(120, 10, 500), height: length(14, 2, 80), depth: length(30, 5, 120), color: color('#7fb069'), count: count(6, 1, 20), trees: flag(true) }, (b, p) => {

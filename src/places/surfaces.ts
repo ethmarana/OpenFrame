@@ -3,6 +3,7 @@
 // `tile` is how many world units one texture covers. `grain` follows the longest
 // side of a piece instead of standing upright.
 export type Surface = {
+  both?: boolean; // seen from both sides, shaded the same
   texture?: string;
   tile?: number;
   grain?: boolean;
@@ -35,9 +36,10 @@ export const surfaces = surface({
   paving: { texture: 'paving', tile: 4.8, bump: 1.2, rough: 0.88 },
   cobble: { texture: 'cobble', tile: 3, bump: 1.8, rough: 0.88 },
   grass: { texture: 'grass', tile: 6, bump: 1, rough: 1 },
-  leaf: { texture: 'leaf', tile: 1.5, bump: 1, rough: 0.9 },
+  leaf: { texture: 'leaf', tile: 1.1, bump: 0.35, rough: 0.9 },
+  blade: { rough: 0.85, both: true },
   bark: { texture: 'bark', tile: 1.6, bump: 2, rough: 1 },
-  print: { kind: 'print', rough: 0.8 },
+  print: { kind: 'print', rough: 0.8, shadow: false },
   screen: { kind: 'screen', rough: 0.4, shadow: false },
   // `lit` is a window pane: its color is the light inside, which moods turn up
   // and down. `glaze` is a dark pane that never lights, `glass` is see-through.

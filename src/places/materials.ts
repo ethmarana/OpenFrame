@@ -1,4 +1,4 @@
-import { Color, MeshBasicMaterial, MeshStandardMaterial, type Material, type Texture, type WebGLProgramParametersWithUniforms } from 'three';
+import { Color, DoubleSide, MeshBasicMaterial, MeshStandardMaterial, ShaderChunk, type Material, type Texture, type WebGLProgramParametersWithUniforms } from 'three';
 import { scenery } from '../render/light/scenery.ts';
 import { texture } from './paint.ts';
 import { surfaces, type SurfaceName } from './surfaces.ts';
@@ -8,6 +8,8 @@ import { surfaces, type SurfaceName } from './surfaces.ts';
 type Shader = WebGLProgramParametersWithUniforms;
 const gray = 'vec3(dot(gl_FragColor.rgb, vec3(0.3, 0.55, 0.15)))';
 function drained(shader: Shader) {
+  // Thin leaves are shaded alike on both sides, so their backs are not dark.
+  shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
   shader.uniforms.drain = scenery.drain;
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\nuniform float drain;')
@@ -35,7 +37,7 @@ export function material(name: SurfaceName, prints: Texture | null): Material {
   const s = surfaces[name];
   // Prints belong to one place; every other material is shared by all of them.
   if (s.kind === 'print') {
-    const m = new MeshStandardMaterial({ map: prints, roughness: s.rough });
+    const m = new MeshStandardMaterial({ map: prints, roughness: s.rough, alphaTest: 0.5 });
     m.onBeforeCompile = drained;
     m.customProgramCacheKey = () => 'place';
     return m;
@@ -61,7 +63,7 @@ export function material(name: SurfaceName, prints: Texture | null): Material {
     m.onBeforeCompile = drained;
     m.customProgramCacheKey = () => 'place';
   } else {
-    m = new MeshStandardMaterial({ vertexColors: true, map, bumpMap: s.bump ? map : null, bumpScale: s.bump ?? 1, roughness: s.rough, metalness: s.metal ?? 0 });
+    m = new MeshStandardMaterial({ vertexColors: true, map, bumpMap: s.bump ? map : null, bumpScale: s.bump ?? 1, ...(s.both && { side: DoubleSide }), roughness: s.rough, metalness: s.metal ?? 0 });
     m.onBeforeCompile = s.kind === 'lit' ? litWindow : drained;
     m.customProgramCacheKey = () => (s.kind === 'lit' ? 'place-lit' : 'place');
   }

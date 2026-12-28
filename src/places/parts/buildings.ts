@@ -232,8 +232,8 @@ export const buildings = {
           for (const i of seq(n)) {
             const x = (i + 0.5 - n / 2) * step,
               tint = i % 2 ? '#f7f1e3' : p.awning;
-            b.beam('fabric', tint, [x, g - 1.02, 0.18], [x, g - 1.66, 1.5], step, 0.05);
-            b.box('fabric', tint, [step, 0.26, 0.04], [x, g - 1.92, 1.5]);
+            b.beam('fabric', tint, [x, g - 1.02, 0.18], [x, g - 1.5, 1.3], step, 0.05);
+            b.box('fabric', tint, [step, 0.26, 0.04], [x, g - 1.72, 1.3]);
           }
         }
         const cols = Math.max(2, Math.round(w / 2.7));
@@ -288,7 +288,7 @@ export const buildings = {
             b.beam('satin', trim, [2.98, -0.3, k * (mid / 2 + 0.3)], [2.98, 2.62, 0], 0.16, 0.34);
           }
         });
-        b.put([0, h - 0.7, 0.42], 0, () => {
+        b.put([0, s + 2.45, 0.42], 0, () => {
           b.tube('satin', trim, [1.12, 1.12, 0.16], [0, 0, 0], { rot: [90, 0, 0], seg: 36 });
           b.print({ kind: 'clock', hour: p.hour, minute: p.minute, ink: '#1f2328', paper: '#fbf9f1', roman: true }, [2, 2], [0, 0, 0.17]);
         });

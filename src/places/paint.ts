@@ -116,14 +116,13 @@ const surfaces: Record<string, (c: C, r: Random) => void> = {
   boards(c, r) {
     // Floor boards run along the picture's width.
     for (let j = 0; j < 8; j++) {
-      const cut = r() * N;
-      for (const [x, w] of [
-        [0, cut],
-        [cut, N - cut],
-      ]) {
-        c.fillStyle = tint(r, 205, 250);
-        c.fillRect(x, j * 64, w, 64);
-      }
+      const cut = r() * N * 0.5,
+        next = cut + N * r.between(0.35, 0.5);
+      // The second board carries on past the edge, so tiles join unseen.
+      c.fillStyle = tint(r, 205, 250);
+      c.fillRect(0, j * 64, N, 64);
+      c.fillStyle = tint(r, 205, 250);
+      c.fillRect(cut, j * 64, next - cut, 64);
       for (let i = 0; i < 26; i++) {
         c.fillStyle = gray(r.chance(0.6) ? 150 : 255, r.between(0.06, 0.2));
         c.fillRect(r() * N, j * 64 + r() * 62, r.between(60, 300), r.between(1, 2.6));
@@ -131,6 +130,7 @@ const surfaces: Record<string, (c: C, r: Random) => void> = {
       c.fillStyle = gray(70, 0.85);
       c.fillRect(0, j * 64, N, 3);
       c.fillRect(cut, j * 64, 3, 64);
+      c.fillRect(next, j * 64, 3, 64);
       c.fillStyle = gray(255, 0.35);
       c.fillRect(0, j * 64 + 3, N, 2);
     }
@@ -270,15 +270,15 @@ const surfaces: Record<string, (c: C, r: Random) => void> = {
     }
   },
   leaf(c, r) {
-    c.fillStyle = gray(178);
+    c.fillStyle = gray(204);
     c.fillRect(0, 0, N, N);
     for (let i = 0; i < 1500; i++) {
       const [x, y, a, s] = [r() * N, r() * N, r() * 6.3, r.between(9, 19)];
-      c.fillStyle = gray(r.int(165, 255), 0.85);
+      c.fillStyle = gray(r.int(196, 255), 0.85);
       c.beginPath();
       c.ellipse(x, y, s, s * 0.55, a, 0, 7);
       c.fill();
-      c.strokeStyle = gray(120, 0.35);
+      c.strokeStyle = gray(150, 0.3);
       c.lineWidth = 1.4;
       c.stroke();
     }
