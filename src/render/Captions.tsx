@@ -6,8 +6,7 @@ import type { CompiledScene } from '../scene/compile';
 import { evaluate, type Snapshot } from '../scene/evaluate';
 import { Phrase } from './captions/Phrase';
 import { useFont } from './captions/font';
-import { layout } from './captions/place';
-import { headBoxes, headOf } from './camera';
+import { fullLine, layout, objectBox } from './captions/place';
 import { quotedWords, tonesOf } from './captions/tones';
 import { EndShade } from './graphics/EndCard';
 import { Graphics } from './graphics/Graphics';
@@ -22,19 +21,8 @@ function headsThrough(scene: CompiledScene, start: number, frames: number) {
     return [...seen.heads, ...insertBox(seen)];
   });
 }
-// An insert is about its object, so text treats that object like a face.
-function insertBox({ beat, camera, subjects, objects }: Snapshot) {
-  const object = beat.shot.camera.type === 'insert' && objects.find((o) => o.id === subjects[0]?.id);
-  if (!object) return [];
-  const { parts, at, scale } = object;
-  const tall = Math.max(...parts.map((p) => p.at[1] + p.size[1])),
-    low = Math.min(...parts.map((p) => p.at[1])),
-    wide = 2 * Math.max(...parts.map((p) => Math.abs(p.at[0]) + p.size[0] / 2));
-  // Reuse the head projection: the ball around the object, at its middle.
-  const ball = { ...subjects[0], scale: Math.max(tall - low, wide) * scale };
-  const rise = headOf({ ...ball, at: [0, 0, 0] }).center[1];
-  return headBoxes(camera, [{ ...ball, at: [at[0], at[1] + ((tall + low) / 2) * scale - rise, at[2]] }]);
-}
+const insertBox = ({ beat, camera, subjects }: Snapshot) =>
+  beat.shot.camera.type === 'insert' ? objectBox(camera, subjects[0]) : [];
 const none: Word[] = [];
 
 // All text over the picture: timed words, full lines, labels and graphics.
@@ -64,6 +52,13 @@ export function Captions({
   );
   const places = useMemo(() => layout(heads, graphics, shot.label), [heads, shot]);
 
+  const classic = !animated && captions !== 'off';
+  const line = useMemo(() => {
+    if (!classic || !shot.caption) return undefined;
+    const others = places.graphics.filter((_, i) => graphics[i].kind !== 'end-card');
+    return fullLine(shot.caption, [...heads, ...others, ...(shot.label ? [places.label] : [])]);
+  }, [classic, shot, heads, places]);
+
   const groups = useMemo(() => captionGroups(words, captions !== 'phrase'), [words, captions]);
   const quoted = useMemo(() => quotedWords(words), [words]);
   const active = animated ? activeGroup(groups, index, frame) : undefined;
@@ -81,14 +76,14 @@ export function Captions({
   if (!useFont()) return null;
   return (
     <>
-      {rewind >= 0 && <RewindPicture age={rewind} />}
+      {speaking && rewind >= 0 && <RewindPicture age={rewind} />}
       {ending >= 0 && <EndShade age={ending} />}
       {speaking && (
         <Overlay
           beat={beat}
           labelAt={labelAt}
           place={places}
-          classic={!animated && captions !== 'off'}
+          line={line}
         />
       )}
       <Graphics graphics={graphics} startsAt={graphicsAt} boxes={places.graphics} frame={local} />

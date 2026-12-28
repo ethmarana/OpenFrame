@@ -1,7 +1,7 @@
 import { interpolate, useVideoConfig } from 'remotion';
 import type { SceneShot } from '../../scene/schema';
 import { Ink } from '../captions/Ink';
-import type { Box } from '../captions/place';
+import { shown, type Box } from '../captions/place';
 import { toneColor, WHITE } from '../captions/tones';
 import { Comments } from './Comments';
 import { EndCard } from './EndCard';
@@ -91,10 +91,13 @@ export function Graphics({
   const { width, height } = useVideoConfig();
   const comments = graphics.flatMap((g, i) => (g.kind === 'comment' ? [{ g, age: frame - startsAt[i] }] : []));
   const first = graphics.findIndex((g) => g.kind === 'comment');
+  const up = shown(graphics, startsAt, frame);
   return graphics.map((g, i) => {
     const age = frame - startsAt[i];
     const box = boxes[i];
-    if (g.kind === 'comment' ? i !== first : age < 0) return null;
+    // All comments draw together, in the place of the first one listed.
+    if (g.kind === 'comment' ? i !== first || !up.some((on, k) => on && graphics[k].kind === 'comment') : !up[i])
+      return null;
     return (
       <div
         key={i}

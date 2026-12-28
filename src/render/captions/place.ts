@@ -1,4 +1,5 @@
 import type { SceneShot } from '../../scene/schema.ts';
+import { headBoxes, headOf, type Subject } from '../camera.ts';
 
 // Screen boxes run from 0 at the top left to 1 at the bottom right.
 export type Box = { left: number; right: number; top: number; bottom: number };
@@ -139,4 +140,53 @@ export function layout(heads: Box[], graphics: Graphic[], label: string): Layout
     );
   });
   return { caption, label: labelBox, graphics: boxes };
+}
+
+// An insert is about its object, so text treats that object like a face.
+export function objectBox(camera: Parameters<typeof headBoxes>[0], subject?: Subject): Box[] {
+  if (!subject?.object) return [];
+  const [wide, tall] = subject.object.size;
+  // Reuse the head projection: a ball around the object, at its middle.
+  const ball: Subject = { ...subject, scale: Math.max(wide, tall), lift: 0 };
+  const rise = headOf({ ...ball, at: [0, 0, 0] }).center[1];
+  const [x, y, z] = subject.at;
+  return headBoxes(camera, [{ ...ball, at: [x, y + tall / 2 - rise, z] }]);
+}
+
+// Which graphics are up. An end card clears everything else off the screen.
+export function shown(graphics: Graphic[], startsAt: number[], frame: number) {
+  const ending = graphics.some((g, i) => g.kind === 'end-card' && startsAt[i] <= frame);
+  return graphics.map((g, i) => startsAt[i] <= frame && (!ending || g.kind === 'end-card'));
+}
+
+export const LINE = { leading: 1.22, pad: 0.01, width: 0.76 };
+export type FullLine = { lines: string[]; size: number; top: number; height: number };
+// The whole caption in one box, for silent videos. It takes the lowest free band
+// between heads and other text, and shrinks before it covers either.
+export function fullLine(text: string, avoid: Box[]): FullLine {
+  const set = (size: number) => {
+    const lines = wrap(text, Math.floor((LINE.width * ASPECT) / (size * 0.58)));
+    return { lines, size, height: lines.length * size * LINE.leading + 2 * LINE.pad };
+  };
+  const gap = 0.008;
+  const blocks = avoid
+    .filter((b) => b.right > 0.08 && b.left < 0.92 && b.bottom > SAFE.top && b.top < SAFE.bottom)
+    .sort((a, b) => a.top - b.top);
+  const bands: { from: number; to: number }[] = [];
+  let from = SAFE.top;
+  for (const b of blocks) {
+    if (b.top - gap > from) bands.unshift({ from, to: b.top - gap });
+    from = Math.max(from, b.bottom + gap);
+  }
+  if (from < SAFE.bottom) bands.unshift({ from, to: SAFE.bottom });
+  const start = 0.029,
+    least = 0.016;
+  for (const { from, to } of bands)
+    for (let size = start; size >= least - 1e-9; size -= 0.001) {
+      const box = set(size);
+      if (box.height <= to - from + 1e-9) return { ...box, top: to - box.height };
+    }
+  // Nowhere fits: run past the safe area at the bottom rather than over a face.
+  const box = set(least);
+  return { ...box, top: Math.min(Math.max(from, SAFE.bottom - box.height), 0.98 - box.height) };
 }

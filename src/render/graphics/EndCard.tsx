@@ -6,7 +6,7 @@ import { INK, toneColor, toneText, WHITE } from '../captions/tones';
 
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 const arrive = (age: number, at: number) => ({
-  opacity: interpolate(age, [at, at + 3], [0, 1], clamp),
+  opacity: interpolate(age, [at - 1, at + 2], [0, 1], clamp),
   transform: `scale(${interpolate(age, [at, at + 3, at + 6], [0.8, 1.05, 1], clamp)})`,
 });
 

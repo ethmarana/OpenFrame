@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { activeGroup, captionGroups } from '../src/audio/captions.ts';
 import { quotedWords, toneText, tonesOf } from '../src/render/captions/tones.ts';
-import { covered, layout, SAFE, wrap } from '../src/render/captions/place.ts';
+import { covered, fullLine, layout, objectBox, SAFE, shown, wrap } from '../src/render/captions/place.ts';
 
 const say = (text, line = 0, from = 0, step = 0.3) =>
   text.split(' ').map((w, i) => ({ line, w, s: from + i * step, e: from + (i + 0.95) * step }));
@@ -53,6 +53,8 @@ test('keywords from the project win, in any case, over several words', () => {
     ]),
     [undefined, undefined, 'danger', 'danger', undefined, undefined, undefined],
   );
+  // A keyword the shot never says does not switch the automatic colors off.
+  assert.deepEqual(tones('my crush', [{ word: 'balloon', tone: 'object' }]), [undefined, 'romance']);
   // The whole shot is searched, so a phrase can hold half of a keyword.
   const words = say('the grim reaper');
   assert.deepEqual(tonesOf(words.slice(2), words, [{ word: 'grim reaper', tone: 'danger' }], new Set()), ['danger']);
@@ -115,4 +117,43 @@ test('wrapping balances lines and keeps every word', () => {
   assert.deepEqual(wrap('Do I drink the cursed lemonade?', 15), ['Do I drink', 'the cursed', 'lemonade?']);
   assert.deepEqual(wrap('', 10), []);
   assert.deepEqual(wrap('unbreakablelongword', 5), ['unbreakablelongword']);
+});
+
+test('the full line shrinks into the space below the lowest head', () => {
+  const long =
+    'I walked the long way home because nobody had told me that the bridge was closed, and by the time I ' +
+    'arrived the soup was cold, the lights were off, and my sister had already eaten my share of the cake.';
+  const boxOf = (f) => ({ left: 0.12, right: 0.88, top: f.top, bottom: f.top + f.height });
+  const close = head(0.5, 0.48, 0.16);
+  for (const heads of [[], [close], [head(0.2, 0.38, 0.08), head(0.7, 0.58, 0.04)]])
+    for (const text of ['Short.', long]) {
+      const f = fullLine(text, heads);
+      assert.equal(f.lines.join(' '), text);
+      assert.ok(heads.every((h) => f.top >= h.bottom), JSON.stringify(f));
+      assert.ok(safe(boxOf(f)));
+    }
+  assert.ok(fullLine(long, [close]).size < fullLine(long, []).size);
+  // No room below: it goes above the head. Nor below other text.
+  const low = head(0.5, 0.68, 0.18);
+  assert.ok(boxOf(fullLine(long, [low])).bottom <= low.top);
+  const cards = { left: 0.07, right: 0.86, top: 0.5, bottom: 0.78 };
+  assert.equal(covered(boxOf(fullLine('Short.', [cards])), cards), 0);
+});
+
+test('an end card clears the other graphics when it starts', () => {
+  const kinds = ['counter', 'end-card', 'comment'].map((kind) => ({ kind, text: '', detail: '', at: 0 }));
+  assert.deepEqual(shown(kinds, [0, 30, 40], 29), [true, false, false]);
+  assert.deepEqual(shown(kinds, [0, 30, 40], 50), [false, true, false]);
+});
+
+test('captions treat the object of an insert like a face, held or not', () => {
+  const at = [1, 1.5, 0.8];
+  const cup = { id: 'cup', at, scale: 1, town: false, running: false, object: { size: [0.4, 0.5, 0.4], holder: 'dino' } };
+  // Aimed at the middle of the object, so its box is centered.
+  const camera = { position: [1, 1.75, 3], target: [1, 1.75, 0.8] };
+  const [box] = objectBox(camera, cup);
+  assert.ok(Math.abs(box.left + box.right - 1) < 1e-6 && Math.abs(box.top + box.bottom - 1) < 1e-6);
+  assert.deepEqual(objectBox(camera, { ...cup, object: undefined }), []);
+  const [big] = objectBox(camera, { ...cup, object: { size: [1, 1.2, 1] } });
+  assert.equal(covered(layout([big], [], '').caption, big), 0);
 });

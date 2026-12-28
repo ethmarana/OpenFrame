@@ -59,8 +59,8 @@ export function quotedWords(words: Word[]) {
   return found;
 }
 
-// The tone of each word in a phrase. Keywords from the project win outright;
-// without them, one run of words is chosen locally.
+// The tone of each word in a phrase. Keywords found in the shot win outright;
+// without any, one run of words is chosen locally.
 export function tonesOf(
   group: Word[],
   shotWords: Word[],
@@ -77,7 +77,7 @@ export function tonesOf(
       for (let i = 0; i + wanted.length <= said.length; i++)
         if (wanted.every((w, k) => said[i + k] === w)) tones.fill(tone, i, i + wanted.length);
     }
-    return group.map((w) => tones[shotWords.indexOf(w)]);
+    if (tones.some(Boolean)) return group.map((w) => tones[shotWords.indexOf(w)]);
   }
   if (group.some((w) => quoted.has(w))) return group.map((w) => (quoted.has(w) ? 'quote' : undefined));
   const found = group.map((w) => meaning(w.w));

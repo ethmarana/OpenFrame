@@ -3,18 +3,18 @@ import { earnings } from '../animation/treadmill';
 import type { Snapshot } from '../scene/evaluate';
 import { fit, Ink } from './captions/Ink';
 import { FONT, WEIGHT } from './captions/font';
-import { wrap, type Layout } from './captions/place';
+import { LINE, type FullLine, type Layout } from './captions/place';
 import { INK, toneColor, WHITE } from './captions/tones';
 
 // Labels, the money counter and the full-line caption.
 export function Overlay({
   beat,
-  classic,
+  line,
   labelAt,
   place,
 }: {
   beat: Snapshot['beat'];
-  classic: boolean;
+  line?: FullLine;
   labelAt?: number;
   place: Layout;
 }) {
@@ -31,10 +31,7 @@ export function Overlay({
       top: ((box.top + box.bottom) / 2) * height,
       transform: `translate(-50%, -50%) scale(${scale})`,
     }) as const;
-  // Full lines are for silent videos: calmer than the spoken captions.
-  const lines = wrap(shot.caption, 24);
-  const longest = lines.reduce((a, b) => (b.length > a.length ? b : a), '');
-  const top = place.caption.top < 0.5;
+  const longest = line?.lines.reduce((a, b) => (b.length > a.length ? b : a), '') ?? '';
   return (
     <AbsoluteFill style={{ fontFamily: FONT, fontWeight: WEIGHT, textAlign: 'center' }}>
       {cash && age >= 0 && (
@@ -82,23 +79,23 @@ export function Overlay({
           {shot.label.toUpperCase()}
         </div>
       )}
-      {classic && shot.caption && (
+      {line && (
         <div
           style={{
             position: 'absolute',
             left: '50%',
-            ...(top ? { top: '20%' } : { bottom: '22%' }),
+            top: line.top * height,
             transform: 'translateX(-50%)',
-            padding: `${0.01 * height}px ${0.018 * height}px`,
+            padding: `${LINE.pad * height}px ${0.018 * height}px`,
             borderRadius: 0.018 * height,
             background: INK + 'e8',
             color: WHITE,
             whiteSpace: 'nowrap',
-            lineHeight: 1.22,
-            fontSize: fit(longest, 0.029 * height, 0.76 * width),
+            lineHeight: line.size * LINE.leading * height + 'px',
+            fontSize: fit(longest, line.size * height, LINE.width * width),
           }}
         >
-          {lines.map((l, i) => (
+          {line.lines.map((l, i) => (
             <div key={i}>{l}</div>
           ))}
         </div>
