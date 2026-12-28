@@ -26,7 +26,7 @@ export function Reel(
   const scene = useMemo(
     () => compile('version' in props ? props : migrate(props), words),
     // The player passes a new props object per frame; the project inside it is stable.
-    [shots, words, props.characterStyle, ...('version' in props ? [props.cast, props.objects, props.library] : [props.scene, props.actor])],
+    [shots, words, props.characterStyle, ...('version' in props ? [props.cast, props.objects, props.library, props.places] : [props.scene, props.actor])],
   );
   const frame = useCurrentFrame();
   const { width, height, fps } = useVideoConfig();
@@ -48,7 +48,7 @@ export function Reel(
         camera={{ fov: VIEW.fov }}
       >
         <CameraRig {...snapshot.camera} />
-        <Scene scene={shot.location} />
+        <Scene scene={shot.location} place={shot.place} story={scene} line={index} />
         <Atmosphere scene={shot.location} frame={frame} />
         <Light scene={scene} snapshot={snapshot} frame={frame} />
         <Stage snapshot={snapshot} open={open} />

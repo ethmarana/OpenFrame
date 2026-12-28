@@ -1,5 +1,5 @@
-import { cameras, locations, placeNames } from '../src/timeline';
-import { lightings, MAX_CAPTION } from '../src/scene/schema';
+import { locations, placeNames } from '../src/timeline';
+import { MAX_CAPTION, moods, sceneCameras } from '../src/scene/schema';
 import { Choose } from './Choose';
 
 const place = (to) => (Array.isArray(to) ? 'a spot on stage' : to);
@@ -39,7 +39,7 @@ function timing(at) {
 }
 
 // Inspector for one version 2 scene. The director stages it; this edits the result.
-export function SceneShot({ shot, cast, edit, pause, seconds, first }) {
+export function SceneShot({ shot, cast, places = [], edit, pause, seconds, first }) {
   const targets = shot.camera.target ? [shot.camera.target].flat() : [];
   const onStage = shot.characters.map((c) => c.id);
   return (
@@ -47,7 +47,7 @@ export function SceneShot({ shot, cast, edit, pause, seconds, first }) {
       <div className="pair">
         <Choose
           label="Location"
-          items={locations}
+          items={[...locations, ...places.map((p) => p.id)]}
           names={placeNames}
           value={shot.location}
           onChange={(location) => edit({ location })}
@@ -57,7 +57,7 @@ export function SceneShot({ shot, cast, edit, pause, seconds, first }) {
       <div className="pair">
         <Choose
           label="Camera"
-          items={cameras}
+          items={sceneCameras}
           value={shot.camera.type}
           onChange={(type) => edit({ camera: { ...shot.camera, type } })}
         />
@@ -74,10 +74,11 @@ export function SceneShot({ shot, cast, edit, pause, seconds, first }) {
       </div>
       <div className="pair">
         <Choose
-          label="Lighting"
-          items={lightings}
-          value={shot.lighting}
-          onChange={(lighting) => edit({ lighting })}
+          label="Light"
+          items={['', ...moods]}
+          names={{ '': 'Automatic', corridor: 'Bright indoor', void: 'Gray world' }}
+          value={shot.mood ?? ''}
+          onChange={(mood) => edit({ mood: mood || undefined })}
         />
         <label>
           Top label
