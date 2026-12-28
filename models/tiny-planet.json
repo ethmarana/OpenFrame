@@ -1,0 +1,81 @@
+{
+  "version": 2,
+  "title": "Maple • Tiny planet",
+  "characterStyle": "town",
+  "audio": {
+    "narrator": "off",
+    "captions": "off",
+    "effects": false
+  },
+  "library": [
+    {
+      "version": 1,
+      "id": "maple_lens",
+      "name": "Maple • Tiny planet",
+      "description": "Curved model of the existing Maple town for a fisheye-style aerial. Faces +Z. Includes a 24 second turntable clip for animation editors.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        14.30592,
+        14.89758,
+        7.67309
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          14.89758,
+          0
+        ]
+      },
+      "actions": [],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "maple_lens.glb"
+      }
+    }
+  ],
+  "objects": [
+    {
+      "id": "model",
+      "prop": "maple_lens",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "places": [
+    {
+      "id": "miniature",
+      "place": {
+        "id": "miniature",
+        "name": "Maple • Tiny planet",
+        "indoor": false,
+        "mood": "sunny",
+        "haze": 8,
+        "about": "Curved model of the existing Maple town for a fisheye-style aerial. Faces +Z. Includes a 24 second turntable clip for animation editors.",
+        "parts": []
+      }
+    }
+  ],
+  "cast": [],
+  "shots": [
+    {
+      "location": "miniature",
+      "frames": 120,
+      "camera": {
+        "type": "insert",
+        "target": "model"
+      }
+    }
+  ]
+}

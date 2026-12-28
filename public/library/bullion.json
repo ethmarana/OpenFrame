@@ -1,0 +1,170 @@
+{
+  "version": 1,
+  "id": "bullion",
+  "name": "Reserve • Gold bar",
+  "description": "Stackable one kilo ingot with stepped shoulders, fineness stamp and serial. Hold, give, stack or throw.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    0.71,
+    0.19,
+    0.348
+  ],
+  "attach": {
+    "grip": [
+      0,
+      0.06,
+      -0.12
+    ],
+    "top": [
+      0,
+      0.19,
+      0
+    ]
+  },
+  "actions": [
+    "hold",
+    "place-on"
+  ],
+  "kind": "prop",
+  "model": {
+    "type": "parts",
+    "parts": [
+      {
+        "shape": "box",
+        "size": [
+          0.71,
+          0.055,
+          0.348
+        ],
+        "color": "#b77314",
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "finish": "metal",
+        "round": 0.4,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.691,
+          0.126,
+          0.334
+        ],
+        "color": "#efaa29",
+        "at": [
+          0,
+          0.035,
+          0
+        ],
+        "finish": "metal",
+        "round": 0.2,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.637,
+          0.036,
+          0.29
+        ],
+        "color": "#ffce58",
+        "at": [
+          0,
+          0.15,
+          0
+        ],
+        "finish": "metal",
+        "round": 0.45,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.375,
+          0.116,
+          0.004
+        ],
+        "color": "#efaa29",
+        "at": [
+          0,
+          0.041,
+          0.167
+        ],
+        "finish": "metal",
+        "round": 0.06,
+        "taper": 1,
+        "text": "Au  999.9",
+        "ink": "#6c3c0a"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.344,
+          0.144,
+          0.004
+        ],
+        "color": "#ffce58",
+        "at": [
+          0,
+          0.116,
+          0
+        ],
+        "turn": [
+          -90,
+          0,
+          0
+        ],
+        "finish": "metal",
+        "round": 0.06,
+        "taper": 1,
+        "text": "1 KG",
+        "ink": "#8c5314"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.021,
+          0.095,
+          0.004
+        ],
+        "color": "#ffdb70",
+        "at": [
+          -0.235,
+          0.05,
+          0.168
+        ],
+        "finish": "metal",
+        "round": 0.06,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.021,
+          0.095,
+          0.004
+        ],
+        "color": "#ffdb70",
+        "at": [
+          0.235,
+          0.05,
+          0.168
+        ],
+        "finish": "metal",
+        "round": 0.06,
+        "taper": 1,
+        "ink": "#2b2730"
+      }
+    ]
+  }
+}

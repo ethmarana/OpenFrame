@@ -1,0 +1,219 @@
+{
+  "version": 2,
+  "title": "Maple • Whole town and landmarks",
+  "characterStyle": "town",
+  "audio": {
+    "narrator": "off",
+    "captions": "off",
+    "effects": false
+  },
+  "objects": [],
+  "library": [],
+  "cast": [
+    {
+      "id": "lead",
+      "model": "dino"
+    }
+  ],
+  "shots": [
+    {
+      "location": "maple_loop",
+      "frames": 60,
+      "characters": [
+        {
+          "id": "lead",
+          "at": "cafe_row"
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "wide",
+        "target": "lead"
+      }
+    },
+    {
+      "location": "maple_loop",
+      "frames": 60,
+      "characters": [
+        {
+          "id": "lead",
+          "at": "crossing"
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "wide",
+        "target": "lead"
+      }
+    },
+    {
+      "location": "maple_loop",
+      "frames": 60,
+      "characters": [
+        {
+          "id": "lead",
+          "at": "park_gate"
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "wide",
+        "target": "lead"
+      }
+    },
+    {
+      "location": "maple_loop",
+      "frames": 60,
+      "characters": [
+        {
+          "id": "lead",
+          "at": "school_gate"
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "wide",
+        "target": "lead"
+      }
+    },
+    {
+      "location": "maple_loop",
+      "frames": 60,
+      "characters": [
+        {
+          "id": "lead",
+          "at": "south_row"
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "wide",
+        "target": "lead"
+      }
+    },
+    {
+      "location": "maple_loop",
+      "frames": 60,
+      "characters": [
+        {
+          "id": "lead",
+          "at": "west_row"
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "wide",
+        "target": "lead"
+      }
+    }
+  ],
+  "places": [
+    {
+      "id": "maple_loop",
+      "place": {
+        "id": "maple_loop",
+        "name": "Maple • Full circuit",
+        "about": "One continuous set around Maple Park, with named stops for the crossing, shopfronts, school, park and homes.",
+        "indoor": false,
+        "mood": "sunny",
+        "haze": 4,
+        "view": {
+          "set": "town",
+          "at": [
+            0,
+            0,
+            29
+          ],
+          "turn": 0,
+          "scale": 1,
+          "detail": 36,
+          "reach": 145
+        },
+        "parts": [],
+        "spots": [
+          {
+            "name": "crossing",
+            "at": [
+              0,
+              0,
+              -29
+            ],
+            "facing": 0
+          },
+          {
+            "name": "cafe_row",
+            "at": [
+              26,
+              0,
+              -36.9
+            ],
+            "facing": 0
+          },
+          {
+            "name": "bookshop",
+            "at": [
+              36,
+              0,
+              -37
+            ],
+            "facing": 0
+          },
+          {
+            "name": "school_gate",
+            "at": [
+              45,
+              0,
+              0
+            ],
+            "facing": -90
+          },
+          {
+            "name": "south_row",
+            "at": [
+              0,
+              0,
+              37
+            ],
+            "facing": 180
+          },
+          {
+            "name": "west_row",
+            "at": [
+              -42,
+              0,
+              0
+            ],
+            "facing": 90
+          },
+          {
+            "name": "park_gate",
+            "at": [
+              0,
+              0,
+              -19
+            ],
+            "facing": 0
+          },
+          {
+            "name": "market",
+            "at": [
+              49,
+              0,
+              -36
+            ],
+            "facing": 0
+          },
+          {
+            "name": "maple_west",
+            "at": [
+              -18,
+              0,
+              -35.8
+            ],
+            "facing": 0
+          }
+        ]
+      }
+    }
+  ]
+}

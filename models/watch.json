@@ -1,0 +1,84 @@
+{
+  "version": 2,
+  "title": "AP • Iced octagon",
+  "characterStyle": "town",
+  "audio": {
+    "narrator": "off",
+    "captions": "off",
+    "effects": false
+  },
+  "library": [
+    {
+      "version": 1,
+      "id": "iced_octagon",
+      "name": "AP • Iced octagon",
+      "description": "Bussdown AP close-up with pavé links, eight slotted screws, blue grid dial and date. Display or hold for an insert.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.67157,
+        0.69853,
+        0.82627
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0.09,
+          -0.17
+        ],
+        "top": [
+          0,
+          0.69853,
+          0
+        ]
+      },
+      "actions": [
+        "hold",
+        "place-on"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "iced_octagon.glb"
+      }
+    }
+  ],
+  "objects": [
+    {
+      "id": "model",
+      "prop": "iced_octagon",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "places": [
+    {
+      "id": "showcase",
+      "place": {
+        "id": "showcase",
+        "name": "AP • Iced octagon",
+        "indoor": false,
+        "mood": "sunny",
+        "haze": 8,
+        "about": "Bussdown AP close-up with pavé links, eight slotted screws, blue grid dial and date. Display or hold for an insert.",
+        "parts": []
+      }
+    }
+  ],
+  "cast": [],
+  "shots": [
+    {
+      "location": "showcase",
+      "frames": 120,
+      "camera": {
+        "type": "insert",
+        "target": "model"
+      }
+    }
+  ]
+}

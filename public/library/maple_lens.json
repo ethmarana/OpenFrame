@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "maple_lens",
+  "name": "Maple • Tiny planet",
+  "description": "Curved model of the existing Maple town for a fisheye-style aerial. Faces +Z. Includes a 24 second turntable clip for animation editors.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    14.30592,
+    14.89758,
+    7.67309
+  ],
+  "attach": {
+    "grip": [
+      0,
+      0,
+      0
+    ],
+    "top": [
+      0,
+      14.89758,
+      0
+    ]
+  },
+  "actions": [],
+  "kind": "prop",
+  "model": {
+    "type": "gltf",
+    "file": "maple_lens.glb"
+  }
+}

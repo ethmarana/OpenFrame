@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "orbital_coast",
+  "name": "Orbital Coast",
+  "description": "Layered space set with a curved starfield, ice moon, Earth, ringed giant and satellite. Face the stage from +Z. Includes an optional satellite loop.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    19.6,
+    13.86392,
+    8.60236
+  ],
+  "attach": {
+    "grip": [
+      0,
+      0,
+      0
+    ],
+    "top": [
+      0,
+      13.86392,
+      0
+    ]
+  },
+  "actions": [],
+  "kind": "prop",
+  "model": {
+    "type": "gltf",
+    "file": "orbital_coast.glb"
+  }
+}
