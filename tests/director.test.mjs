@@ -516,3 +516,11 @@ test('a runaway plan is staged quickly', () => {
   direct(plainPlan([{ ...base, cast: [kit], say: [1, 2, 3, 4], shots, actions }]), prose);
   assert.ok(performance.now() - start < 3000);
 });
+test('scenes without words are short, unless there is something to read', () => {
+  const page = { id: 'page', ...custom, prop: 'note', text: 'Meet me at the old bridge at noon', where: '', place: 'square', at: [0, 0, 0], parts: [] };
+  const silent = (shots) => ({ ...base, cast: [kit], say: [], shots });
+  const { episode } = direct({ ...demo, objects: [...demo.objects, page], scenes: [...demo.scenes, silent([cut('', 'close', 'Kit')]), silent([cut('', 'insert', 'page')])] }, script);
+  const [quiet, reading] = episode.shots.slice(-2).map((s) => s.frames);
+  assert.ok(quiet <= 45, 'a quiet look lasts ' + quiet);
+  assert.ok(reading >= 70, 'a note stays up for ' + reading);
+});

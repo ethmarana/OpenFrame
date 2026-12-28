@@ -143,7 +143,7 @@ export function director(offered = {}) {
         const camera = { type: cut.camera, ...(cut.focus.length ? { target: cut.focus.slice(0, 12) } : {}) };
         built.push({
           location: scene.place,
-          frames: words.length ? shots.framesOf(said, last) : (still[cut.camera] ?? Math.max(30, Math.round(60 / varied.length))),
+          frames: words.length ? shots.framesOf(said, last) : (still[cut.camera] ?? silentFrames(cut, things, varied.length)),
           auto: true,
           caption: said.join(' '),
           // One sentence, one breath: later shots carry on the voice and the action.
@@ -216,6 +216,13 @@ export const { plan, instructions, direct } = director();
 
 // Frames of a shot without words, where two seconds is not the right length.
 const still = { fly: 110, black: 36 };
+// Nobody speaks, so the picture alone has to hold: about a second, or as long as it
+// takes to read what is written on the thing in view.
+function silentFrames({ focus }, things, cuts) {
+  const written = things.filter((o) => focus.includes(o.id)).map((o) => o.drawn?.text ?? o.text ?? '');
+  const count = Math.max(0, ...written.map((t) => t.split(/[\s|]+/).filter(Boolean).length));
+  return count ? Math.min(75, 30 + 6 * count) : Math.max(24, Math.round(40 / cuts));
+}
 // Two directions a script can give that a plan may not lose: black at the end, and
 // words on a screen. `piece` is the last spoken one before the direction.
 function kept(plan, script, { props }) {

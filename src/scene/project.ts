@@ -70,10 +70,11 @@ export function readingFrames({ caption, continues }: { caption: string; continu
   return count ? Math.max(continues ? 12 : 45, Math.round((count / 2.6) * FPS) + 8) : 60;
 }
 
-// Give automatic shots time to finish their actions: at most four seconds more
-// than their line needs. The limit does not depend on earlier builds.
+// Give automatic shots time to finish their actions, but not so long that the video
+// goes quiet. The limit does not depend on earlier builds.
+const WAIT = 40;
 export function settle(project: SceneProject, wordsFor: (p: SceneProject) => Word[] = () => []) {
-  const limit = project.shots.map((s) => Math.max(s.frames, readingFrames(s) + 120));
+  const limit = project.shots.map((s) => Math.max(s.frames, (s.caption ? readingFrames(s) : 45) + WAIT));
   for (let i = 0; i < 24; i++) {
     const { shots } = compile(project, wordsFor(project));
     const next = shots.map(({ shot, wants }, n) =>
