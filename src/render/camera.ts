@@ -1,87 +1,784 @@
 import type { Vec } from '../scene/compile.ts';
 import type { SceneCamera } from '../scene/schema.ts';
-import { cameras, smooth, type Shot } from '../timeline.ts';
 
-const isPreset = (mode: SceneCamera): mode is Shot['camera'] =>
-  (cameras as readonly string[]).includes(mode);
+// Every shot is solved the same way: list the points that must be visible, pick
+// a direction that sees them, then stand exactly far enough away. Nothing here
+// remembers a previous frame.
 export const VIEW = { fov: 36, aspect: 9 / 16 };
-const halfWidth = Math.tan((VIEW.fov * Math.PI) / 360) * VIEW.aspect;
 
-export function shoot(mode: SceneCamera, u: number, bakery: boolean, subjects: Subject[], shake: number, f: number) {
-  const ease = smooth(u);
-  const n = Math.max(1, subjects.length);
-  const [tx, ty, tz] = [0, 1, 2].map((i) => subjects.reduce((v, s) => v + s.at[i], 0) / n);
-  const size = subjects.length ? Math.max(...subjects.map((s) => s.scale)) : 1;
-  const town = subjects[0]?.town ?? false;
-  const running = subjects.some((s) => s.running);
-  const preset = isPreset(mode) ? mode : 'close'; // until package D draws the rest
-  const [x, y, distance, target] = {
-    wide: [0.92 - 0.84 * ease, 1.61, 8.48, 1.39],
-    push: [0.21, 1.86, 6.86 - 1.44 * ease, 1.76],
-    close: [-0.17, 2.08, 4.62 - 0.24 * ease, 2.01],
-    orbit: [-2.4 + 4.8 * ease, 1.49, 7.48, 1.39],
-    pull: [0.14 + 0.94 * ease, 1.62 + 0.86 * ease, 6.16 + 2.63 * ease, 1.5],
-  }[preset];
-  const shop = mode === 'wide' && (bakery || running);
-  const near = town && mode === 'close' ? 0.36 : 0;
-  const lift = town && !shop ? (running ? 0.19 : 0) + (mode === 'close' ? 0.18 : 0.11) : 0;
-  const view = shop ? [-0.48, 3.64, 10.35, 2.49] : [x, y + lift, distance + near, target + lift];
-  // Back away until a group fits the portrait frame.
-  const spread = Math.max(0, ...subjects.map((s) => Math.abs(s.at[0] - tx) + (n > 1 ? 1.05 * s.scale : 0)));
-  const back = Math.max(view[2] * size, spread / halfWidth);
-  const jx = shake * Math.sin(f * 2.9),
-    jy = shake * Math.sin(f * 3.7 + 1);
-  return {
-    // How far a group or giant pushed the camera beyond its usual distance.
-    extra: back - view[2],
-    position: [tx + view[0] + jx, ty + view[1] * size + jy, tz + back] as Vec,
-    target: [tx + (shop ? -0.48 : 0) + jx, ty + view[3] * size + jy, tz] as Vec,
-  };
-}
+// A character or object as the camera sees it, in world units.
 export type Subject = {
   id: string;
-  at: Vec;
+  at: Vec; // floor under the feet, or the middle of an object's underside
   scale: number;
   town: boolean;
   running: boolean;
-  lift?: number; // how far a jump, bounce or treadmill raises the body
-  object?: { size: Vec; holder?: string }; // set when the subject is an object; `at` is its base
+  facing: number; // radians
+  tall: number; // height at scale 1, hat included
+  hands: Vec[]; // characters only: the carrying hand, then the other
+  lift?: number; // how far a jump raises the head, or sitting lowers it
+  drift?: [x: number, z: number]; // how far bending or lying down carries the head from `at`
+  object?: { size: Vec; holder?: string }; // set when the subject is an object
+};
+export type Box = { min: Vec; max: Vec };
+export type Stage = { people: Subject[]; objects: Subject[] };
+export type Shot = {
+  type: SceneCamera;
+  targets: string[]; // empty frames everyone
+  frames: number;
+  stage: (f: number) => Stage; // must be the same function for every frame of a shot
+  solids?: Box[]; // parts of the place that can hide someone
+  round?: boolean; // the place is complete on all sides, so any direction works
+  storefront?: boolean; // show the shop above the character in wide shots
 };
 
+const add = (a: Vec, b: Vec, k = 1): Vec => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const sub = (a: Vec, b: Vec): Vec => add(a, b, -1);
+const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const mean = (list: Vec[]): Vec => list.reduce<Vec>((v, p) => add(v, p, 1 / list.length), [0, 0, 0]);
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const deg = Math.PI / 180;
+const middle = (s: Subject): Vec => add(s.at, [0, s.object!.size[1] / 2, 0]);
+// Room around an object, turned with whoever holds it.
+const spanOf = ({ object, facing }: Subject): Vec => {
+  const [w, h, d] = object!.size;
+  const [sin, cos] = [Math.abs(Math.sin(facing)), Math.abs(Math.cos(facing))];
+  return [w * cos + d * sin, h, d * cos + w * sin];
+};
+const boxOf = (s: Subject): Box => {
+  const [x, y, z] = s.at;
+  const [w, h, d] = spanOf(s);
+  return { min: [x - w / 2, y, z - d / 2], max: [x + w / 2, y + h, z + d / 2] };
+};
+const turned = ([x, y, z]: Vec, a: number): Vec => [
+  x * Math.cos(a) + z * Math.sin(a),
+  y,
+  z * Math.cos(a) - x * Math.sin(a),
+];
 
-// The face and hair of an upright character, in world units. Tall hats reach higher.
-export const headOf = (s: Subject) => ({
-  center: [s.at[0], s.at[1] + 2.25 * s.scale + (s.lift ?? 0), s.at[2]] as Vec,
-  radius: 0.5 * s.scale,
+// ---- What the camera needs to know about the stage ----
+
+const UNIT = 0.485; // body units of TownActor
+type Arm = { swing: number; spread: number };
+type Posed = {
+  id: string;
+  position: Vec;
+  facing: number;
+  scale: number;
+  town: boolean;
+  treadmill: number | null;
+  m: {
+    gait: { z: number };
+    bounce: number;
+    altitude: number;
+    arm: (side: number) => Arm;
+    // Full-body motion reports these itself, in the character's own space.
+    headOffset?: Vec; // of the head, from standing
+    hip?: Vec;
+    torso?: Vec;
+    hand?: (side: number) => Vec;
+  };
+};
+export function personOf({ id, position, facing, scale, town, treadmill, m }: Posed, tall = 3): Subject {
+  const travel = m.gait.z * scale;
+  const belt = treadmill === null ? 0 : 0.19 * scale;
+  const world = (p: Vec) => turned(p, facing).map((v) => v * scale) as Vec;
+  let at = add(position, [travel * Math.sin(facing), 0, travel * Math.cos(facing)]);
+  let lift = (m.altitude + m.bounce) * scale + belt;
+  let drift: Subject['drift'];
+  if (m.headOffset) {
+    // Sitting back or lying down moves the body away from where they stood.
+    const [ox, oy, oz] = m.headOffset;
+    const [hx, , hz] = m.hip ?? [0, 0, 0];
+    const flat = 0.4 * clamp(-(m.torso?.[0] ?? 0) - 0.4, 0, 1);
+    const middle = world([hx + flat * (ox - hx), 0, hz + flat * (oz - hz)]);
+    const head = world([ox, oy, oz]);
+    at = add(at, middle);
+    lift = head[1] + belt;
+    drift = [head[0] - middle[0], head[2] - middle[2]];
+  }
+  // The palm of each arm, following TownActor's shoulder and arm rotation.
+  const hands = [-1, 1].map((d) => {
+    if (m.hand) return add(add(position, [0, belt, 0]), world(m.hand(d)));
+    const { swing, spread } = m.arm(d);
+    const angle = spread - 0.068 * d;
+    const reach = 1.5 * Math.cos(angle);
+    const palm: Vec = [d * 1.49 + 1.5 * Math.sin(angle), 3.54 - reach * Math.cos(swing), -reach * Math.sin(swing)];
+    return add(add(at, [0, lift, 0]), world(palm), UNIT);
+  });
+  return { id, at, lift, drift, scale, town, running: treadmill !== null, facing, tall, hands };
+}
+// `room` is the space an object takes up around its origin, before scaling.
+export function objectOf(
+  id: string,
+  room: { min: Vec; max: Vec; size?: Vec },
+  scale: number,
+  where: { at: Vec } | { holder: Subject; grip?: Vec },
+): Subject {
+  const held = 'holder' in where ? where.holder : null;
+  const grip = ('holder' in where && where.grip) || ([0, 0, 0] as Vec);
+  const facing = held?.facing ?? 0;
+  // A held object stands just above and in front of the palm.
+  const at = held
+    ? add(add(held.hands[0], turned([0, 0.194, 0.146], facing), held.scale), turned(grip, facing), -scale)
+    : (where as { at: Vec }).at;
+  const base = [0, 1, 2].map((i) => (i === 1 ? room.min[1] : (room.min[i] + room.max[i]) / 2)) as Vec;
+  const size = (room.size ?? sub(room.max, room.min)).map((v) => v * scale) as Vec;
+  return {
+    id,
+    at: add(at, turned(base, facing), scale),
+    scale,
+    town: false,
+    running: false,
+    facing,
+    tall: 0,
+    hands: [],
+    object: held ? { size, holder: held.id } : { size },
+  };
+}
+
+// The point of interest: a face, hat included, or the middle of an object.
+export const headOf = (s: Subject) =>
+  s.object
+    ? { center: middle(s), radius: Math.max(0.05, s.object.size[1] / 2, s.object.size[0] / 2) }
+    : {
+        center: add(s.at, [s.drift?.[0] ?? 0, 2.25 * s.scale + (s.lift ?? 0), s.drift?.[1] ?? 0]),
+        radius: 0.5 * s.scale,
+      };
+// A point on the body by its height when standing. Between feet and head it follows
+// the way the body bends; above the head it goes straight up.
+function bodyPoint(s: Subject, height: number): Vec {
+  const { center } = headOf(s);
+  const k = Math.min(1, height / 2.25);
+  return add(add(s.at, sub(center, s.at), k), [0, Math.max(0, height - 2.25) * s.scale, 0]);
+}
+const reclined = (s: Subject) => Math.hypot(...(s.drift ?? [0, 0])) > 0.7 * s.scale;
+
+// Rough solids of the built-in places. Replace them with data from the place itself.
+const block = (x: number, z: number, w: number, h: number, d: number): Box => ({
+  min: [x - w / 2, 0, z - d / 2],
+  max: [x + w / 2, h, z + d / 2],
 });
+const market = [
+  block(-3.1, -6.6, 3.6, 5.5, 2.7),
+  block(3.3, -6.2, 3.6, 6, 2.7),
+  block(0.2, -10.4, 3.6, 5, 2.7),
+  block(-2.55, -2.1, 1.4, 3, 1.3),
+  block(2.52, -3.24, 1.4, 3, 1.3),
+  block(-2.55, -1, 0.8, 0.65, 8),
+  block(2.55, -1, 0.8, 0.65, 8),
+];
+export const solids: Record<string, Box[]> = {
+  square: market,
+  sunset: market,
+  pines: [block(-3.1, -2, 3, 4.5, 10.4), block(3.1, -2, 3, 4.5, 10.4)],
+  harbor: [block(-2.07, -7.34, 3.3, 6, 2.8)],
+  roof: [block(0, -4.26, 12, 0.8, 0.5)],
+  bakery: [block(-0.53, -4, 5.6, 6, 1.2), block(-1.91, 0.03, 1.65, 1.5, 0.8)],
+};
+
+// ---- Framing ----
+
+type Point = { p: Vec; r: number; up?: number }; // r widens a point sideways
+type Frame = { side: number; top: number; bottom: number }; // screen, 0 top to 1 bottom
+// Yaw 0 stands in front of the stage. Positive pitch looks down.
+type Aim = { yaw: number; pitch: number };
+const axes = ({ yaw, pitch }: Aim) => {
+  const [sy, cy, sp, cp] = [Math.sin(yaw), Math.cos(yaw), Math.sin(pitch), Math.cos(pitch)];
+  return {
+    back: [sy * cp, sp, cy * cp] as Vec,
+    right: [cy, 0, -sy] as Vec,
+    up: [-sy * sp, cp, -cy * sp] as Vec,
+  };
+};
+// The nearest position whose picture holds every point inside the frame.
+function fit(points: Point[], aim: Aim, fov: number, { side, top, bottom }: Frame) {
+  const { back, right, up } = axes(aim);
+  const tall = Math.tan((fov * deg) / 2),
+    wide = tall * VIEW.aspect;
+  const hi = (1 - 2 * top) * tall,
+    lo = (1 - 2 * bottom) * tall;
+  let [a, b, c, d] = [-Infinity, Infinity, -Infinity, Infinity];
+  for (const { p, r, up: grow = 0 } of points) {
+    const x = dot(p, right),
+      y = dot(p, up),
+      z = dot(p, back);
+    a = Math.max(a, x + r + side * wide * z);
+    b = Math.min(b, x - r - side * wide * z);
+    c = Math.max(c, y + grow + hi * z);
+    d = Math.min(d, y - grow + lo * z);
+  }
+  // Each edge of the picture is a plane; stand where opposite planes just clear.
+  const byWidth = (a - b) / (2 * side * wide),
+    byHeight = (c - d) / (hi - lo);
+  const z = Math.max(byWidth, byHeight);
+  const x = (a + b) / 2;
+  // With height to spare keep the feet or chest on the lower edge.
+  const y = byHeight >= byWidth ? c - hi * z : (c - hi * z) * 0.35 + (d - lo * z) * 0.65;
+  return add(add(add([0, 0, 0], right, x), up, y), back, z);
+}
+
+type Kind = 'full' | 'medium' | 'bust' | 'face';
+function pointsOf(s: Subject, kind: Kind): Point[] {
+  const { at, scale: k } = s;
+  if (s.object) {
+    const [w, h, d] = spanOf(s);
+    return [0, h].map((y) => ({ p: add(at, [0, y, 0]), r: Math.max(w, d) / 2 }));
+  }
+  const y = (h: number, r: number): Point => ({ p: bodyPoint(s, h), r: r * k });
+  if (kind === 'face') return [y(1.74, 0.3), y(2.2, 0.46), y(Math.min(2.62, s.tall), 0.3)];
+  const raised = s.hands.filter((h) => h[1] > at[1] + (kind === 'bust' ? 1.95 : 1.3) * k);
+  return [
+    kind === 'full' ? y(0, reclined(s) ? 1.1 : 0.55) : kind === 'medium' ? y(0.85, 0.7) : y(1.35, 0.6),
+    y(1.6, kind === 'bust' ? 0.72 : 0.95),
+    y(s.tall, 0.35),
+    ...raised.map((p) => ({ p, r: 0.24 * k, up: 0.24 * k })),
+  ];
+}
+
+// How each kind of shot looks: what must be in it, the lens, where on screen, the
+// tilt, and how far it creeps forward while it runs.
+type Style = { kind: Kind; fov: number; frame: Frame; pitch: number; creep: number; sway: number };
+const styles: Record<Exclude<SceneCamera, 'over-shoulder' | 'first-person'>, Style> = {
+  wide: { kind: 'full', fov: 36, frame: { side: 0.9, top: 0.25, bottom: 0.88 }, pitch: 5, creep: 0.05, sway: 2 },
+  push: { kind: 'medium', fov: 36, frame: { side: 0.92, top: 0.15, bottom: 0.88 }, pitch: 3, creep: 0.14, sway: 1 },
+  close: { kind: 'bust', fov: 36, frame: { side: 0.95, top: 0.12, bottom: 0.76 }, pitch: 2, creep: 0.05, sway: 1.5 },
+  reaction: { kind: 'face', fov: 32, frame: { side: 0.96, top: 0.1, bottom: 0.6 }, pitch: 1, creep: 0.04, sway: 0.6 },
+  orbit: { kind: 'medium', fov: 36, frame: { side: 0.86, top: 0.16, bottom: 0.92 }, pitch: 4, creep: 0, sway: 14 },
+  pull: { kind: 'full', fov: 36, frame: { side: 0.9, top: 0.24, bottom: 0.88 }, pitch: 6, creep: -0.26, sway: 2 },
+  low: { kind: 'full', fov: 54, frame: { side: 0.92, top: 0.13, bottom: 0.93 }, pitch: -26, creep: 0.06, sway: 1.5 },
+  high: { kind: 'full', fov: 40, frame: { side: 0.86, top: 0.2, bottom: 0.82 }, pitch: 40, creep: 0.05, sway: 3 },
+  insert: { kind: 'full', fov: 34, frame: { side: 0.66, top: 0.24, bottom: 0.62 }, pitch: 12, creep: 0.08, sway: 2 },
+};
+
+// Everything fixed for a whole shot. `at` follows the subject; the rest is constant.
+type Plan = {
+  yaw: number;
+  pitch: number;
+  distance: number;
+  aim: Vec; // from the followed point to the center of the picture
+  follow: boolean;
+  fov: number;
+  creep: number;
+  sway: number;
+  punch: number;
+  ids: string[]; // who is in focus, main one first
+  hand?: number; // follow this hand instead of the body
+  eyes?: { of: string; to?: string }; // first person
+};
+const find = ({ people, objects }: Stage, id: string) =>
+  people.find((s) => s.id === id) ?? objects.find((s) => s.id === id);
+const moments = (frames: number) => {
+  const n = Math.min(9, frames);
+  return Array.from({ length: n }, (_, i) => Math.round((i * (frames - 1)) / Math.max(1, n - 1)));
+};
+// The direction someone faces for most of the shot.
+function mainFacing(list: Subject[]) {
+  const cost = (a: number) => list.reduce((n, s) => n + Math.abs(wrap(s.facing - a)), 0);
+  return wrap(list.map((s) => s.facing).reduce((a, b) => (cost(b) < cost(a) - 1e-6 ? b : a), list.at(-1)!.facing));
+}
+function bodyBox(s: Subject, half: number): Box {
+  const top = bodyPoint(s, s.tall * 0.93);
+  const r = half * s.scale;
+  return {
+    min: [Math.min(s.at[0], top[0]) - r, s.at[1], Math.min(s.at[2], top[2]) - r],
+    max: [Math.max(s.at[0], top[0]) + r, top[1], Math.max(s.at[2], top[2]) + r],
+  };
+}
+// The room an arm takes up between shoulder and palm.
+function armBox(s: Subject, i: number): Box {
+  const shoulder = add(bodyPoint(s, 1.7), turned([i ? 0.72 : -0.72, 0, 0], s.facing), s.scale);
+  const palm = s.hands[i];
+  const r = 0.2 * s.scale;
+  return {
+    min: [0, 1, 2].map((k) => Math.min(shoulder[k], palm[k]) - r) as Vec,
+    max: [0, 1, 2].map((k) => Math.max(shoulder[k], palm[k]) + r) as Vec,
+  };
+}
+// Whether a box stands between two points.
+function blocks({ min, max }: Box, from: Vec, to: Vec) {
+  let [t0, t1] = [0, 0.985];
+  for (let i = 0; i < 3; i++) {
+    const d = to[i] - from[i];
+    if (Math.abs(d) < 1e-9) {
+      if (from[i] < min[i] || from[i] > max[i]) return false;
+      continue;
+    }
+    const [a, b] = [(min[i] - from[i]) / d, (max[i] - from[i]) / d];
+    t0 = Math.max(t0, Math.min(a, b));
+    t1 = Math.min(t1, Math.max(a, b));
+  }
+  return t0 < t1;
+}
+const inside = ({ min, max }: Box, p: Vec, gap: number) => p.every((v, i) => v > min[i] - gap && v < max[i] + gap);
+
+// How bad a camera position is: things in the way, lens inside something, or a
+// view past the painted front of an old set. `seen` must stay visible.
+function trouble(shot: Shot, when: number[], place: (s: Stage) => { eye: Vec; seen: Subject[]; skip?: string[]; spots?: Vec[] }) {
+  let cost = 0;
+  for (const f of when) {
+    const stage = shot.stage(f);
+    const { eye, seen, skip = [], spots = [] } = place(stage);
+    const ids = new Set([...seen.map((s) => s.id), ...skip]);
+    const holders = new Set(seen.flatMap((s) => s.object?.holder ?? []));
+    const others: Box[] = [
+      ...(shot.solids ?? []),
+      ...stage.people
+        .filter((s) => !ids.has(s.id))
+        .flatMap((s) => (holders.has(s.id) ? [bodyBox(s, 0.45), armBox(s, 1)] : [bodyBox(s, 0.6), armBox(s, 0), armBox(s, 1)])),
+      ...stage.objects.filter((s) => !ids.has(s.id)).map(boxOf),
+    ];
+    const all = [...others, ...seen.map((s) => s.object ? boxOf(s) : bodyBox(s, 0.6))];
+    const lines = [
+      ...spots,
+      ...seen.flatMap((s) => (s.object ? [middle(s)] : [headOf(s).center, bodyPoint(s, 1.3)])),
+    ];
+    const hidden = lines.filter((p) => others.some((b) => blocks(b, eye, p))).length;
+    // A face matters more than a body.
+    cost += (hidden ? 1.5 : 0) + (2 * hidden) / Math.max(1, lines.length);
+    // Nor should someone's own raised arm cross their face.
+    const crossed = (s: Subject) => {
+      const { center } = headOf(s);
+      // From far below, the chin goes first.
+      const point = center[1] - eye[1] > s.scale ? add(center, [0, -0.4 * s.scale, 0]) : center;
+      return [0, 1].some((i) => blocks(armBox(s, i), eye, point));
+    };
+    if (seen.some((s) => !s.object && crossed(s))) cost += 1.2;
+    if (all.some((b) => inside(b, eye, 0.22))) cost += 30;
+  }
+  return cost / when.length;
+}
+
+function plan(shot: Shot): Plan {
+  const when = moments(shot.frames);
+  const first = shot.stage(when[0]);
+  const wanted = shot.targets.filter((id) => find(first, id) || find(shot.stage(when.at(-1)!), id));
+  const ids = wanted.length ? wanted : first.people.map((s) => s.id);
+  const limit = (shot.round ? 180 : 75) * deg;
+  let type = shot.type;
+
+  // Shots across to someone else need two parties.
+  if (type === 'over-shoulder' || type === 'first-person') {
+    const lead = ids.length ? find(first, ids[0]) : undefined;
+    const actor = lead?.object ? (lead.object?.holder ?? '') : (ids[0] ?? '');
+    const from = find(first, actor);
+    // Looking through someone's eyes is pointless with a wall in between.
+    const throughOr = (of: string, to: string) => {
+      const eye = headOf(find(first, of)!).center;
+      const awkward = trouble(shot, [when[0]], (s) => ({ eye, seen: [find(s, to)].flatMap((x) => x ?? []), skip: [of] }));
+      return awkward > 3 ? plan({ ...shot, type: 'push', targets: [to] }) : through(of, to);
+    };
+    const others = first.people.filter((s) => s.id !== actor);
+    const near =
+      from &&
+      others.sort((a, b) => Math.hypot(...sub(a.at, from.at)) - Math.hypot(...sub(b.at, from.at)))[0];
+    const to = ids.find((id) => id !== actor) ?? (near ? near.id : undefined);
+    // Your own object is better seen from the front, where its face is.
+    if (from && type === 'first-person' && !to) return through(actor);
+    const other = to && find(first, to);
+    if (from && other && other.object?.holder !== actor) {
+      // Looking up at a giant from right below shows only a chin.
+      const [p, q] = [headOf(from).center, headOf(other).center];
+      if (q[1] - p[1] > 0.9 * Math.hypot(q[0] - p[0], q[2] - p[2])) 
+        return plan({ ...shot, type: 'low', targets: type === 'over-shoulder' ? [to, actor] : [to] });
+      // A giant's shoulder would hide someone small, so look down through its eyes.
+      if (type === 'first-person' || (!other.object && from.scale > 1.4 * other.scale)) return throughOr(actor, to);
+      const over = overShoulder(shot, when, actor, to, limit);
+      // No room behind them.
+      return over.cost < 3 ? over : plan({ ...shot, type: other.object ? 'insert' : 'close', targets: [to] });
+    }
+    type = other && other.object?.holder === actor ? 'insert' : 'close';
+  }
+  const people = ids.filter((id) => find(first, id) && !find(first, id)!.object);
+  if (type === 'insert') {
+    const thing = ids.find((id) => find(first, id)?.object);
+    const hand = first.objects.find((o) => o.object?.holder === ids[0]);
+    return insert(shot, when, thing ?? hand?.id, people[0] ?? ids[0], limit);
+  }
+  const style = styles[type];
+  if (!ids.length)
+    return { ...style, yaw: 0, pitch: style.pitch * deg, distance: 9, aim: [0, 1.6, 0], follow: false, punch: 0, ids };
+  if (type === 'reaction' && people.length) ids.splice(0, ids.length, people[0]);
+
+  const seen = (s: Stage) => ids.flatMap((id) => find(s, id) ?? []);
+  const center = (s: Stage) => mean(seen(s).map((x) => x.at));
+  const lead = when.flatMap((f) => find(shot.stage(f), people[0] ?? ids[0]) ?? []);
+  const face = mainFacing(lead);
+  const faces = people.map((id) => mainFacing(when.flatMap((f) => find(shot.stage(f), id) ?? [])));
+  const heads = seen(shot.stage(when.at(-1)!));
+  const intimate = type === 'close' || type === 'reaction' || type === 'push';
+  let front: number;
+  if (people.length > 1) {
+    // Stand square to the line between them, leaning to the side that shows the first face.
+    const xs = heads.map((s) => s.at).sort((a, b) => a[0] - b[0]);
+    const [a, b] = [xs[0], xs.at(-1)!];
+    const square = clamp(Math.atan2(-(b[2] - a[2]), b[0] - a[0]), -0.9, 0.9);
+    const lean = intimate || type === 'orbit' ? 26 * deg : 10 * deg;
+    front = square + clamp(wrap(face - square), -1, 1) * lean;
+  } else {
+    // A three-quarter view: near the front of the face, a little toward the audience.
+    const off = Math.abs(face) < 12 * deg ? 0 : Math.sign(face);
+    // From below, a raised arm hides a face seen from the side.
+    const turn = type === 'low' ? 14 : 26;
+    front = intimate || type === 'low' ? face - off * turn * deg + (off ? 0 : -8 * deg) : face * 0.45 + (off ? 0 : -6 * deg);
+  }
+  front = clamp(front, -limit, limit);
+
+  const points = (follow: boolean, kind: Kind) =>
+    when.flatMap((f) => {
+      const s = shot.stage(f),
+        home = follow ? center(s) : ([0, 0, 0] as Vec);
+      const list = seen(s).flatMap((x) => pointsOf(x, kind));
+      if (kind !== 'face')
+        for (const o of s.objects)
+          if (o.object?.holder && ids.includes(o.object?.holder)) list.push({ p: middle(o), r: kind === 'bust' ? 0 : 0.2 });
+      if (type === 'wide' && (shot.storefront || lead.some((x) => x.running)))
+        list.push({ p: [home[0] - 0.4, 5.4, home[2]], r: 1.6 });
+      return list.map((q) => ({ ...q, p: sub(q.p, home) }));
+    });
+  const [still, moving] = [points(false, style.kind), points(true, style.kind)];
+  const solve = (list: Point[], yaw: number, tilt: number) => {
+    let eye: Vec,
+      pitch = tilt;
+    // A low camera tilts as steeply as it can without going under the floor.
+    for (;;) {
+      eye = fit(list, { yaw, pitch }, style.fov, style.frame);
+      if (type !== 'low' || eye[1] > 0.3 || pitch > -3 * deg) break;
+      pitch += 2 * deg;
+    }
+    return { eye, pitch };
+  };
+  let best: (Plan & { cost: number; awkward: number }) | undefined;
+  const lying = lead.length > 0 && reclined(lead.at(-1)!);
+  const tilts = type === 'low' ? [0, 14] : [0, 10, 22];
+  for (const turn of [0, 14, -14, 28, -28, 44, -44, 62, -62, 85, -85])
+    for (const tilt of tilts) {
+      const yaw = front + turn * deg;
+      if (Math.abs(wrap(yaw)) > limit + 1e-6) continue;
+      // Someone lying down is seen from above, where the face is.
+      const pitch = (Math.max(style.pitch, lying ? 48 : -90) + tilt) * deg;
+      const a = solve(still, yaw, pitch),
+        b = solve(moving, yaw, pitch);
+      const mid = mean(moving.map((q) => q.p)),
+        home = center(first);
+      const { back } = axes({ yaw, pitch: b.pitch });
+      const near = dot(sub(b.eye, mid), back);
+      const far = dot(sub(a.eye, mean(still.map((q) => q.p))), back);
+      // Hold still if the whole path fits, otherwise follow.
+      const follow = far > near * (type === 'wide' ? 1.35 : 1.12);
+      const { eye, pitch: tiltUsed } = follow ? b : a;
+      const distance = Math.max(follow ? near : far, 0.7);
+      const aim = add(eye, axes({ yaw, pitch: tiltUsed }).back, -distance);
+      const at = (s: Stage) => (follow ? add(eye, center(s)) : eye);
+      const awkward = trouble(shot, [when[0], when[when.length >> 1], when.at(-1)!], (s) => ({ eye: at(s), seen: seen(s) }));
+      // Show as many faces as possible, and stand close when the shot is about them.
+      const away = faces.reduce((n, a) => n + Math.max(0, Math.abs(wrap(yaw - a)) / deg - 50) / 40, 0) / faces.length;
+      const cost =
+        awkward +
+        Math.abs(turn) / 70 +
+        tilt / 40 +
+        (away || 0) * (intimate ? 1 : 0.7) +
+        (intimate ? distance / 12 : 0) +
+        (eye[1] + (follow ? home[1] : 0) < 0.15 ? 2 : 0);
+      if (!best || cost < best.cost - 1e-9)
+        best = {
+          yaw,
+          pitch: tiltUsed,
+          distance,
+          aim,
+          follow,
+          fov: style.fov,
+          creep: style.creep,
+          sway: style.sway,
+          punch: type === 'reaction' ? 0.09 : 0,
+          ids,
+          cost,
+          awkward,
+        };
+    }
+  // A low angle is not worth hiding the face of someone of ordinary size.
+  if (type === 'low' && best!.awkward > 1 && lead.at(-1)!.scale < 1.5) return plan({ ...shot, type: 'close' });
+  return best!;
+}
+
+// Tight on an object, or on a hand when there is none.
+function insert(shot: Shot, when: number[], thing: string | undefined, person: string, limit: number): Plan {
+  const style = styles.insert;
+  const stages = when.map(shot.stage);
+  // Without an object, watch the hand that does the most.
+  const travel = [0, 1].map((i) => {
+    const spots = stages.map((s) => find(s, person)?.hands[i]).filter((p) => p !== undefined);
+    return spots.length ? Math.max(...spots.map((p) => Math.hypot(...sub(p, spots[0])) + 0.3 * p[1])) : 0;
+  });
+  const busy = travel[1] >= travel[0] ? 1 : 0;
+  const seenAt = (s: Stage): Subject | undefined => find(s, thing ?? person);
+  const spot = (s: Stage): Vec => {
+    const it = seenAt(s);
+    return !it ? [0, 1, 0] : it.object ? middle(it) : it.hands[busy];
+  };
+  const lead = stages.flatMap((s) => seenAt(s) ?? []);
+  const last = lead.at(-1);
+  if (!last) return { ...style, yaw: 0, pitch: 0.2, distance: 4, aim: [0, 1, 0], follow: false, punch: 0, ids: [] };
+  const size: Vec = last.object?.size ?? [0.5, 0.5, 0.5];
+  const held = lead.some((s) => s.object?.holder) || !last.object;
+  const frame = Math.max(...size) > 1.2 ? { side: 0.92, top: 0.2, bottom: 0.8 } : style.frame;
+  const flat = size[1] < 0.35 * Math.min(size[0], size[2]);
+  const [, height] = spot(stages[0]);
+  const pitch = flat ? 58 : held ? 9 : height < 0.7 ? 26 : 14;
+  // Loose objects face the audience; held ones face away from their holder.
+  const thin = !held && size[0] < 0.4 * size[2] ? 60 * deg : 0;
+  const front = held ? mainFacing(lead) + 14 * deg : thin || -16 * deg;
+  const points = (follow: boolean): Point[] =>
+    stages.flatMap((s) => {
+      const it = seenAt(s);
+      if (!it) return [];
+      const home = follow ? spot(s) : ([0, 0, 0] as Vec);
+      const c = sub(spot(s), home);
+      const half = it.object ? (spanOf(it).map((v) => Math.max(0.2, v / 2)) as Vec) : ([0.42, 0.42, 0.42] as Vec);
+      const list: Point[] = [-1, 1].flatMap((x) =>
+        [-1, 1].flatMap((y) => [-1, 1].map((z) => ({ p: add(c, [x * half[0], y * half[1], z * half[2]]), r: 0 }))),
+      );
+      // Keep the fingers in the picture.
+      const holder = it.object?.holder ? find(s, it.object?.holder) : undefined;
+      if (holder) list.push({ p: sub(holder.hands[0], home), r: 0.14 * holder.scale });
+      return list;
+    });
+  const [still, moving] = [points(false), points(true)];
+  let best: (Plan & { cost: number }) | undefined;
+  for (const turn of [0, 18, -18, 36, -36, 58, -58, 85, -85])
+    for (const tilt of [0, 14, 30]) {
+      const yaw = clamp(front, -limit, limit) + turn * deg;
+      if (Math.abs(wrap(yaw)) > limit + 1e-6) continue;
+      const aimed = { yaw, pitch: Math.min(78, pitch + tilt) * deg };
+      const { back, right, up } = axes(aimed);
+      const [a, b] = [still, moving].map((list) => {
+        const eye = fit(list, aimed, style.fov, frame);
+        return { eye, depth: dot(sub(eye, mean(list.map((q) => q.p))), back) };
+      });
+      const follow = a.depth > b.depth * (thing ? 1.6 : 1.2);
+      const { eye, depth } = follow ? b : a;
+      const at = (s: Stage) => (follow ? add(eye, spot(s)) : eye);
+      const awkward = trouble(shot, [when[0], when.at(-1)!], (s) => ({
+        eye: at(s),
+        seen: thing ? [seenAt(s)].flatMap((x) => x ?? []) : [],
+        skip: [person],
+        // Look at its edges too, so nothing covers half of it.
+        spots: [-0.6, 0.6].flatMap((k) => [
+          add(spot(s), right, k * Math.max(size[0], size[2])),
+          add(spot(s), up, k * size[1]),
+        ]),
+      }));
+      const cost = awkward + Math.abs(turn) / 80 + tilt / 60;
+      if (!best || cost < best.cost - 1e-9)
+        best = {
+          ...aimed,
+          distance: depth,
+          aim: add(eye, back, -depth),
+          follow,
+          fov: style.fov,
+          creep: style.creep,
+          sway: style.sway,
+          punch: 0,
+          ids: [thing ?? person],
+          ...(thing ? {} : { hand: busy }),
+          cost,
+        };
+    }
+  return best!;
+}
+
+// Behind the first person's shoulder, with the second in the open half of the picture.
+function overShoulder(shot: Shot, when: number[], from: string, to: string, limit: number) {
+  const fov = 46;
+  const across = Math.atan(Math.tan((fov * deg) / 2) * VIEW.aspect);
+  const stage = shot.stage(when[when.length >> 1]);
+  const [a, b] = [find(stage, from)!, find(stage, to) ?? find(shot.stage(when[0]), to)!];
+  const [p, q] = [headOf(a).center, headOf(b).center];
+  const flat = Math.max(0.6, Math.hypot(q[0] - p[0], q[2] - p[2]));
+  const ahead: Vec = [(q[0] - p[0]) / flat, 0, (q[2] - p[2]) / flat];
+  const behind = 2.15 * a.scale;
+  // Step aside until the two heads are far enough apart on screen.
+  const apart = (s: number) => Math.atan2(s, behind) - Math.atan2(s, behind + flat);
+  let side = 0.4 * a.scale;
+  while (apart(side) < across * 1.32 && side < 2.4 * a.scale) side += 0.05 * a.scale;
+  let best: (Plan & { cost: number }) | undefined;
+  for (const d of [1, -1])
+    for (const [lift, step] of [[0.12, 1], [0.55, 1], [0.12, 0.72], [0.7, 0.72]]) {
+      const out: Vec = [-ahead[2] * d, 0, ahead[0] * d];
+      const eye = add(add(add(p, ahead, -behind * step), out, side * step), [0, lift * a.scale, 0]);
+      const line = sub(q, eye);
+      const level = Math.hypot(line[0], line[2]);
+      // Turn a little toward the near shoulder, which pushes the far face off center.
+      const yaw = Math.atan2(-line[0], -line[2]) + d * across * 0.36;
+      const rise = Math.tan((fov * deg) / 2);
+      const pitch = Math.atan2(-line[1], level) + Math.atan(rise * 0.2);
+      const distance = Math.hypot(...line);
+      const cost =
+        trouble(shot, [when[0], when.at(-1)!], (s) => ({
+          eye,
+          seen: [find(s, b.id)].flatMap((x) => x ?? []),
+          skip: [a.id],
+        })) +
+        (Math.abs(wrap(yaw)) > Math.max(limit, 100 * deg) ? 1.2 : 0) +
+        // Between equals, show the far face from its front.
+        (b.object ? 0 : Math.abs(wrap(yaw - b.facing)) / 6) +
+        lift / 4 +
+        (1 - step);
+      if (!best || cost < best.cost - 1e-9)
+        best = {
+          yaw,
+          pitch,
+          distance,
+          aim: sub(add(eye, axes({ yaw, pitch }).back, -distance), mean([b.at, a.at])),
+          follow: true,
+          fov,
+          creep: 0.03,
+          sway: 1.2,
+          punch: 0,
+          ids: [b.id, a.id],
+          cost,
+        };
+    }
+  return best!;
+}
+const through = (of: string, to?: string): Plan => ({
+  yaw: 0,
+  pitch: 0,
+  distance: 1,
+  aim: [0, 0, 0],
+  follow: true,
+  fov: 58,
+  creep: 0,
+  sway: 0,
+  punch: 0,
+  ids: to ? [to, of] : [of],
+  eyes: { of, to },
+});
+
+// ---- One frame ----
+
+const plans = new WeakMap<Shot['stage'], { key: string; plan: Plan }>();
+function planOf(shot: Shot) {
+  const key = shot.type + '|' + shot.targets + '|' + shot.frames;
+  const known = plans.get(shot.stage);
+  if (known?.key === key) return known.plan;
+  const made = plan(shot);
+  plans.set(shot.stage, { key, plan: made });
+  return made;
+}
+// Averages a moving point over a few frames, so the camera eases in and out.
+function smoothed(shot: Shot, f: number, read: (s: Stage) => Vec | undefined) {
+  const list: Vec[] = [];
+  for (let i = -6; i <= 6; i += 2) {
+    const p = read(shot.stage(clamp(f + i, 0, shot.frames - 1)));
+    if (p) list.push(p);
+  }
+  return list.length ? mean(list) : ([0, 0, 0] as Vec);
+}
+
+export function shoot(shot: Shot, f: number, shake = 0) {
+  const p = planOf(shot);
+  const seconds = shot.frames / 30;
+  const u = f / Math.max(1, shot.frames - 1);
+  let position: Vec, target: Vec;
+  let { fov } = p;
+  let distance = p.distance;
+  // A held camera is never perfectly still.
+  const [dx, dy] = [0.0035 * Math.sin(f / 13 + 1), 0.0028 * Math.sin(f / 17)];
+  if (p.eyes) {
+    const { of, to } = p.eyes;
+    const head = smoothed(shot, f, (s) => {
+      const a = find(s, of);
+      return a && headOf(a).center;
+    });
+    const me = find(shot.stage(f), of);
+    const size = me?.scale ?? 1;
+    const goal = to
+      ? smoothed(shot, f, (s) => {
+          const b = find(s, to);
+          return b && headOf(b).center;
+        })
+      : add(head, turned([0, -0.1, 1], me?.facing ?? 0), 6);
+    const flat = Math.max(0.01, Math.hypot(goal[0] - head[0], goal[2] - head[2]));
+    // Just in front of the face, so the head and hat stay behind the lens.
+    position = add(head, [((goal[0] - head[0]) / flat) * 0.62 * size, -0.08 * size, ((goal[2] - head[2]) / flat) * 0.62 * size]);
+    const line = sub(goal, position);
+    distance = Math.hypot(...line);
+    const it = to ? find(shot.stage(f), to) : undefined;
+    // Someone very near needs a wider eye to fit.
+    const radius = it ? (it.object ? Math.max(0.35, headOf(it).radius * 1.3) : 0.72 * it.scale) : 1;
+    fov = clamp((2 * Math.atan(radius / distance / (VIEW.aspect * 0.9))) / deg, 44, 76);
+    target = add(add(position, line), [0, -0.12 * distance * Math.tan((fov * deg) / 2), 0]);
+  } else {
+    const home = p.follow
+      ? smoothed(shot, f, (s) => {
+          const list = p.ids.flatMap((id) => find(s, id) ?? []);
+          if (!list.length) return undefined;
+          if (p.hand !== undefined) return list[0].hands[p.hand];
+          return shot.type === 'insert' ? middle(list[0]) : mean(list.map((x) => x.at));
+        })
+      : ([0, 0, 0] as Vec);
+    // Movement is limited per second, so short cuts stay calm.
+    const run = Math.min(1, seconds / 1.6);
+    const zoom =
+      p.creep >= 0 ? 1 + p.creep * run * (1 - u) + p.punch * Math.exp(-f / 3.5) : 1 + p.creep * run * (1 - u) ** 2;
+    const yaw = p.yaw + p.sway * run * (u - 0.5) * deg;
+    distance = p.distance * zoom;
+    target = add(home, p.aim);
+    position = add(target, axes({ yaw, pitch: p.pitch }).back, distance);
+    position[1] = Math.max(0.12, position[1]);
+  }
+  const jolt: Vec = [
+    distance * (dx + 0.13 * shake * Math.sin(f * 2.9)),
+    distance * (dy + 0.13 * shake * Math.sin(f * 3.7 + 1)),
+    0,
+  ];
+  const now = shot.stage(f);
+  return {
+    // How far a group or giant pushed the camera beyond its usual distance.
+    extra: Math.max(0, distance - 8.5),
+    position: add(position, jolt, 0.4),
+    target: add(target, jolt),
+    fov,
+    // Who the camera is on; the first is the point of focus.
+    subjects: p.ids.flatMap((id) => find(now, id) ?? []),
+  };
+}
 
 // Where heads land on screen, from 0 at the top left to 1 at the bottom right.
 // Captions use this to stay off faces.
-export function headBoxes({ position, target }: { position: Vec; target: Vec }, subjects: Subject[]) {
-  const sub = (a: Vec, b: Vec): Vec => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-  const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export function headBoxes(
+  { position, target, fov = VIEW.fov }: { position: Vec; target: Vec; fov?: number },
+  subjects: Subject[],
+) {
+  return subjects.flatMap((s) => {
+    const { center, radius } = headOf(s);
+    const at = project({ position, target, fov }, center);
+    if (!at) return [];
+    const h = radius / (2 * at.depth * Math.tan((fov * deg) / 2)),
+      w = h / VIEW.aspect;
+    return [{ id: s.id, left: at.x - w, right: at.x + w, top: at.y - h, bottom: at.y + h }];
+  });
+}
+// A world point on screen, or null when it is behind the lens.
+export function project({ position, target, fov }: { position: Vec; target: Vec; fov: number }, p: Vec) {
   const cross = (a: Vec, b: Vec): Vec => [
     a[1] * b[2] - a[2] * b[1],
     a[2] * b[0] - a[0] * b[2],
     a[0] * b[1] - a[1] * b[0],
   ];
-  const unit = (a: Vec): Vec => {
-    const n = Math.hypot(...a) || 1;
-    return [a[0] / n, a[1] / n, a[2] / n];
-  };
+  const unit = (a: Vec): Vec => add([0, 0, 0], a, 1 / (Math.hypot(...a) || 1));
   const forward = unit(sub(target, position)),
     right = unit(cross(forward, [0, 1, 0])),
     up = cross(right, forward);
-  const tall = Math.tan((VIEW.fov * Math.PI) / 360);
-  return subjects.flatMap((s) => {
-    const { center, radius } = headOf(s);
-    const d = sub(center, position);
-    const depth = dot(d, forward);
-    if (depth < 0.1) return [];
-    const x = 0.5 + dot(d, right) / (2 * depth * tall * VIEW.aspect),
-      y = 0.5 - dot(d, up) / (2 * depth * tall);
-    const h = radius / (2 * depth * tall),
-      w = h / VIEW.aspect;
-    return [{ id: s.id, left: x - w, right: x + w, top: y - h, bottom: y + h }];
-  });
+  const d = sub(p, position);
+  const depth = dot(d, forward);
+  if (depth < 0.1) return null;
+  const tall = Math.tan((fov * deg) / 2);
+  return {
+    x: 0.5 + dot(d, right) / (2 * depth * tall * VIEW.aspect),
+    y: 0.5 - dot(d, up) / (2 * depth * tall),
+    depth,
+  };
 }

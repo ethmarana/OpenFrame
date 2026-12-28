@@ -1,10 +1,10 @@
 import { useLayoutEffect } from 'react';
 import { useThree } from '@react-three/fiber';
-import { Fog } from 'three';
+import { Fog, PerspectiveCamera } from 'three';
 import type { Snapshot } from '../scene/evaluate';
 
 const haze = new WeakMap<Fog, [number, number]>();
-export function CameraRig({ position, target, extra }: Snapshot['camera']) {
+export function CameraRig({ position, target, extra, fov }: Snapshot['camera']) {
   const camera = useThree((state) => state.camera);
   const scene = useThree((state) => state.scene);
   // Each set tunes its fog for one character. Move it back with the camera so
@@ -19,7 +19,11 @@ export function CameraRig({ position, target, extra }: Snapshot['camera']) {
   useLayoutEffect(() => {
     camera.position.set(...position);
     camera.lookAt(...target);
+    if (camera instanceof PerspectiveCamera && camera.fov !== fov) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
     camera.updateMatrixWorld();
-  }, [camera, ...position, ...target]);
+  }, [camera, fov, ...position, ...target]);
   return null;
 }
