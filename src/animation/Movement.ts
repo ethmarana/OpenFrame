@@ -161,7 +161,7 @@ export function perform(acts: Act[], f: number, layers: Layers = {}) {
       frames: act.end - act.start,
       target: act.target,
       side: act.side ?? (act.target && act.target[0] < 0 ? -1 : 1),
-      seat: act.seat ?? 0,
+      seat: act.seat ?? acts.findLast((a) => a.seat !== undefined && a.start <= f && f < a.end)?.seat ?? 0,
       load,
       partner: act.partner,
       leads: act.leads ?? true,

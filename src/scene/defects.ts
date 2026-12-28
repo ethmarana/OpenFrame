@@ -1,6 +1,7 @@
 import { fromTorso, SHOULDER, type Vec as Point } from '../animation/rig.ts';
 import type { CompiledScene } from './compile.ts';
-import { evaluate, wornAt, type Snapshot } from './evaluate.ts';
+import { library as moves } from '../animation/library.ts';
+import { evaluate, heldAt, wornAt, type Snapshot } from './evaluate.ts';
 import { project } from '../render/camera.ts';
 import { stageOf } from '../places/registry.ts';
 import { hiddenLayers } from '../places/stage.ts';
@@ -13,7 +14,7 @@ import { boxesOf, boxOf, boxOfSolid, covers, laid, outside, overlap, piecesOf, r
 export type Defect = {
   shot: number; // from 0
   frame: number; // of the video
-  kind: 'floating' | 'intersecting' | 'through' | 'worn' | 'face' | 'crowded' | 'covered' | 'unseen' | 'cut' | 'gaze';
+  kind: 'floating' | 'intersecting' | 'through' | 'worn' | 'face' | 'crowded' | 'covered' | 'unseen' | 'cut' | 'gaze' | 'use' | 'seat';
   ids: string[];
   amount: number; // in scene units, as a share, or in degrees for `gaze`
 };
@@ -36,10 +37,18 @@ export function defectsOf(scene: CompiledScene): Defect[] {
     const sitting = new Map<string, Set<string>>();
     for (const s of scene.shots.slice(0, line + 1))
       if (s.shot.location === shot.location) for (const e of s.shot.events) if (e.do === 'act' && typeof e.target === 'string') sitting.set(e.who, (sitting.get(e.who) ?? new Set()).add(e.target));
-    // Something in the air for a moment is being thrown or handed over.
+    // Whatever changes hands is in reach of both, so it never leaps through the air.
+    for (const [id, t] of scene.shots[line].objects)
+      for (const { start } of t.holds) {
+        if (start < 1 || start > last) continue;
+        const [was, now] = [start - 1, start].map((f) => placeIn(evaluate(scene, begin + f), id));
+        const gap = was && now ? Math.hypot(...sub(was, now)) : 0;
+        if (gap > 0.9) add({ shot: line, frame: begin + start, kind: 'use', ids: [id], amount: Math.min(9, gap) });
+      }
     for (const f of new Set([0, last >> 1, last])) {
       const frame = begin + f;
       const { actors, hidden: out, objects, camera, subjects } = evaluate(scene, frame);
+      // Something in the air for a moment is being thrown or handed over.
       const flying = (id: string) => {
         const holds = scene.shots[line].objects.get(id)!.holds.findLast((h) => h.start <= f);
         return Boolean(holds?.thrown && f < holds.thrown.until);
@@ -52,7 +61,15 @@ export function defectsOf(scene: CompiledScene): Defect[] {
         const feet = t.boxes.filter((b) => b.y0 < t.whole.y0 + 0.05);
         const gap = Math.min(...feet.flatMap((b) => below.filter((s) => s.y <= b.y0 + 0.05 && s.y > b.y0 - 6 && (covers(s.box, b.x, b.z) || overlap({ ...s.box, y0: 0, y1: 1 }, { ...b, y0: 0, y1: 1 }) > 0.02)).map((s) => b.y0 - s.y)), ground.floor.length ? Infinity : Math.max(0, t.whole.y0));
         const hung = ground.walls.some((w) => (t.whole.x - w.at[0]) * w.into[0] + (t.whole.z - w.at[2]) * w.into[2] < 0.2 + Math.max(t.whole.hx, t.whole.hz));
-        if (gap > DEEP && !hung && t.whole.y0 < 2.2) add({ shot: line, frame, kind: 'floating', ids: [t.id], amount: Math.min(9, gap) });
+        // A lap holds things as well.
+        const lap = actors.some((a) => [-1, 1].some((s) => {
+          const { top, knee, ankle } = a.m.leg(s);
+          const [from, to] = [worldOf(a, top), worldOf(a, knee ?? ankle)];
+          const u = Math.max(0, Math.min(1, dot(sub([t.whole.x, from[1], t.whole.z], from), sub(to, from)) / Math.max(1e-6, dot(sub(to, from), sub(to, from)))));
+          const on = from.map((v, k) => v + (to[k] - v) * u) as Point;
+          return a.m.hip[1] < -0.05 && Math.hypot(on[0] - t.whole.x, on[2] - t.whole.z) < 0.55 * a.scale && Math.abs(t.whole.y0 - on[1] - 0.2 * a.scale) < 0.3 * a.scale;
+        }));
+        if (gap > DEEP && !hung && !lap && t.whole.y0 < 2.2) add({ shot: line, frame, kind: 'floating', ids: [t.id], amount: Math.min(9, gap) });
         // A building stands among the scenery on purpose.
         const building = Math.max(t.whole.hx, t.whole.hz, (t.whole.y1 - t.whole.y0) / 2) > 4;
         const cut = (box: Box, boxes = t.boxes) => Math.max(0, ...boxes.map((b) => overlap(b, box)));
@@ -91,7 +108,6 @@ export function defectsOf(scene: CompiledScene): Defect[] {
         const gone = place && hiddenLayers(place, [camera.position]);
         const drawn = (place?.solids ?? []).filter((s) => s.part !== 'room' && !gone!.has(s.layer) && !(s.loose && shot.place!.cleared?.includes(s.loose))).map(boxOfSolid);
         const scenery = [...drawn, ...things.flatMap((t) => t.boxes)];
-        const reachOfArm = (a: Actor) => [-1, 1].map((s) => [worldOf(a, fromTorso([s * SHOULDER[0], SHOULDER[1], 0], a.m.trunk)), worldOf(a, a.m.hand(s))]);
         for (const { a } of bodies) {
           const head = (at: Point) => wornAt(a, { bone: 'head', at });
           const [middle, front] = [head([0, 0, 0]), head([0, 0, 0.3])];
@@ -128,6 +144,34 @@ export function defectsOf(scene: CompiledScene): Defect[] {
           if (type !== 'over-shoulder' && !seen && shown >= 2 && (!near || near.depth < 14)) add({ shot: line, frame, kind: 'cut', ids: [a.id], amount: shown / parts.length });
         }
       }
+      // Does everyone sit on a seat, and have what they use at their hands?
+      const solid = [...ground.fixed, ...ground.small.map((s) => s.box), ...(shot.place ? stageOf(shot.place).solids.map(boxOfSolid) : []), ...things.flatMap((t) => t.boxes)];
+      for (const { a, spot } of bodies)
+        for (const act of scene.shots[line].actors.get(a.id)!.acts.filter((x) => x.start <= f - 32 && f < x.end)) {
+          // A later gesture has taken the hands off it.
+          const freed = scene.shots[line].actors.get(a.id)!.acts.some((x) => x.start > act.start && x.start <= f && f < x.end + 12 && moves[x.action].layer === 'upper' && x.action !== act.action && moves[x.action].uses.some((u) => u === 'right arm' || u === 'left arm'));
+          if (act === scene.shots[line].actors.get(a.id)!.acts.findLast((x) => x.start <= f && moves[x.action].layer === 'body') && (act.action === 'sit' || act.action === 'rock') && Math.abs(a.m.hip[1]) > 0.01) {
+            const hips = outside(a.m.trunk.hip, spot);
+            const print = { ...boxOf({ min: [-0.12, 0, -0.12], max: [0.12, 1, 0.12] }, { ...spot, at: [hips[0], 0, hips[2]] }), y0: 0, y1: 1 };
+            const gap = act.seat === undefined ? 9 : Math.min(9, ...solid.filter((b) => overlap({ ...b, y0: 0, y1: 1 }, print) > 0.05).map((b) => Math.abs(b.y1 - hips[1])));
+            if (gap > 0.12 * Math.max(1, a.scale)) add({ shot: line, frame, kind: 'seat', ids: [a.id], amount: gap });
+          }
+          const hands = reachOfArm(a).map(([, hand]) => hand);
+          const gapTo = (boxes: Box[]) => Math.min(9, ...hands.flatMap((h) => boxes.map((b) => gapOf(b, h))));
+          if (!freed && act.action === 'type' && typeof act.target === 'string') {
+            const t = things.find((x) => x.id === act.target);
+            if (!t) continue;
+            const gap = gapTo(t.boxes);
+            const eyes = wornAt(a, { bone: 'head', at: [0, 0, 0] });
+            const way = shows(t.o) ? Math.atan2(eyes[0] - t.whole.x, eyes[2] - t.whole.z) : t.o.facing;
+            const behind = Math.abs(Math.atan2(Math.sin(way - t.o.facing), Math.cos(way - t.o.facing))) > 1.35;
+            if (gap > 0.35 * a.scale || behind) add({ shot: line, frame, kind: 'use', ids: [a.id, t.id], amount: behind ? 9 : gap });
+          }
+          if (!freed && moves[act.action].needs === 'object' && moves[act.action].mode === 'loop') {
+            const gap = Math.min(9, ...a.held.map((o) => gapTo(boxesOf(listOf(o), { at: heldAt(a, o), facing: a.facing + a.m.held.turn[1], scale: o.scale }))));
+            if (gap > 0.35 * a.scale) add({ shot: line, frame, kind: 'use', ids: [a.id, act.action], amount: gap });
+          }
+        }
       // Is everybody looking at something that makes sense right now?
       for (const { a } of bodies) {
         const t = scene.shots[line].actors.get(a.id)!;
@@ -162,7 +206,9 @@ export function defectsOf(scene: CompiledScene): Defect[] {
       bodies.forEach(({ a, spot, boxes }, i) => {
         for (const t of things) {
           if (sitting.get(a.id)?.has(t.id)) continue;
-          const deep = Math.max(0, ...boxes.flatMap((b) => t.boxes.map((x) => overlap(b, x))));
+          // Thighs hidden in the wood of a table top are as good as under it.
+          const tucked = (b: Box, x: Box) => a.m.hip[1] < -0.05 && b.y1 < x.y1 && b.y0 < x.y0;
+          const deep = Math.max(0, ...boxes.flatMap((b) => t.boxes.map((x) => (tucked(b, x) ? 0 : overlap(b, x)))));
           if (deep > DEEP) add({ shot: line, frame, kind: 'through', ids: [t.id, a.id], amount: deep });
         }
         for (const b of bodies.slice(0, i)) {
@@ -196,6 +242,20 @@ export function defectsOf(scene: CompiledScene): Defect[] {
 }
 
 type Actor = Snapshot['actors'][number];
+// Whether it has a screen that can be watched from the front only.
+const shows = (o: Pick<Thing, 'parts' | 'item'>) => (o.parts ?? (o.item?.model.type === 'parts' ? o.item.model.parts : [])).some((x) => x.screen);
+// Both arms, each from shoulder to hand.
+const reachOfArm = (a: Actor) => [-1, 1].map((s) => [worldOf(a, fromTorso([s * SHOULDER[0], SHOULDER[1], 0], a.m.trunk)), worldOf(a, a.m.hand(s))]);
+// How far a point is from a box; 0 inside it.
+const gapOf = (b: Box, [x, y, z]: Point) => {
+  const [dx, dz] = [x - b.x, z - b.z];
+  return Math.hypot(Math.max(0, Math.abs(dx * b.cos - dz * b.sin) - b.hx), Math.max(0, b.y0 - y, y - b.y1), Math.max(0, Math.abs(dx * b.sin + dz * b.cos) - b.hz));
+};
+// Where something is, in a hand or not.
+const placeIn = ({ actors, hidden, objects }: Snapshot, id: string): Point | undefined => {
+  for (const a of [...actors, ...hidden]) for (const o of a.held) if (o.id === id) return heldAt(a, o);
+  return objects.find((o) => o.id === id)?.at;
+};
 const sub = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a: Point, b: Point) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const mean = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];

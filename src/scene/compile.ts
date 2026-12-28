@@ -31,6 +31,7 @@ export type Act = {
   side?: number;
   seat?: number; // height of the seat above the ground, in world units
   look?: Vec; // where on its target the eyes go, when that is not the middle
+  upright?: boolean; // sits up a little for a high table
   desk?: number; // height of the table in front of a seat, at scale 1
   size?: number; // how large the character was on sitting down
   leads?: boolean;
@@ -182,6 +183,7 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
   const ended = new Map<string, number>();
   let underway: TimedEvent[] = [];
   let owed = 0;
+  const fetching = new Map<string, number>(); // who is on their way to something in reach of their hands, and until when
   const world = new Map(
     project.objects.map((o) => {
       const holder = o.holder ?? o.wornBy ?? null;
@@ -219,6 +221,7 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
       late = [];
       underway = [];
       owed = opened = base;
+      fetching.clear();
     }
 
     // An earlier track of this sentence, counted from the start of this shot.
@@ -446,6 +449,25 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
       return end;
     }
 
+    // Whoever is out of reach of something goes up to it first.
+    function near(id: string, goal: Vec, most: number, gap: number, f: number) {
+      const walk = actors.get(id)!.position.segments.at(-1);
+      if (walk && walk.end > f) f = Math.max(f, Math.min(walk.end, limit - TRANSFER));
+      const [x, , z] = pointAt(actors.get(id)!.position, f);
+      const size = sizeOf(id, f);
+      if (Math.hypot(goal[0] - x, goal[2] - z) <= most * size) return f;
+      const there = approach(id, goal, gap * size, f);
+      // Hurry when there is too little time left to arrive and still use the hands.
+      const way = actors.get(id)!.position.segments.at(-1)!;
+      const by = Math.max(way.start + 8, limit - TRANSFER - 2);
+      if (way.end !== there || there <= by) {
+        fetching.set(id, base + there + TRANSFER);
+        return there;
+      }
+      fetching.set(id, base + by + TRANSFER);
+      if ((Math.hypot(way.to[0] - way.from[0], way.to[2] - way.from[2]) * FPS) / (by - way.start) > 1.3 * speeds.walk) way.pace = 'run';
+      return (way.end = by);
+    }
     // A point under someone's chin, where the hands go to put something on.
     function chest(id: string, f: number): Vec {
       const { position, facing } = actors.get(id)!;
@@ -528,7 +550,9 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
             const { acts } = actors.get(id)!;
             const end = e.seconds ? Math.min(horizon, start + span) : horizon;
             // A one-shot action fits the time it is given. The rest repeat or hold.
-            const pace = mode === 'once' && e.seconds && e.action !== 'jump' ? Math.min(2, Math.max(0.6, length / span)) : undefined;
+            // Hands that meet stay together for as long as the sentence lasts.
+            const long = e.action === 'handshake' && !e.seconds ? Math.max(span, Math.min(length / 0.55, horizon - start)) : span;
+            const pace = mode === 'once' && (e.seconds || long > span) && e.action !== 'jump' ? Math.min(2, Math.max(0.55, length / long)) : undefined;
             // Reading or typing as the shot opens has been going on for a while.
             const under = start <= 2 && ready.has(e.action) ? 24 : 0;
             acts.push({ start: start - under, end: Math.max(start + 1, end), action: e.action, ...(pace ? { pace } : {}), ...more });
@@ -537,6 +561,11 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
             return fail(`${e.who} cannot ${e.action} on ${e.target}, who is a character; give a seat, a bed or a point`);
           if (moves[e.action].needs === 'object' && ![...objects.values()].some((o) => holdAt(o, f).holder === e.who || o.holds.at(-1)!.holder === e.who))
             notes.push(`${here}: ${e.who} has nothing in hand to ${e.action}`);
+          // First have it in hand, then use it.
+          if (moves[e.action].needs === 'object' && ![...objects.values()].some((o) => holdAt(o, f).holder === e.who && !holdAt(o, f).worn)) {
+            const coming = [...objects.values()].map((o) => o.holds.at(-1)!).find((h) => h.holder === e.who && !h.worn && h.start > f);
+            if (coming) f = Math.min(limit, coming.start + 3);
+          }
           const place = typeof e.target === 'string' ? spot(e.target, f) : e.target;
           if (e.target && !place) return fail(`${e.target} is not in this shot`);
           // Someone already on their way runs or sneaks there.
@@ -594,6 +623,8 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
         }
         case 'move': {
           const actor = actors.get(e.who)!;
+          // Whoever went to fetch or hand over something does that first.
+          f = Math.max(f, Math.min(limit, (fetching.get(e.who) ?? 0) - base));
           const from = pointAt(actor.position, f);
           const goal = typeof e.to === 'string' ? spot(e.to, f) : e.to;
           if (!goal) return fail(`${e.to} is not in this shot`);
@@ -642,15 +673,20 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
               return transfer(e.object, f, e.who, at);
             }
             if (holder) return fail(`${e.object} is held by ${holder}`);
+            // Down on the ground is further away for the hands.
+            f = at[1] - pointAt(actors.get(e.who)!.position, f)[1] < 0.5 * sizeOf(e.who, f) ? near(e.who, at, 0.95, 0.7, f) : near(e.who, at, 1.5, 0.95, f);
             face(e.who, at, f);
             hand(e.who, at, f);
             until(TRANSFER);
             return transfer(e.object, f, e.who, at);
           }
           if (holder !== e.who) return fail(`${e.who} does not hold ${e.object}`);
-          const mine = pointAt(actors.get(e.who)!.position, f);
+          if (e.do === 'put' && e.to) f = near(e.who, e.to, 1.7, 1, f);
+          let mine = pointAt(actors.get(e.who)!.position, f);
           if (e.do === 'give') {
             if (!actors.has(e.to) || e.to === e.who) return fail(`cannot give to ${e.to}`);
+            f = near(e.who, pointAt(actors.get(e.to)!.position, f), 2.9, 1.9, f);
+            mine = pointAt(actors.get(e.who)!.position, f);
             face(e.who, pointAt(actors.get(e.to)!.position, f), f);
             face(e.to, mine, f);
             const theirs = pointAt(actors.get(e.to)!.position, f);
@@ -770,7 +806,12 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
             return hold && !hold.holder ? [{ object, at: hold.at, scale: numberAt(t!.scale, f) }] : [];
           });
           const desk = deskAt({ props }, shot, tables, { at: final(a.position), facing: final(a.facing), scale: act.size }, act.seat / act.size);
-          if (desk !== undefined) act.desk = desk;
+          if (desk !== undefined) {
+            // At a high table they sit up, so that their arms stay below their face.
+            if (!act.upright) act.seat += Math.min(0.08, Math.max(0, desk - act.seat / act.size - 0.45)) * act.size;
+            act.upright = true;
+            act.desk = desk;
+          }
           else delete act.desk;
         }
 
