@@ -248,3 +248,17 @@ test('a wide keeps whoever talks in the picture, and a face is not filmed throug
   const desk = compile(make([], [{ location: 'classroom', caption: 'is it?', speaker: 'a', characters: [{ id: 'a', at: 'desk_3' }], camera: { type: 'close', target: ['a'] } }]));
   assert.deepEqual(defectsOf(desk).filter((d) => ['unseen', 'covered'].includes(d.kind)), []);
 });
+
+test('a letter is filmed from its reader\'s eyes, and close-ups see a face across a table', () => {
+  const scene = compile(make([{ id: 'letter', prop: 'note', holder: 'a' }], [
+    { characters: [{ id: 'a', at: [0, 0, 0.5] }], events: [{ do: 'act', who: 'a', action: 'read' }], camera: { type: 'insert', target: ['letter'] } },
+    { caption: 'well', speaker: 'b', characters: [{ id: 'a', at: [-0.9, 0, 0.5], facing: 90 }, { id: 'b', at: [1.1, 0, 0.5], facing: -90 }], camera: { type: 'close', target: ['b'] } },
+  ]));
+  const [letter, close] = [evaluate(scene, 30), evaluate(scene, 90)];
+  const [a] = letter.actors;
+  assert.ok(letter.camera.position[2] < a.position[2] + 0.9 && letter.camera.position[1] > 1.6, String(letter.camera.position));
+  const b = close.actors.find((x) => x.id === 'b');
+  const way = Math.atan2(close.camera.position[0] - b.position[0], close.camera.position[2] - b.position[2]);
+  assert.ok(Math.abs(Math.atan2(Math.sin(way - b.facing), Math.cos(way - b.facing))) < 1.2, String(way));
+  assert.deepEqual(defectsOf(scene).filter((d) => ['unseen', 'covered', 'cut'].includes(d.kind)), []);
+});

@@ -53,9 +53,11 @@ export function defectsOf(scene: CompiledScene): Defect[] {
         const gap = Math.min(...feet.flatMap((b) => below.filter((s) => s.y <= b.y0 + 0.05 && s.y > b.y0 - 6 && (covers(s.box, b.x, b.z) || overlap({ ...s.box, y0: 0, y1: 1 }, { ...b, y0: 0, y1: 1 }) > 0.02)).map((s) => b.y0 - s.y)), ground.floor.length ? Infinity : Math.max(0, t.whole.y0));
         const hung = ground.walls.some((w) => (t.whole.x - w.at[0]) * w.into[0] + (t.whole.z - w.at[2]) * w.into[2] < 0.2 + Math.max(t.whole.hx, t.whole.hz));
         if (gap > DEEP && !hung && t.whole.y0 < 2.2) add({ shot: line, frame, kind: 'floating', ids: [t.id], amount: Math.min(9, gap) });
+        // A building stands among the scenery on purpose.
+        const building = Math.max(t.whole.hx, t.whole.hz, (t.whole.y1 - t.whole.y0) / 2) > 4;
         const cut = (box: Box, boxes = t.boxes) => Math.max(0, ...boxes.map((b) => overlap(b, box)));
         const scenery = Math.max(0, ...[...ground.fixed, ...ground.small.filter((s) => !shot.place?.cleared?.includes(s.loose)).map((s) => s.box)].filter((b) => overlap(b, t.whole) > DEEP).map((b) => cut(b)));
-        if (scenery > DEEP) add({ shot: line, frame, kind: 'intersecting', ids: [t.id, shot.location], amount: scenery });
+        if (scenery > DEEP && !building) add({ shot: line, frame, kind: 'intersecting', ids: [t.id, shot.location], amount: scenery });
         for (const x of things.slice(0, i)) {
           if (overlap(x.whole, t.whole) <= DEEP || within({ ...t.o, list: listOf(t.o) }, { ...x.o, list: listOf(x.o) }) || within({ ...x.o, list: listOf(x.o) }, { ...t.o, list: listOf(t.o) })) continue;
           const deep = Math.max(0, ...x.boxes.map((b) => cut(b)));

@@ -344,7 +344,7 @@ function screenOf(eye: Vec, aim: Aim, fov: number) {
 }
 // What the finished picture looks like: bulky things close to the lens, somebody cut to
 // an arm or half a head by its edge, and people stacked behind the face it is about.
-function clutter(shot: Set, stage: Stage, ids: string[], eye: Vec, aim: Aim, fov: number) {
+function clutter(shot: Set, stage: Stage, ids: string[], eye: Vec, aim: Aim, fov: number, hide: string[] = []) {
   const { back } = axes(aim);
   const rect = screenOf(eye, aim, fov);
   const cube = (s: Subject): Box => {
@@ -355,7 +355,7 @@ function clutter(shot: Set, stage: Stage, ids: string[], eye: Vec, aim: Aim, fov
   const near = leads.length ? Math.min(...leads.map((r) => r.depth)) : Infinity;
   let cost = 0;
   for (const s of stage.people) {
-    if (ids.includes(s.id)) continue;
+    if (ids.includes(s.id) || hide.includes(s.id)) continue;
     const head = rect(cube(s));
     const parts = [bodyBox(s, 0.4), armBox(s, 0), armBox(s, 1)].flatMap((b) => rect(b) ?? []);
     const area = Math.max(0, ...parts.map((r) => share(r, PICTURE)));
@@ -625,8 +625,16 @@ function plan(shot: Set): Plan & { awkward?: number } {
         // The chest as well, or the slats of a chair back would do.
         [headOf(x).center, ...((x.lift ?? 0) < -0.2 && !reclined(x) ? [bodyPoint(x, 1.4)] : [])].flatMap((p) => [-0.42, 0.42].map((k) => add(p, axes({ yaw, pitch: 0 }).right, k * x.scale))),
       );
+      // Close on one of two people face to face, the other steps out of the way of the
+      // lens, as on a film set.
+      const hide = !intimate || !shot.round ? [] : [...new Set(looks.flatMap((f) => {
+        const s = shot.stage(f);
+        const eye = at(s);
+        const to = seen(s).filter((x) => !x.object).flatMap((x) => [headOf(x).center, bodyPoint(x, 1.5)]);
+        return s.people.filter((x) => !ids.includes(x.id) && [bodyBox(x, 0.6), armBox(x, 0), armBox(x, 1)].some((b) => inside(b, eye, 0.3) || to.some((p) => blocks(b, eye, p)))).map((x) => x.id);
+      }))];
       const awkward =
-        looks.reduce((n, f, i) => n + trouble(shot, [f], (s) => ({ eye: add(at(s), drift[i]), seen: seen(s), spots: cheeks(s) })), 0) / looks.length;
+        looks.reduce((n, f, i) => n + trouble(shot, [f], (s) => ({ eye: add(at(s), drift[i]), seen: seen(s), spots: cheeks(s), skip: hide })), 0) / looks.length + (hide.length ? 0.6 : 0);
       // Show as many faces as possible, and stand close when the shot is about them.
       const away = faces.reduce((n, a) => n + Math.max(0, Math.abs(wrap(yaw - a)) / deg - (facesAway ? 45 : 50)) / 40, 0) / faces.length;
       const middleOf = shot.stage(when[when.length >> 1]);
@@ -638,7 +646,7 @@ function plan(shot: Set): Plan & { awkward?: number } {
         (away || 0) * (facesAway ? 2 : intimate ? (lying ? 1 : 1.5) : 0.8) +
         (intimate ? distance / 12 : 0) +
         (eye[1] + (follow ? home[1] : 0) < 0.15 ? 2 : 0);
-      if (!best || cost < best.cost) cost += clutter(shot, middleOf, ids, at(middleOf), { yaw, pitch: tiltUsed }, fov);
+      if (!best || cost < best.cost) cost += clutter(shot, middleOf, ids, at(middleOf), { yaw, pitch: tiltUsed }, fov, hide);
       if (!best || cost < best.cost - 1e-9)
         best = {
           yaw,
@@ -651,6 +659,7 @@ function plan(shot: Set): Plan & { awkward?: number } {
           sway: style.sway,
           punch: type === 'reaction' ? 0.09 : 0,
           ids,
+          ...(hide.length ? { hide } : {}),
           cost,
           awkward,
         };

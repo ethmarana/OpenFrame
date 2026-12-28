@@ -263,6 +263,7 @@ function staged(scene: CompiledScene, compiled: CompiledShot, f: number, frame =
       held: held(id),
       worn: held(id, true).map((o) => ({ ...o, ...wornBy(fitOf(o, o.item), o.scale, item) })),
       speaking: shot.speaker === id,
+      reads: t.acts.some((a) => a.action === 'read' && a.start <= f && f < a.end),
     };
   });
   const objects = project.objects.flatMap((o) => {
@@ -309,7 +310,10 @@ export function heldAt(a: Pick<Performer, 'm' | 'position' | 'facing' | 'scale'>
 
 // The screen of something held, as it is in the world.
 function panelInHand(a: Performer, o: Performer['held'][number]): Panel | undefined {
-  const screen = roomOf(o).screen;
+  const { min, max, screen: lit } = roomOf(o);
+  // A page has no screen, but it is read the same way.
+  const page = o.item?.actions.includes('read') || a.reads;
+  const screen = lit ?? (page ? { center: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, max[2]] as Vec, size: [max[0] - min[0], max[1] - min[1]] as [number, number] } : undefined);
   if (!screen) return;
   const g = o.item?.attach.grip ?? [0, 0, 0];
   const [pitch, yaw] = a.m.held.turn;
