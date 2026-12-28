@@ -21,15 +21,16 @@ export type Subject = {
   object?: { size: Vec; holder?: string }; // set when the subject is an object
 };
 export type Box = { min: Vec; max: Vec };
+export type Solid = Box & { part?: string };
 export type Stage = { people: Subject[]; objects: Subject[] };
 export type Shot = {
   type: SceneCamera;
   targets: string[]; // empty frames everyone
   frames: number;
   stage: (f: number) => Stage; // must be the same function for every frame of a shot
-  // Large scenery that can hide someone, asked for once per shot. A place may list
-  // everything it has: small and distant things are left out here.
-  scenery?: () => readonly Box[];
+  // Scenery that can hide someone, asked for once per shot. A place may list every
+  // piece it is made of; see `bulk`.
+  scenery?: () => readonly Solid[];
   round?: boolean; // the place is complete on all sides, so any direction works
   storefront?: boolean; // show the shop above the character in wide shots
 };
@@ -352,9 +353,45 @@ function trouble(shot: Set, when: number[], place: (s: Stage) => { eye: Vec; see
   return cost / when.length;
 }
 
-// Scenery near the action that is tall enough to matter.
-const large = ({ min, max }: Box) =>
-  max[1] > 0.6 && min[1] < 9 && min[0] < 26 && max[0] > -26 && min[2] < 26 && max[2] > -26 && max[1] - min[1] > 0.3;
+// The bulk of some scenery: large pieces as they are, and clusters of small ones,
+// such as the leaves of a tree, as blocks. Low, flat and distant things are left
+// out, and so are the walls of a room, which are not drawn from behind.
+const REACH = 26,
+  CELL = 0.9;
+const bulks = new WeakMap<readonly Solid[], Box[]>();
+function bulk(all: readonly Solid[]) {
+  const known = bulks.get(all);
+  if (known) return known;
+  const out: Box[] = [];
+  const cells = new Map<string, Box & { n: number }>();
+  for (const b of all) {
+    const { min, max, part } = b;
+    if (part === 'room' || max[1] < 0.6 || min[1] > 9) continue;
+    if (min[0] > REACH || max[0] < -REACH || min[2] > REACH || max[2] < -REACH) continue;
+    const [w, h, d] = sub(max, min);
+    if (Math.max(w, h, d) > 1.4) {
+      if (h > 0.3 && Math.max(w, d) > 0.08) out.push(b);
+      continue;
+    }
+    const key = [0, 1, 2].map((i) => Math.floor((min[i] + max[i]) / 2 / CELL)).join();
+    const cell = cells.get(key);
+    if (!cell) cells.set(key, { min: [...min], max: [...max], n: 1 });
+    else {
+      cell.n++;
+      for (let i = 0; i < 3; i++) {
+        cell.min[i] = Math.min(cell.min[i], min[i]);
+        cell.max[i] = Math.max(cell.max[i], max[i]);
+      }
+    }
+  }
+  // A few stray leaves hide nothing.
+  for (const c of cells.values()) {
+    const [w, h, d] = sub(c.max, c.min);
+    if (h > 0.3 && (c.n > 3 || Math.max(w, d) > 0.5)) out.push(c);
+  }
+  bulks.set(all, out);
+  return out;
+}
 // What to try when scenery is in the way from every side: step in front of it.
 const closer: Partial<Record<SceneCamera, SceneCamera>> = {
   wide: 'push',
@@ -691,7 +728,7 @@ function planOf(shot: Shot) {
   const key = shot.type + '|' + shot.targets + '|' + shot.frames;
   const known = plans.get(shot.stage);
   if (known?.key === key) return known.plan;
-  const made = plan({ ...shot, solids: (shot.scenery?.() ?? []).filter(large) });
+  const made = plan({ ...shot, solids: bulk(shot.scenery?.() ?? []) });
   plans.set(shot.stage, { key, plan: made });
   return made;
 }
