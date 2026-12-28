@@ -61,12 +61,14 @@ script ─ splitScript ─ numbered pieces ─ provider (one call) ─ plan ─ 
 ```
 
 - **Wording cannot change.** `src/ai/script.mjs` cuts the script into numbered pieces and the model answers with numbers. `direct()` restores script order, copies the user's own text and reports any piece the model skipped.
+- **No key needed.** `src/ai/assistants.mjs` runs the signed-in Claude Code or Codex command-line tool in an empty folder. Claude Code gets no tools and Codex is read-only. API keys in the environment are not passed on, so nothing bills separately. Provider API keys remain an option.
+- **One button.** Make my video stages, narrates, renders 1080p and saves to `Movies/OpenFrame`.
 - **One call.** Unknown names, bad ranges, impossible actions and missing words are repaired locally (`repair`) and mentioned in the notes.
 - **Length follows the script.** Shots marked `auto` last as long as their line and actions need (`settle`, at most four seconds beyond the line). Setting the seconds by hand clears `auto`. The limit is still two minutes and 60 scenes.
 - **Gaps are reported.** Characters and places without a match appear as "Not in the library yet". Steps 2 and 3 replace that note with real models.
 - The plan schema has no optional or union fields, so one schema suits all three providers.
 
-Verified: 42 tests; the real desktop app driven from script to storyboard, save, reopen, edit and 540p export with the real narrator and a **mocked** AI reply; 23 stills of three old projects identical. Not verified: a live provider call, so the quality of real staging is unknown. The app lists and removes a scene's actions but cannot add or edit them yet.
+Verified: 44 tests; the real desktop app driven from script to storyboard, save, reopen, edit and 540p export with the real narrator and a **mocked** AI reply; 23 stills of three old projects identical. A live run through Claude Code turned a test script into a finished 1080p video in 67 seconds. Not verified: API-key providers and a full Codex run, whose request reached the service but met the account's usage limit. In that live run a tree partly hid a giant character, and scenery built by the AI could sit out of frame (step 4). The app lists and removes a scene's actions but cannot add or edit them yet.
 
 The earlier director, which wrote its own story from a short idea, was removed.
 

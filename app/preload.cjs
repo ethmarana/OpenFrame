@@ -1,6 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('story', {
   connect: (data) => ipcRenderer.invoke('story:connect', data),
+  assistants: () => ipcRenderer.invoke('story:assistants'),
   forget: () => ipcRenderer.invoke('story:forget'),
   plan: (data) => ipcRenderer.invoke('story:plan', data),
   save: (data) => ipcRenderer.invoke('story:save', data),

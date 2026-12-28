@@ -81,7 +81,11 @@ For a video from your own script, see **Turn a script into a video** below. The 
 
 ## Turn a script into a video
 
-Open **AI director**. Choose a provider, enter a model ID that supports structured JSON output, enter your own API key and click **Use key**. Paste your whole script, up to 12,000 characters, and click **Create scenes**. Write the scenes in order with the surroundings and what happens:
+Open **AI director**, paste your whole script (up to 12,000 characters) and click **Make my video**. OpenFrame stages it, records the narration, renders a 1080p MP4 and shows it in `Movies/OpenFrame`. **Only create scenes** stops at the storyboard so you can edit first.
+
+No API key is needed if [Claude Code](https://claude.com/claude-code) or Codex is installed and signed in on your computer; it uses that plan. You can also choose OpenAI, Anthropic or Gemini with your own key and a model ID that supports structured JSON output.
+
+Write the scenes in order with the surroundings and what happens:
 
 > Scene 1: a busy market. Kit walks up to a fruit seller.
 > Narrator: Kit only wanted one apple.
@@ -90,7 +94,7 @@ Open **AI director**. Choose a provider, enter a model ID that supports structur
 
 Your wording is kept exactly. The narrator reads it unless the script says a character speaks. Labels are optional; plain prose is read as narration. Each scene lasts as long as its line and actions need, up to two minutes in total. Characters and places currently come from the built-in cast and sets, and the notes above the storyboard list anything that had no match or was left out.
 
-Click a scene to change its location, camera, speaker, lighting or line, or to remove an action. The script goes to the chosen provider, and API charges may apply. If the answer is unusable the editor keeps the old project. Clear your key with **Forget key**.
+Click a scene to change its location, camera, speaker, lighting or line, or to remove an action. The script goes to the assistant or provider you chose. API charges apply only with a key. If the answer is unusable the editor keeps the old project. Clear your key with **Forget key**.
 
 ### Add a costume or a set
 

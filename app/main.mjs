@@ -1,9 +1,10 @@
-import { app, BrowserWindow, ipcMain, dialog, session } from 'electron';
+import { app, BrowserWindow, ipcMain, dialog, session, shell } from 'electron';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { rename, rm, writeFile, readFile, stat } from 'node:fs/promises';
+import { access, mkdir, rename, rm, writeFile, readFile, stat } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { credentials, generate } from '../src/ai/providers.mjs';
+import { assistants, installed } from '../src/ai/assistants.mjs';
 
 import { AudioError } from '../src/audio/kokoro.mjs';
 import { studioMixer } from '../src/audio/score.mjs';
@@ -81,7 +82,9 @@ app
       connection = null;
       return { ok: true };
     });
+    listen('assistants', installed);
     listen('plan', async ({ mode, prompt }) => {
+      if (Object.hasOwn(assistants, mode)) return generate({ provider: mode }, prompt);
       if (!connection || connection.provider !== mode)
         return { error: 'Set a key for this provider first.' };
       return generate(connection, prompt);
@@ -118,14 +121,28 @@ app
       }
     });
     listen('prepare', (data) => mix(data, stage));
-    listen('export', async ({ episode, quality }) => {
+    // One-click videos go to Movies/OpenFrame under a name that is not taken.
+    async function freshPath(title) {
+      const folder = join(app.getPath('videos'), 'OpenFrame');
+      await mkdir(folder, { recursive: true });
+      const name = title.replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 60) || 'Video';
+      for (let n = 1; ; n++) {
+        const path = join(folder, name + (n > 1 ? ' ' + n : '') + '.mp4');
+        if (await access(path).then(() => false, () => true)) return path;
+      }
+    }
+    listen('export', async ({ episode, quality, quick }) => {
       const ep = checked(episode);
-      const result = await dialog.showSaveDialog(win, {
-        defaultPath: 'story.mp4',
-        filters: [{ name: 'MP4 video', extensions: ['mp4'] }],
-      });
-      if (result.canceled || !result.filePath) return { canceled: true };
-      const path = result.filePath;
+      let path;
+      if (quick) path = await freshPath(ep.title);
+      else {
+        const result = await dialog.showSaveDialog(win, {
+          defaultPath: 'story.mp4',
+          filters: [{ name: 'MP4 video', extensions: ['mp4'] }],
+        });
+        if (result.canceled || !result.filePath) return { canceled: true };
+        path = result.filePath;
+      }
       if (!path.toLowerCase().endsWith('.mp4')) return { error: 'Choose a name ending in .mp4.' };
       const temp = path + '.' + randomUUID() + '.mp4';
       try {
@@ -140,7 +157,8 @@ app
           (data) => mix(data, stage),
         );
         await rename(temp, path);
-        return { ok: true };
+        if (quick) shell.showItemInFolder(path);
+        return { ok: true, path };
       } finally {
         await rm(temp, { force: true }).catch(() => {});
       }

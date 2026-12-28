@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { plan, instructions, direct, MAX_SCRIPT } from './director.mjs';
+import { ask, assistants, AssistantError } from './assistants.mjs';
 import { splitScript, numbered } from './script.mjs';
 
 export const credentials = z.strictObject({
@@ -17,9 +18,11 @@ export const credentials = z.strictObject({
 });
 const { $schema, ...schema } = z.toJSONSchema(plan, { target: 'draft-7' });
 
+const readScript = (prompt) => splitScript(z.string().trim().min(1).max(MAX_SCRIPT).parse(prompt));
+
 export function requestFor(config, prompt) {
   const { provider, key, model } = credentials.parse(config);
-  const script = splitScript(z.string().trim().min(1).max(MAX_SCRIPT).parse(prompt));
+  const script = readScript(prompt);
   const input = numbered(script);
   const system = instructions();
   // Room for reasoning plus roughly one scene per piece of script.
@@ -90,15 +93,23 @@ export function readPlan(provider, result) {
   return plan.parse(JSON.parse(text));
 }
 
-export async function generate(config, prompt, send = fetch) {
-  let request;
+// `config` is an API connection, or { provider: 'claude' | 'codex' } to use the
+// assistant installed on this computer.
+export async function generate(config, prompt, send = fetch, consult = ask) {
+  const local = Object.hasOwn(assistants, config.provider);
+  let request, script;
   try {
-    request = requestFor(config, prompt);
+    script = readScript(prompt);
+    if (!local) request = requestFor(config, prompt);
   } catch {
     return { error: 'Use a script of up to ' + MAX_SCRIPT.toLocaleString('en-US') + ' characters.' };
   }
   let raw;
   try {
+    if (local) {
+      const text = await consult(config.provider, { system: instructions(), input: numbered(script), schema });
+      return finish(plan.parse(JSON.parse(text)), script);
+    }
     const { url, headers, body } = request;
     const r = await send(url, {
       method: 'POST',
@@ -109,11 +120,15 @@ export async function generate(config, prompt, send = fetch) {
     });
     if (!r.ok) return { error: 'Provider HTTP ' + r.status + '. Check key, model access and quota.' };
     raw = readPlan(config.provider, await r.json());
-  } catch {
+  } catch (error) {
+    if (error instanceof AssistantError) return { error: error.message };
     return { error: 'No usable answer. Check the network and that the model supports structured output.' };
   }
+  return finish(raw, script);
+}
+function finish(raw, script) {
   try {
-    return direct(raw, splitScript(prompt.trim()));
+    return direct(raw, script);
   } catch (error) {
     // Schema errors are long lists; our own messages are written for people.
     const own = error instanceof Error && error.constructor === Error;

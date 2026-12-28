@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { direct } from '../src/ai/director.mjs';
 import { generate, requestFor, readPlan } from '../src/ai/providers.mjs';
+import { ask, cleanEnv } from '../src/ai/assistants.mjs';
+import { writeFileSync } from 'node:fs';
 import { splitScript, pieceText, wording } from '../src/ai/script.mjs';
 import { prepareAudio } from '../src/audio/score.mjs';
 import { compile } from '../src/scene/compile.ts';
@@ -138,7 +140,7 @@ test('model mistakes are repaired or reported locally', () => {
     script,
   );
   assert.equal(odd.episode.shots[1].label.length, 12);
-  assert.deepEqual(odd.episode.shots[1].events.map((e) => [e.do, e.at]), [['act', 0]]);
+  assert.deepEqual(odd.episode.shots[1].events.map((e) => [e.do, e.at]), [['face', 0], ['act', 0]]);
   assert.ok(odd.notes.some((n) => n.startsWith('2 impossible')));
   assert.throws(() => direct({ ...demo, scenes: [] }, script), /no scenes/);
   assert.throws(() => direct({ ...demo, file: 'a.js' }, script));
@@ -190,6 +192,38 @@ test('refusals, incomplete and oversized requests produce no plan', async () => 
   assert.throws(() => requestFor(cfg('other'), 'test'));
   const r = await generate(cfg('openai'), 'x'.repeat(12001), () => assert.fail('must not send'));
   assert.match(r.error, /12,000/);
+});
+test('a signed-in assistant stages the script without a key', async () => {
+  const seen = {};
+  const exec = (tool) => async (path, args, input) => {
+    seen[tool] = { args, input };
+    if (tool === 'claude') return { code: 0, out: JSON.stringify({ structured_output: demo }), err: '' };
+    writeFileSync(args[args.indexOf('-o') + 1], JSON.stringify(demo));
+    return { code: 0, out: '', err: '' };
+  };
+  for (const tool of ['claude', 'codex']) {
+    const r = await generate({ provider: tool }, source, () => assert.fail('no web request'), (t, q) =>
+      ask(t, q, exec(t), async () => '/bin/' + t),
+    );
+    assert.deepEqual(r, direct(demo, script));
+    assert.ok(seen[tool].input.includes('[4] Kit only wanted one apple.'));
+    assert.ok(!seen[tool].args.some((a) => a.includes('Kit only wanted')), 'the script stays off the command line');
+  }
+  assert.equal(seen.claude.args[seen.claude.args.indexOf('--tools') + 1], '');
+  assert.equal(seen.codex.args[seen.codex.args.indexOf('--sandbox') + 1], 'read-only');
+});
+test('assistant problems are explained and stray keys are not passed on', async () => {
+  const fail = async (err, path = '/bin/claude') =>
+    (await generate({ provider: 'claude' }, source, fetch, (t, q) =>
+      ask(t, q, async () => ({ code: 1, out: '', err }), async () => path),
+    )).error;
+  assert.match(await fail('Not logged in · Please run /login'), /signed out/);
+  assert.match(await fail('usage limit reached'), /usage limit/);
+  assert.match(await fail('', null), /not installed/);
+  assert.deepEqual(cleanEnv({ PATH: 'p', ANTHROPIC_API_KEY: 'x', OPENAI_API_KEY: 'x', CLAUDECODE: '1', CODEX_HOME: 'h' }), {
+    PATH: 'p',
+    CODEX_HOME: 'h',
+  });
 });
 test('a rate limit triggers one call and returns no credentials', async () => {
   let calls = 0;

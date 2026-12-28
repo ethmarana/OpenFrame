@@ -36,12 +36,21 @@ const decimal = (f) => Number((f / FPS).toFixed(2));
 const pointIn = (film, i) => film.shots.slice(0, i).reduce((v, s) => v + s.frames, 0);
 function Director({ busy, run, accept, close, canReplace, projectAudio }) {
   const [soundtrack, chooseSoundtrack] = useState('auto');
-  const [provider, setProvider] = useState('openai'),
+  const [provider, setProvider] = useState('claude'),
     [model, setModel] = useState(''),
     [ready, setReady] = useState(false);
   const [prompt, setPrompt] = useState(''),
     [msg, say] = useState('');
   const key = useRef(null);
+  const [found, setFound] = useState({ claude: true, codex: true });
+  const local = provider === 'claude' || provider === 'codex';
+  useEffect(() => {
+    window.story.assistants().then((r) => {
+      if (r.error) return;
+      setFound(r);
+      if (!r.claude) setProvider(r.codex ? 'codex' : 'openai');
+    });
+  }, []);
   async function forget() {
     await window.story.forget();
     setReady(false);
@@ -67,12 +76,12 @@ function Director({ busy, run, accept, close, canReplace, projectAudio }) {
       const r = await task;
       if (r.ok) {
         setReady(true);
-        say('Key in memory. Create scenes to test it.');
+        say('Key in memory. Make a video to test it.');
       }
       return r;
     });
   }
-  function generate() {
+  function generate(finish) {
     if (!canReplace()) return;
     execute(async () => {
       say('Staging your script… Long scripts can take a few minutes.');
@@ -89,7 +98,7 @@ function Director({ busy, run, accept, close, canReplace, projectAudio }) {
             : soundtrack === 'silent'
               ? defaultAudio
               : projectAudio;
-        await accept({ ...r.episode, audio }, r.notes ?? []);
+        return accept({ ...r.episode, audio }, r.notes ?? [], finish);
       }
       return r;
     });
@@ -104,9 +113,15 @@ function Director({ busy, run, accept, close, canReplace, projectAudio }) {
       </div>
       <div className="pair">
         <Choose
-          label="Provider"
-          items={['openai', 'anthropic', 'gemini']}
-          names={{ openai: 'OpenAI' }}
+          label="Made with"
+          items={['claude', 'codex', 'openai', 'anthropic', 'gemini']}
+          names={{
+            claude: 'Claude Code · no key' + (found.claude ? '' : ' (not installed)'),
+            codex: 'Codex · no key' + (found.codex ? '' : ' (not installed)'),
+            openai: 'OpenAI API key',
+            anthropic: 'Anthropic API key',
+            gemini: 'Gemini API key',
+          }}
           value={provider}
           onChange={(v) =>
             execute(async () => {
@@ -115,27 +130,31 @@ function Director({ busy, run, accept, close, canReplace, projectAudio }) {
             })
           }
         />
-        <label>
-          Model ID
-          <input
-            value={model}
-            disabled={ready}
-            onChange={(e) => setModel(e.target.value)}
-            placeholder="Structured output model"
-          />
-        </label>
-      </div>
-      <div className="row">
-        {ready ? (
-          <p>Key held for this session</p>
-        ) : (
+        {!local && (
           <label>
-            Session key
-            <input type="password" ref={key} autoComplete="off" placeholder="Provider API key" />
+            Model ID
+            <input
+              value={model}
+              disabled={ready}
+              onChange={(e) => setModel(e.target.value)}
+              placeholder="Structured output model"
+            />
           </label>
         )}
-        <button onClick={connect}>{ready ? 'Forget key' : 'Use key'}</button>
       </div>
+      {!local && (
+        <div className="row">
+          {ready ? (
+            <p>Key held for this session</p>
+          ) : (
+            <label>
+              Session key
+              <input type="password" ref={key} autoComplete="off" placeholder="Provider API key" />
+            </label>
+          )}
+          <button onClick={connect}>{ready ? 'Forget key' : 'Use key'}</button>
+        </div>
+      )}
       <label>
         Your script{' '}
         <small>
@@ -169,18 +188,21 @@ function Director({ busy, run, accept, close, canReplace, projectAudio }) {
           (soundtrack === 'project' && projectAudio && projectAudio.narrator !== 'off')) &&
           'Local narration downloads about 93 MB on first use. '}
         Your words are kept exactly. The narrator reads them unless the script says a character speaks.
-        The video can run up to two minutes. Create scenes sends your script to the chosen provider, and API
-        charges may apply. A successful result replaces the storyboard.
+        The video can run up to two minutes. Your script is sent to the assistant above.{' '}
+        {local ? 'It uses the plan you are signed in with.' : 'API charges may apply.'} A successful result replaces the storyboard.
       </p>
-      <button
-        disabled={
-          !ready ||
-          !prompt.trim()
-        }
-        onClick={generate}
-      >
-        Create scenes
-      </button>
+      <div className="buttons">
+        <button disabled={!(ready || local) || !prompt.trim()} onClick={() => generate(true)}>
+          Make my video
+        </button>
+        <button
+          className="pale"
+          disabled={!(ready || local) || !prompt.trim()}
+          onClick={() => generate(false)}
+        >
+          Only create scenes
+        </button>
+      </div>
       <p role="status">{msg}</p>
     </fieldset>
   );
@@ -850,18 +872,24 @@ function Studio() {
           run={run}
           close={() => showDirector(false)}
           projectAudio={ep.audio}
-          accept={async (project, found) => {
+          accept={async (project, found, finish) => {
             project = { ...project, characterStyle: ep.characterStyle ?? 'town' };
             replace(project);
             setNotes(found);
             if (project.audio && (project.audio.narrator !== 'off' || project.audio.effects)) {
               try {
                 const result = await prepare(project, 0);
-                if (result.error) say(result.error);
+                if (result.error) return result;
+                project = result.episode;
               } catch {
-                say('Storyboard ready. Open Voice & sound to retry audio.');
+                return { error: 'Storyboard ready. Open Voice & sound to retry audio.' };
               }
             }
+            if (!finish) return;
+            say('Rendering…');
+            const r = await window.story.exportVideo({ episode: project, quality: 'full', quick: true });
+            if (r.ok) say('Video saved to ' + r.path);
+            return r;
           }}
           canReplace={confirmReplace}
         />
