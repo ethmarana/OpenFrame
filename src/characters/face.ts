@@ -152,7 +152,7 @@ export function drawFace(c: CanvasRenderingContext2D, state: FaceState) {
     else if (look.iris) {
       c.save();
       c.translate(d * 57, 22 - 5 * s);
-      c.scale(d, 1 + 0.24 * s);
+      c.scale(d * 1.25, 1.3 + 0.24 * s);
       const tilt = expression === 'sad' ? 0.23 : expression === 'angry' ? -0.28 : 0;
       c.rotate(tilt);
       if (expression === 'smug') c.scale(1, 0.62);

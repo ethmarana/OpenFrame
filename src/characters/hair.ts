@@ -373,20 +373,22 @@ export function styleLocks(style: Look['hair']['style'], length = 1, volume = 1,
     // Split the crown down the middle. Each ribbon follows the scalp before
     // coiling over the shoulders, with shorter curls framing the cheeks.
     for (const d of [-1, 1]) {
-      spread(18, 0.73, Math.PI).forEach((angle, i) => {
+      spread(13, 0.73, Math.PI).forEach((angle, i) => {
         const seed = i + 42 * d;
         const lock = fall({
-          root: part(0.025 * d, i, 18), a: angle * d,
+          root: part(0.025 * d, i, 13), a: angle * d,
           end: -(1.62 + wild(seed) * 0.48 - (i < 2 ? 0.32 : 0)) * length,
-          width: 0.093, layer: 0.035 * (i % 2), lift: 0.108 * v, clear,
+          width: 0.068, layer: 0.06 * (i % 2), lift: 0.108 * v, clear,
         });
         list.push({
-          ...lock, steps: 43, thick: 0.72, blunt: 0.39, shade: 0.72 + 0.58 * rnd(seed),
+          ...lock, steps: 64, thick: 0.92, blunt: 0.48, shade: 0.72 + 0.58 * rnd(seed),
           path: (u) => {
             const [x, y, z] = lock.path(u);
-            const phase = (4.7 + wild(seed) * 1.2) * 2 * Math.PI * u + seed;
-            const r = 0.052 * v * smooth(0, 0.35, u);
-            return [x + d * r * Math.cos(phase), y, z + r * Math.sin(phase)];
+            const phase = (8.5 + wild(seed) * 1.4) * 2 * Math.PI * u + seed;
+            const r = 0.079 * v * smooth(0, 0.28, u);
+            // Tilt each coil so the strand loops back up in front view.
+            const loop = r * Math.sin(phase);
+            return [x + d * r * Math.cos(phase), y + 0.7 * loop, z + 0.78 * loop];
           },
         });
       });

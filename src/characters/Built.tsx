@@ -221,7 +221,9 @@ export function BuiltTorso({ look, cloth, stride, lap = 0, rise = 0 }: { look: L
       )}
       {necklace && (
         <>
-          <mesh castShadow position={[0, 0.93, z - 0.1]} rotation={[-0.35, 0, Math.PI]}>
+          <mesh castShadow position={top.style === 'sundress' ? [0, 1, z + 0.024] : [0, 0.93, z - 0.1]}
+            rotation={top.style === 'sundress' ? [-0.055, 0, Math.PI] : [-0.35, 0, Math.PI]}
+            scale={top.style === 'sundress' ? [1.48, 1.12, 1] : undefined}>
             <torusGeometry args={[0.42, 0.018, 8, 32, Math.PI]} />
             <meshStandardMaterial color={necklace.trim} roughness={0.3} />
           </mesh>
