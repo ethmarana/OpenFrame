@@ -113,16 +113,21 @@ const scaled = (v: Vec, k: number) => v.map((x) => x * k) as Vec;
 // People given marks inside each other step apart, each by half.
 export function spread(draft: CompiledScene): PlacedProject {
   let changed = false;
+  const known = new Set<string>();
   const shots = draft.shots.map(({ shot, actors }) => {
-    const given = shot.characters.filter((c) => c.at && !c.seat && actors.has(c.id));
+    // Whoever comes in without a mark is put in line, and may be moved like the others.
+    const fresh = new Set(shot.characters.filter((c) => !c.at && !c.seat && !known.has(shot.location + ':' + c.id)).map((c) => c.id));
+    for (const c of shot.characters) known.add(shot.location + ':' + c.id);
+    const given = shot.characters.filter((c) => (c.at || fresh.has(c.id)) && !c.seat && actors.has(c.id));
     if (!given.length || actors.size < 2) return shot;
     const people = [...actors].map(([id, t]) => {
       const c = shot.characters.find((x) => x.id === id);
       const scale = drawnScale(t, 0);
       const sits = c?.seat || shot.events.some((e) => e.do === 'act' && e.who === id && (moves[e.action].seat || moves[e.action].target === 'partner'));
-      return { id, free: given.some((g) => g.id === id) && !sits, busy: t.acts.some((a) => moves[a.action].object), at: [...pointAt(t.position, 0)] as Vec, facing: t.facing.initial, scale, down: t.acts.some((a) => moves[a.action].layer === 'body' && (a.start <= 0 || moves[a.action].posture)) };
+      return { id, free: given.some((g) => g.id === id) && !sits, busy: t.acts.some((a) => moves[a.action].object), at: [...pointAt(t.position, 0)] as Vec, facing: t.facing.initial, scale, down: t.acts.some((a) => moves[a.action].layer === 'body' && (a.start <= 0 || moves[a.action].posture)), settled: t.acts.some((a) => a.start < 0 && a.seat !== undefined && (a.action === 'sit' || a.action === 'rock')) };
     });
-    const body = (p: (typeof people)[number]) => boxOf({ min: [-0.95, 0, -0.32], max: [0.95, 2, p.busy ? 0.6 : 0.36] }, p);
+    // Knees, elbows and what is in the lap of someone on a chair take up room as well.
+    const body = (p: (typeof people)[number]) => boxOf(p.settled ? { min: [-1.1, 0, -1.2], max: [1.1, 2, 0.6] } : { min: [-0.95, 0, -0.32], max: [0.95, 2, p.busy ? 0.6 : 0.36] }, p);
     const { fixed } = groundOf(shot);
     const blocked = (b: Box) => fixed.some((x) => overlap(x, b) > 0.05);
     for (let round = 0; round < 12; round++) {
@@ -130,7 +135,7 @@ export function spread(draft: CompiledScene): PlacedProject {
       for (let i = 0; i < people.length; i++)
         for (let j = 0; j < i; j++) {
           const [a, b] = [people[i], people[j]];
-          if ((!a.free && !b.free) || a.down || b.down || overlap(body(a), body(b)) < 0.02) continue;
+          if ((!a.free && !b.free) || (a.down && !a.settled) || (b.down && !b.settled) || overlap(body(a), body(b)) < 0.02) continue;
           // Side by side people stay in line, and others keep one behind the other.
           const flip = b.at[0] > a.at[0] || (b.at[0] === a.at[0] && b.id > a.id) ? -1 : 1;
           const deep = b.at[2] > a.at[2] ? -1 : 1;
@@ -150,7 +155,7 @@ export function spread(draft: CompiledScene): PlacedProject {
       if (!any) break;
     }
     const to = new Map(people.filter((p) => p.free).map((p) => [p.id, p.at.map((v) => +v.toFixed(3)) as Vec]));
-    return { ...shot, characters: shot.characters.map((c) => (c.at && to.has(c.id) ? { ...c, at: to.get(c.id)! } : c)) };
+    return { ...shot, characters: shot.characters.map((c) => ((c.at || fresh.has(c.id)) && to.has(c.id) ? { ...c, at: to.get(c.id)! } : c)) };
   });
   return changed ? { ...draft.project, shots } : draft.project;
 }

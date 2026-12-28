@@ -371,6 +371,7 @@ export function evaluate(scene: CompiledScene, frame: number) {
         const people = [0, shot.frames >> 1, shot.frames - 1].flatMap((at) => stage(at).people);
         return top ? top + raisedBy(top, Math.max(1, ...people.map((s) => s.scale))) : Infinity;
       },
+      speaker: shot.speaker,
       round: Boolean(shot.place),
       storefront: shot.location === 'bakery',
     },

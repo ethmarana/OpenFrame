@@ -145,10 +145,13 @@ export function leaves(b: Builder, y: number, n: number, reach: number, greens =
 }
 const topped = z.array(z.enum(things)).max(12).default([]);
 // Spread things along a surface.
-function dress(b: Builder, list: readonly string[], w: number, y: number, zed = 0, jitter = 0.08) {
+function dress(b: Builder, list: readonly string[], w: number, y: number, zed = 0, jitter = 0.08, sitter = false) {
   list.forEach((kind, i) => {
-    const x = list.length === 1 ? 0 : (i / (list.length - 1) - 0.5) * (w - 0.9);
-    b.put([x, y, zed + b.rand.between(-jitter, jitter)], b.rand.between(-14, 14), () => thing(b, kind, [0, 0, 0]));
+    // A screen on a desk faces whoever sits there, on the -z side. A laptop stands
+    // a little aside, so the lid leaves their face free.
+    const own = sitter && (kind === 'laptop' || kind === 'monitor');
+    const x = list.length === 1 ? (own && kind === 'laptop' ? w / 2 - 0.5 : 0) : (i / (list.length - 1) - 0.5) * (w - 0.9);
+    b.put([x, y, zed + b.rand.between(-jitter, jitter)], own ? 180 + 28 * Math.sign(Math.round(x * 10)) : b.rand.between(-14, 14), () => thing(b, kind, [0, 0, 0]));
   });
 }
 export const furniture = {
@@ -225,7 +228,7 @@ export const furniture = {
           }
         }
       }
-      dress(b, p.things, p.width, h, 0, 0.12);
+      dress(b, p.things, p.width, h, 0, 0.12, true);
       b.rest([0, h, 0], [p.width * 0.8, d * 0.7]);
     },
   ),

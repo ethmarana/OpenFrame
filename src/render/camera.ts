@@ -38,6 +38,7 @@ export type Shot = {
   // piece it is made of; see `bulk`.
   scenery?: () => readonly Solid[];
   ceiling?: () => number; // how high the room is, asked for once per shot
+  speaker?: string; // who talks, and belongs in a wide shot
   round?: boolean; // the place is complete on all sides, so any direction works
   quiet?: number; // frame at which the last word of the shot ends
   storefront?: boolean; // show the shop above the character in wide shots
@@ -309,6 +310,63 @@ function blocks({ min, max }: Box, from: Vec, to: Vec) {
 }
 const inside = ({ min, max }: Box, p: Vec, gap: number) => p.every((v, i) => v > min[i] - gap && v < max[i] + gap);
 
+// Level and square to the line of sight.
+const sideways = (eye: Vec, p: Vec): Vec => {
+  const [x, z] = [p[0] - eye[0], p[2] - eye[2]];
+  const n = Math.hypot(x, z) || 1;
+  return [-z / n, 0, x / n];
+};
+type Rect = { left: number; right: number; top: number; bottom: number; depth: number };
+const share = (a: Rect, b: Rect) =>
+  Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+const PICTURE: Rect = { left: 0, right: 1, top: 0, bottom: 1, depth: 0 };
+// What the finished picture looks like: bulky things close to the lens, somebody cut to
+// an arm or half a head by its edge, and people stacked behind the face it is about.
+function clutter(shot: Set, stage: Stage, ids: string[], eye: Vec, aim: Aim, fov: number) {
+  const { back, right, up } = axes(aim);
+  const tall = Math.tan((fov * deg) / 2);
+  const rect = (b: Box): Rect | null => {
+    const out: Rect = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity, depth: 0 };
+    let ahead = false;
+    for (let i = 0; i < 8; i++) {
+      const d = sub([i & 1 ? b.max[0] : b.min[0], i & 2 ? b.max[1] : b.min[1], i & 4 ? b.max[2] : b.min[2]], eye);
+      const z = -dot(d, back);
+      if (z > 0.1) ahead = true;
+      const k = 1 / (2 * Math.max(0.1, z) * tall);
+      const [x, y] = [0.5 + (dot(d, right) * k) / VIEW.aspect, 0.5 - dot(d, up) * k];
+      out.left = Math.min(out.left, x);
+      out.right = Math.max(out.right, x);
+      out.top = Math.min(out.top, y);
+      out.bottom = Math.max(out.bottom, y);
+      out.depth += z / 8;
+    }
+    return ahead ? out : null;
+  };
+  const cube = (s: Subject): Box => {
+    const { center: c, radius: r } = headOf(s);
+    return { min: [c[0] - 0.8 * r, c[1] - r, c[2] - 0.8 * r], max: [c[0] + 0.8 * r, c[1] + r, c[2] + 0.8 * r] };
+  };
+  const leads = stage.people.filter((s) => ids.includes(s.id)).flatMap((s) => rect(cube(s)) ?? []);
+  const near = leads.length ? Math.min(...leads.map((r) => r.depth)) : Infinity;
+  let cost = 0;
+  for (const s of stage.people) {
+    if (ids.includes(s.id)) continue;
+    const head = rect(cube(s));
+    const parts = [bodyBox(s, 0.4), armBox(s, 0), armBox(s, 1)].flatMap((b) => rect(b) ?? []);
+    const area = Math.max(0, ...parts.map((r) => share(r, PICTURE)));
+    const whole = head ? share(head, PICTURE) / Math.max(1e-6, share(head, head)) : 0;
+    if (area > 0.02 && whole < 0.8) cost += 0.5 + Math.min(1, 4 * area);
+    for (const face of leads)
+      for (const r of [...parts, ...(head ? [head] : [])]) if (r.depth > face.depth) cost += 0.7 * Math.min(1, share(r, face) / Math.max(1e-6, share(face, face)));
+  }
+  for (const b of [...shot.solids, ...stage.objects.filter((o) => !ids.includes(o.id) && !o.worn && !o.object?.holder).flatMap((o) => o.object!.pieces ?? [boxOf(o)])]) {
+    const depth = -0.5 * ((b.min[0] + b.max[0] - 2 * eye[0]) * back[0] + (b.min[1] + b.max[1] - 2 * eye[1]) * back[1] + (b.min[2] + b.max[2] - 2 * eye[2]) * back[2]);
+    const r = depth > 0.05 && depth < 0.75 * near ? rect(b) : null;
+    if (r) cost += Math.min(1.5, 4 * Math.max(0, share(r, PICTURE) - 0.04));
+  }
+  return cost;
+}
+
 // How bad a camera position is: things in the way, lens inside something, or a
 // view past the painted front of an old set. `seen` must stay visible.
 function trouble(shot: Set, when: number[], place: (s: Stage) => { eye: Vec; seen: Subject[]; skip?: string[]; spots?: Vec[] }) {
@@ -323,7 +381,7 @@ function trouble(shot: Set, when: number[], place: (s: Stage) => { eye: Vec; see
       ...stage.people
         .filter((s) => !ids.has(s.id))
         .flatMap((s) => (holders.has(s.id) ? [bodyBox(s, 0.45), armBox(s, 1)] : [bodyBox(s, 0.6), armBox(s, 0), armBox(s, 1)])),
-      ...stage.objects.filter((s) => !ids.has(s.id) && !s.worn).flatMap((s) => s.object!.pieces ?? [boxOf(s)]),
+      ...stage.objects.filter((s) => !ids.has(s.id) && !s.worn && !ids.has(s.object!.holder ?? '')).flatMap((s) => s.object!.pieces ?? [boxOf(s)]),
     ];
     const all = [...others, ...seen.map((s) => s.object ? boxOf(s) : bodyBox(s, 0.6))];
     const lines = [
@@ -331,6 +389,10 @@ function trouble(shot: Set, when: number[], place: (s: Stage) => { eye: Vec; see
       ...seen.flatMap((s) => (s.object ? [middle(s)] : [headOf(s).center, bodyPoint(s, 1.3)])),
     ];
     const hidden = lines.filter((p) => others.some((b) => blocks(b, eye, p))).length;
+    // Two people in focus should not stand in front of each other either.
+    const faces = seen.filter((s) => !s.object);
+    const stacked = faces.filter((s) => faces.some((o) => o !== s && [bodyBox(o, 0.42), armBox(o, 0), armBox(o, 1)].some((b) => [-0.3, 0.3].some((k) => blocks(b, eye, add(headOf(s).center, sideways(eye, headOf(s).center), k * s.scale)))))).length;
+    cost += 1.6 * stacked;
     // A face matters more than a body.
     cost += (hidden ? 1.5 : 0) + (2 * hidden) / Math.max(1, lines.length);
     // Nor should someone's own raised arm cross their face.
@@ -341,6 +403,8 @@ function trouble(shot: Set, when: number[], place: (s: Stage) => { eye: Vec; see
       return [0, 1].some((i) => blocks(armBox(s, i), eye, point));
     };
     if (seen.some((s) => !s.object && crossed(s))) cost += 1.2;
+    // What someone holds may cover their chest, but not their face.
+    if (faces.some((s) => stage.objects.some((o) => o.object!.holder === s.id && !ids.has(o.id) && !o.worn && blocks(boxOf(o), eye, headOf(s).center)))) cost += 2;
     if (all.some((b) => inside(b, eye, 0.22))) cost += 30;
   }
   return cost / when.length;
@@ -400,7 +464,16 @@ function plan(shot: Set): Plan & { awkward?: number } {
   const when = moments(shot.frames);
   const first = shot.stage(when[0]);
   const wanted = shot.targets.filter((id) => find(first, id) || find(shot.stage(when.at(-1)!), id));
-  const ids = wanted.length ? wanted : first.people.map((s) => s.id);
+  let ids = wanted.length ? wanted : first.people.map((s) => s.id);
+  if (shot.round && ['wide', 'pull', 'orbit'].includes(shot.type)) {
+    // Whoever talks is in the wide as well. A crowd spread over a whole room would be
+    // specks in it, so without a target it is about the first one and whoever is near.
+    const near = (a: string, b: string) => Math.hypot(...sub(find(first, a)!.at, find(first, b)!.at)) < 6;
+    const { speaker } = shot;
+    if (wanted.length === 1 && speaker && speaker !== ids[0] && first.people.some((s) => s.id === speaker) && find(first, ids[0]) && near(ids[0], speaker)) ids = [...ids, speaker];
+    const lead = speaker && ids.includes(speaker) ? speaker : ids[0];
+    if (!wanted.length && ids.length > 2) ids = ids.filter((id) => id === lead || near(lead, id));
+  }
   const limit = (shot.round ? 180 : 75) * deg;
   let type = shot.type as Exclude<SceneCamera, Special>;
 
@@ -453,6 +526,9 @@ function plan(shot: Set): Plan & { awkward?: number } {
   const face = mainFacing(lead);
   const faces = people.map((id) => mainFacing(when.flatMap((f) => find(shot.stage(f), id) ?? [])));
   const heads = seen(shot.stage(when.at(-1)!));
+  // Several people get a wider lens, which keeps the camera near them.
+  const group = people.length > 1 && Boolean(shot.round) && !['close', 'reaction', 'low', 'high'].includes(type);
+  const fov = style.fov + (group ? 9 : 0);
   const intimate = type === 'close' || type === 'reaction' || type === 'push';
   let front: number;
   if (people.length > 1) {
@@ -479,7 +555,7 @@ function plan(shot: Set): Plan & { awkward?: number } {
     when.flatMap((f) => {
       const s = shot.stage(f),
         home = follow ? center(s) : ([0, 0, 0] as Vec);
-      const list = seen(s).flatMap((x) => pointsOf(x, kind));
+      const list = seen(s).flatMap((x) => pointsOf(x, kind).map((q) => (group ? { ...q, r: 0.78 * q.r } : q)));
       if (kind !== 'face')
         for (const o of s.objects)
           if (o.object?.holder && ids.includes(o.object?.holder)) list.push({ p: middle(o), r: kind === 'bust' ? 0 : 0.2 });
@@ -493,7 +569,7 @@ function plan(shot: Set): Plan & { awkward?: number } {
       pitch = tilt;
     // A low camera tilts as steeply as it can without going under the floor.
     for (;;) {
-      eye = fit(list, { yaw, pitch }, style.fov, style.frame);
+      eye = fit(list, { yaw, pitch }, fov, style.frame);
       if (type === 'low') {
         if (eye[1] > 0.3 || pitch > -3 * deg) break;
         pitch += 2 * deg;
@@ -544,13 +620,16 @@ function plan(shot: Set): Plan & { awkward?: number } {
         looks.reduce((n, f, i) => n + trouble(shot, [f], (s) => ({ eye: add(at(s), drift[i]), seen: seen(s), spots: cheeks(s) })), 0) / looks.length;
       // Show as many faces as possible, and stand close when the shot is about them.
       const away = faces.reduce((n, a) => n + Math.max(0, Math.abs(wrap(yaw - a)) / deg - (facesAway ? 45 : 50)) / 40, 0) / faces.length;
-      const cost =
+      const middleOf = shot.stage(when[when.length >> 1]);
+      let cost =
         awkward +
+        (type === 'wide' && people.length > 2 ? distance / 6 : 0) +
         Math.abs(turn) / 70 +
-        tilt / (facesAway ? 18 : 40) +
-        (away || 0) * (facesAway ? 2 : intimate ? 1 : 0.7) +
+        tilt / (facesAway ? 18 : type === 'wide' && people.length > 2 ? 60 : 30) +
+        (away || 0) * (facesAway ? 2 : intimate ? (lying ? 1 : 1.5) : 0.8) +
         (intimate ? distance / 12 : 0) +
         (eye[1] + (follow ? home[1] : 0) < 0.15 ? 2 : 0);
+      if (!best || cost < best.cost) cost += clutter(shot, middleOf, ids, at(middleOf), { yaw, pitch: tiltUsed }, fov);
       if (!best || cost < best.cost - 1e-9)
         best = {
           yaw,
@@ -558,7 +637,7 @@ function plan(shot: Set): Plan & { awkward?: number } {
           distance,
           aim,
           follow,
-          fov: style.fov,
+          fov,
           creep: style.creep,
           sway: style.sway,
           punch: type === 'reaction' ? 0.09 : 0,
