@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "id": "principal",
+  "name": "Principal Cruz",
+  "description": "School principal in a tailored navy blazer, red tie, wire glasses and a gold watch.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    2.0805,
+    2.6088,
+    0.5929
+  ],
+  "attach": {
+    "head": [
+      0,
+      2.35,
+      0
+    ],
+    "eyes": [
+      0,
+      2.3177,
+      0.3234
+    ],
+    "left-hand": [
+      0.7762,
+      1.078,
+      0
+    ],
+    "right-hand": [
+      -0.7762,
+      1.078,
+      0
+    ],
+    "seat": [
+      0,
+      1.0457,
+      0
+    ]
+  },
+  "actions": [],
+  "kind": "character",
+  "model": {
+    "type": "look",
+    "look": {
+      "skin": "#a86548",
+      "height": 1.078,
+      "head": 1,
+      "body": "round",
+      "face": {
+        "eyes": "oval",
+        "lashes": false,
+        "brows": "thick",
+        "blush": false,
+        "freckles": false,
+        "wrinkles": true,
+        "beard": "stubble",
+        "beardColor": "#342735"
+      },
+      "glasses": {
+        "style": "square",
+        "color": "#c1a25d"
+      },
+      "hair": {
+        "style": "swept",
+        "color": "#37303b",
+        "streak": "#c3bec0",
+        "length": 1,
+        "volume": 1,
+        "tie": "#c8324a"
+      },
+      "top": {
+        "style": "blazer",
+        "color": "#25385a",
+        "inner": "#efeee4",
+        "sleeves": "long",
+        "pattern": "plain",
+        "accent": "#ece8df",
+        "print": "none",
+        "text": "",
+        "neck": "tie",
+        "neckColor": "#aa3242"
+      },
+      "bottoms": {
+        "style": "trousers",
+        "color": "#343548",
+        "pattern": "plain",
+        "accent": "#ece8df"
+      },
+      "shoes": {
+        "style": "formal",
+        "color": "#4b322d",
+        "sole": "#2a2133",
+        "accent": "#ece6d6"
+      },
+      "accessories": [
+        {
+          "kind": "watch",
+          "color": "#dfad47",
+          "trim": "#e0b54a"
+        }
+      ]
+    }
+  }
+}

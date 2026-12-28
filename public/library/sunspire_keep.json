@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "sunspire_keep",
+  "name": "Sunspire Keep",
+  "description": "Five blue spires, two crenellated guard towers, inner keep, oak gate, sun banners and drawbridge. Front faces +Z.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    18.238599999999998,
+    17.818600000000004,
+    16.4188
+  ],
+  "attach": {
+    "grip": [
+      0,
+      0,
+      0
+    ],
+    "top": [
+      0,
+      17.818600000000004,
+      0
+    ]
+  },
+  "actions": [],
+  "kind": "prop",
+  "model": {
+    "type": "gltf",
+    "file": "sunspire_keep.glb"
+  }
+}

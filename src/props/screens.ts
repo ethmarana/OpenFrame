@@ -97,7 +97,8 @@ function chart(c: Pen, w: number, h: number, { text, frame, seed }: ScreenState)
     c.moveTo(0, level);
     c.lineTo(cw, level);
     c.stroke();
-    if (right) {
+    // The current price has a tag of its own, which needs the room.
+    if (right && Math.abs(level - y(list.at(-1)!.close)) > 5.5 * u) {
       const price = lo + ((0.94 - (k + 0.5) / 5) * (hi - lo)) / 0.86;
       write(c, price.toFixed(1), [cw + 1.5 * u, level - 2.5 * u, right - 2 * u, 5 * u], { size: 4 * u, color: '#7f90ad', weight: 500, most: 1 });
     }

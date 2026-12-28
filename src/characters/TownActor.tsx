@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { Euler, Matrix4, Vector3 } from 'three';
 import type { Shot } from '../timeline';
 import { Block as B } from '../Blocks';
+import { turnX, turnZ } from '../animation/rig';
 import { looks, palette } from './wardrobe';
 import { ChefJacket } from './Chef';
 import { BuiltArm, BuiltHead, BuiltLeg, BuiltShoe, BuiltTorso, useCloth } from './Built';
@@ -97,6 +98,7 @@ type Props = {
   label: string;
   running: boolean;
   held?: ReactNode;
+  worn?: { torso: ReactNode; head: ReactNode }; // put on, in scene units from the waist and the middle of the head
   actor: Cast;
   look?: Look; // a built character; replaces everything drawn for `actor`
   expression?: FaceExpression; // built characters only
@@ -121,6 +123,7 @@ function Body({
   frame,
   label,
   held,
+  worn,
   actor,
   look,
   cloth,
@@ -241,12 +244,19 @@ function Body({
           const long = actor === 'echo' || actor === 'avi' || actor === 'luna';
           const cuff = long ? 1.395 : 0.864;
           const angle = a.spread - 0.068 * d;
+          // An arm that has to reach further, or less far, gets longer or shorter from
+          // the shoulder instead of leaving it. The hand stays where it was sent.
+          const way = turnX(turnZ([0, -1, 0], angle), a.swing);
+          const give = way.reduce((n, v, i) => n + v * a.shift[i], 0);
+          const stretch = (1.981 + give / unit) / 1.981;
+          const slide = a.shift.map((v, i) => (v - way[i] * give) / unit);
           return (
             <group
               key={d}
-              position={[d * 1.49 + a.shift[0] / unit, 1.538 + a.shift[1] / unit, a.shift[2] / unit]}
+              position={[d * 1.49 + slide[0], 1.538 + slide[1], slide[2]]}
               rotation={[a.swing, 0, angle]}
             >
+              <group position={[0, 0.451 * (1 - stretch), 0]} scale={[1, stretch, 1]}>
               {look && cloth ? (
                 <BuiltArm look={look} cloth={cloth} side={d} />
               ) : (
@@ -266,20 +276,25 @@ function Body({
                   />
                 </>
               )}
+              </group>
             </group>
           );
         })}
+        {/* A neck, so no light shows between the head and the shoulders. */}
+        <B at={[0, 2.02, -0.02]} size={[0.62, 0.34, 0.6]} color={look?.skin ?? skin} radius={0.05} />
         {held && (
           <group position={m.held.at.map((v) => v / unit) as Vec} rotation={m.held.turn} scale={1 / unit}>
             {held}
           </group>
         )}
+        {worn && <group scale={1 / unit}>{worn.torso}</group>}
         <group position={[0, 2.492, -0.065 * m.pop]} rotation={[m.pitch, m.headYaw, m.tilt]}>
           {look ? (
             <BuiltHead look={look} m={m} open={Math.max(open, m.mouth)} expression={shown} />
           ) : (
             <TownHead who={actor} m={m} frame={frame} open={Math.max(open, m.mouth)} />
           )}
+          {worn && <group scale={1 / unit}>{worn.head}</group>}
         </group>
       </group>
     </group>

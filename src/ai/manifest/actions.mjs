@@ -23,7 +23,7 @@ export const sounds = effects.filter((e) => e !== 'auto' && e !== 'none').map((i
 const subtle = ['nod', 'shake', 'look'];
 const far = ['wide', 'pull', 'high', 'low', 'orbit'];
 // Gestures that need something in the hand, and what to give someone who has nothing.
-const tools = { drink: 'cup', phone: 'phone', read: 'book', throw: 'ball', eat: 'apple', carry: 'gift' };
+const tools = { drink: 'cup', phone: 'phone', read: 'open-book', throw: 'ball', eat: 'apple', carry: 'gift', knit: 'knitting' };
 const apple = {
   parts: [
     { shape: 'sphere', size: [0.3, 0.28, 0.3], color: '#d63a35', at: [0, 0, 0] },
@@ -48,6 +48,10 @@ const verbs = {
   put: {
     about: 'down `with` an object, to another object or a surface to stand it there',
     make: ({ who, item, top }) => who && item && { do: 'put', who, object: item, ...(top ? { to: top } : {}) },
+  },
+  wear: {
+    about: 'puts on `with` an object, from here on; for something worn from the start use `worn`',
+    make: ({ who, item }) => who && item && { do: 'wear', who, object: item },
   },
   grow: {
     about: '`who` or `with` to `at` [size]; 1 is normal; lasts',
@@ -92,7 +96,7 @@ export const area = {
       line([...Object.entries(verbs).map(([id, v]) => ({ id, about: v.about })), ...paces.map((p) => ({ id: p + '_to' }))]),
       'sounds: ' + line(sounds) + '. Footsteps, gestures and hand-overs already make a sound.',
     ].join('; '),
-    'An action starts with the scene, or on the spoken word in `on`, or when the action before it ends if `on` is "+". It carries on across cuts. Unused fields are "" or []. Act out what the words say: one to three actions per sentence, faces included: "went red" is look_embarrassed. type needs a laptop on a table in front of them. Characters keep what they hold.',
+    'An action starts with the scene, or on the spoken word in `on`, or when the action before it ends if `on` is "+". It carries on across cuts. Unused fields are "" or []. Act out what the words say: one to three actions per sentence, faces included: "went red" is look_embarrassed. type needs a laptop on a table, or a trading-desk, in front of them. Someone in a rocking chair sits on it with `to`, and can knit at the same time. Characters keep what they hold.',
   ],
   fields: (offer) => ({
     actions: z.array(
@@ -116,6 +120,7 @@ export const area = {
   supply(project, { props }, needs = tools) {
     const { shots: compiled } = compile(project);
     const spare = [];
+    const opened = new Set(); // closed books that somebody reads
     const extra = project.shots.map(() => new Map()); // events to add before others
     project.shots.forEach((s, line) => {
       for (const e of s.events) {
@@ -125,7 +130,9 @@ export const area = {
         if (!want || at < 0) continue;
         const { actors, objects, timed } = compiled[at];
         const { start } = timed.find((t) => t.event === e);
-        const holding = [...objects.values()].some((o) => o.holds.some((h, i) => h.holder === e.who && h.start <= start + 18 && (o.holds[i + 1]?.start ?? Infinity) > start));
+        const held = [...objects].filter(([, o]) => o.holds.some((h, i) => h.holder === e.who && !h.worn && h.start <= start + 18 && (o.holds[i + 1]?.start ?? Infinity) > start));
+        const holding = held.length > 0;
+        if (e.action === 'read') for (const [id] of held) opened.add(id);
         const thing = props.some((p) => p.id === want) ? { prop: want } : want === 'apple' ? apple : null;
         if (holding || !thing || spare.some((o) => o.who === e.who && project.shots.slice(o.line, line + 1).every((x) => x.location === s.location))) continue;
         const [x, y, z] = pointAt(actors.get(e.who).position, start);
@@ -137,6 +144,7 @@ export const area = {
         ]);
       }
     });
+    if (opened.size && props.some((p) => p.id === 'open-book')) project = { ...project, objects: project.objects.map((o) => (o.prop === 'book' && opened.has(o.id) ? { ...o, prop: 'open-book' } : o)) };
     if (!spare.length) return project;
     const hide = spare.map((o) => ({ line: project.shots.findIndex((s) => s.location === o.location), event: { do: 'set', target: o.id, visible: false, at: 0 } }));
     const shots = project.shots.map((s, line) => ({

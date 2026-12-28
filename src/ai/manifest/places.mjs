@@ -31,6 +31,27 @@ export const newPlaces = {
   points: (request) => pointsFrom(generate(request)),
 };
 
+// Buildings too detailed to be made of place parts. They stand there in every scene.
+// `show` puts one in the first wide shot there, which would otherwise follow the faces.
+const landmarks = {
+  sunspire_market: { id: 'castle', prop: 'sunspire_keep', at: [0, 0, -26.9] },
+  laurel_drive: { id: 'mansion', prop: 'laurel_estate', at: [0, 0, -14.28], show: true },
+};
+export function withLandmarks(project) {
+  const used = new Set(project.shots.map((s) => s.location));
+  const taken = new Set([...project.objects, ...project.cast].map((o) => o.id));
+  const found = Object.entries(landmarks).filter(([place]) => used.has(place));
+  if (!found.length) return project;
+  const shots = [...project.shots];
+  const added = found.map(([location, { show, ...o }]) => {
+    const id = taken.has(o.id) ? o.id + '-landmark' : o.id;
+    const first = shots.findIndex((s) => s.location === location && s.camera.type === 'wide');
+    if (show && first >= 0) shots[first] = { ...shots[first], camera: { type: 'wide', target: [id] } };
+    return { ...o, id, location };
+  });
+  return { ...project, shots, objects: [...project.objects, ...added] };
+}
+
 const STAY = 'stay';
 // A spot or surface of a place, by name.
 export const spotIn = (offer, place, id) => offer.places.find((p) => p.id === place)?.spots?.find((s) => s.id === id);

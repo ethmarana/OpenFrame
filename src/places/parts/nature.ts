@@ -68,7 +68,16 @@ export const nature = {
           const at: Vec = k ? [tip[0] + jump(), tip[1] + r.between(-0.45, 0.9) * size, tip[2] + jump()] : tip,
             tint = tints[(i + k) % 3];
           if (b.low) {
-            b.ball('leaf', tint, [s * 1.12, s * 0.86, s * 1.12], at, { detail: 1, dent: 0.07, dark: 0.22 });
+            b.ball('leaf', tint, [s * 1.12, s * 0.86, s * 1.12], at, { detail: 1, dent: 0.14, dark: 0.3 });
+            // A few large tufts break up the outline from afar.
+            if (!b.far)
+              for (const c of seq(wide ? 14 : 9)) {
+                const y = 1 - (1.7 * (c + 0.5)) / (wide ? 14 : 9),
+                  a = c * 2.4 + i,
+                  q = Math.sqrt(1 - y * y);
+                const n: Vec = [Math.sin(a) * q, y, Math.cos(a) * q];
+                b.card(cards, shade(tint, 0.78 + 0.14 * (y + 1)), s * 1.15, [at[0] + n[0] * s * 1.1, at[1] + n[1] * s * 0.86, at[2] + n[2] * s * 1.1], n, c * 77);
+              }
             continue;
           }
           // Clusters of leaves or blossom around a small dark heart. They lean up

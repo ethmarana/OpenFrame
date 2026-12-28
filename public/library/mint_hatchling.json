@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "mint_hatchling",
+  "name": "Mint • Tide hatchling",
+  "description": "Small green baby dragon with wings. It stands still like a statue.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    1.98721807796505,
+    1.59771,
+    0.9812176535138301
+  ],
+  "attach": {
+    "grip": [
+      0,
+      0,
+      0
+    ],
+    "top": [
+      0,
+      1.59771,
+      0
+    ]
+  },
+  "actions": [],
+  "kind": "prop",
+  "model": {
+    "type": "gltf",
+    "file": "mint_hatchling.glb"
+  }
+}

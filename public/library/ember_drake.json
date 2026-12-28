@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "ember_drake",
+  "name": "Ember • Ridge dragon",
+  "description": "Large red dragon with orange wings. It stands still like a statue.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    3.4863475052018424,
+    2.8030000000000004,
+    1.721434479848825
+  ],
+  "attach": {
+    "grip": [
+      0,
+      0,
+      0
+    ],
+    "top": [
+      0,
+      2.8030000000000004,
+      0
+    ]
+  },
+  "actions": [],
+  "kind": "prop",
+  "model": {
+    "type": "gltf",
+    "file": "ember_drake.glb"
+  }
+}

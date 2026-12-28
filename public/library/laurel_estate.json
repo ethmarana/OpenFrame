@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "laurel_estate",
+  "name": "Laurel Estate",
+  "description": "Cream stone mansion with a deep colonnade, warm divided windows, trimmed hedges and slate mansard roofs.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    17.27199990727488,
+    10.2575,
+    12.430999932535544
+  ],
+  "attach": {
+    "grip": [
+      0,
+      0,
+      0
+    ],
+    "top": [
+      0,
+      10.2575,
+      0
+    ]
+  },
+  "actions": [],
+  "kind": "prop",
+  "model": {
+    "type": "gltf",
+    "file": "laurel_estate.glb"
+  }
+}

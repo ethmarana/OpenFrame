@@ -23,7 +23,8 @@ const opening = z.object({
 });
 export type Opening = z.infer<typeof opening>;
 
-const thick = 0.24;
+const thick = 0.24,
+  OUT = 34; // how far a room carries on past a hidden wall
 export function drawDoor(b: Builder, o: Opening, y: number) {
   const { w, h } = o;
   const leaf = () => {
@@ -50,7 +51,8 @@ function drawOpening(b: Builder, o: Opening, y: number) {
   for (const s of sides) trim([s * (w / 2 + t / 2 - 0.03), y, 0], [t, h, deep]);
   trim([0, y + h - 0.03, 0], [w + t * 2 + 0.12, t + 0.04, deep + 0.06]);
   if (o.kind === 'window') {
-    trim([0, y - 0.12, 0.08], [w + t * 2 + 0.16, 0.12, deep + 0.26]);
+    // A deep sill would stick out through the curtains.
+    trim([0, y - 0.12, o.curtains ? 0 : 0.08], [w + t * 2 + 0.16, 0.12, deep + (o.curtains ? 0.02 : 0.26)]);
     const cols = o.bars,
       rows = Math.max(1, Math.round((h / w) * cols));
     b.sheet('glass', '#dff3ff', [w, h], [0, y + h / 2, 0]);
@@ -135,6 +137,19 @@ export const shell = {
     (b, p) => {
       const [w, h, d] = p.size;
       b.shell = true;
+      const gap = d / Math.max(2, Math.round(d / 2.6));
+      const ceiling = ([wide, deep]: [number, number], [x, z]: [number, number]) => {
+        b.sheet(p.ceiling === 'panels' ? 'ceiling' : 'plaster', p.ceilingColor, [wide, deep], [x, h, z], [90, 0, 0]);
+        if (p.ceiling !== 'beams') return;
+        // Beams keep their distance from one stretch of ceiling to the next.
+        const first = Math.ceil((z - deep / 2 + d / 2) / gap - 0.5 + 1e-6);
+        for (let i = first; (i + 0.5) * gap - d / 2 < z + deep / 2; i++) b.box('wood', '#6e4527', [wide, 0.3, 0.32], [x, h - 0.3, (i + 0.5) * gap - d / 2], { bevel: 0.03 });
+      };
+      // Floor and ceiling out past the room. The ceiling is only seen from below.
+      const tile = (size: [number, number], [x, z]: [number, number]) => {
+        b.floor(p.floor, p.floorColor, size, [x, 0, z]);
+        if (p.ceiling !== 'none') ceiling(size, [x, z]);
+      };
       b.floor(p.floor, p.floorColor, [w, d], [0, 0, 0]);
       const spots: [Layer, Vec, number, number][] = [
         ['north', [0, 0, -d / 2 - thick / 2], 0, w],
@@ -159,15 +174,26 @@ export const shell = {
         b.layer = side;
         b.put(at, turn, () => b.sheet('corner', '#9a9a9a', [long, 1.3], [0, 0.011, thick / 2 + 0.65], [-90, 0, 180], [0, 0, 1, 1]));
         b.layer = ('beyond_' + side) as Layer;
-        const [dx, dz] = [Math.sign(Math.round(at[0])) * (w / 2 + 9), Math.sign(Math.round(at[2])) * (d / 2 + 9)];
-        b.floor(p.floor, p.floorColor, dx ? [18, d] : [w, 18], [dx, 0, dz]);
+        const [dx, dz] = [Math.sign(Math.round(at[0])) * (w / 2 + OUT / 2), Math.sign(Math.round(at[2])) * (d / 2 + OUT / 2)];
+        tile(dx ? [OUT, d] : [w, OUT], [dx, dz]);
+        // The walls on either side carry on past it.
+        for (const [next, from, angle] of spots) {
+          if (Boolean(from[0]) === Boolean(at[0])) continue;
+          b.layer = `beyond_${side}_${next}` as Layer;
+          b.put([from[0] || dx + Math.sign(dx) * thick, 0, from[2] || dz + Math.sign(dz) * thick], angle, () =>
+            drawWall(b, OUT, h, { ...p, color: p.accents[next as 'north'] ?? p.color }, []),
+          );
+        }
       }
+      for (const [across, z] of [['north', -1], ['south', 1]] as const)
+        for (const [along, x] of [['east', 1], ['west', -1]] as const) {
+          b.layer = `corner_${across}_${along}`;
+          tile([OUT, OUT], [(x * (w + OUT)) / 2, (z * (d + OUT)) / 2]);
+        }
       if (p.ceiling === 'none') return;
       b.layer = 'top';
       b.wall('top', [0, h, 0], [0, -1, 0]);
-      b.sheet(p.ceiling === 'panels' ? 'ceiling' : 'plaster', p.ceilingColor, [w, d], [0, h, 0], [90, 0, 0]);
-      if (p.ceiling === 'beams')
-        for (const i of seq(Math.max(2, Math.round(d / 2.6)))) b.box('wood', '#6e4527', [w, 0.3, 0.32], [0, h - 0.3, (i + 0.5) * (d / Math.round(d / 2.6)) - d / 2], { bevel: 0.03 });
+      ceiling([w, d], [0, 0]);
     },
   ),
   wall: part(

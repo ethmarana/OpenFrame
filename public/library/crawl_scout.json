@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "crawl_scout",
+  "name": "Pip • Crawl cycle",
+  "description": "Crawling Town figure in a mustard sweater and beanie. Includes an in-place loop for animation tools.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    1.9233,
+    1.409,
+    2.4855
+  ],
+  "attach": {
+    "grip": [
+      0,
+      0,
+      0
+    ],
+    "top": [
+      0,
+      1.409,
+      0
+    ]
+  },
+  "actions": [],
+  "kind": "prop",
+  "model": {
+    "type": "gltf",
+    "file": "crawl_scout.glb"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "id": "curb_gold",
+  "name": "Gold curb chain",
+  "description": "Thirty-six alternating gold links in a draped loop.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    0.8619923763095043,
+    0.43522757854132854,
+    0.8079403215046865
+  ],
+  "attach": {
+    "grip": [
+      0,
+      0.385,
+      -0.359
+    ],
+    "top": [
+      0,
+      0.43522757854132854,
+      0
+    ]
+  },
+  "actions": [
+    "hold",
+    "wear"
+  ],
+  "kind": "prop",
+  "model": {
+    "type": "gltf",
+    "file": "curb_gold.glb"
+  }
+}

@@ -1,12 +1,15 @@
 import { gaitOf } from '../animation/gaits.ts';
 import { library, rocking, type ActionName } from '../animation/library.ts';
 import { perform, type Act } from '../animation/Movement.ts';
-import { fromTorso, mix } from '../animation/rig.ts';
+import { fromTorso, mix, turnX, turnY, turnZ } from '../animation/rig.ts';
 import { headBoxes, objectOf, personOf, shoot, solids, type Panel, type Shot } from '../render/camera.ts';
 import { boundsOf } from '../library/registry.ts';
-import type { PropItem, ScreenKind } from '../library/schema.ts';
+import type { CharacterItem, PropItem, ScreenKind } from '../library/schema.ts';
 import { tilesOf } from '../props/tiles.ts';
 import type { Tile } from '../props/screens.ts';
+import { laid, layOf, liesFlat, openOf, piecesOf, roomOfPieces } from './shape.ts';
+import { fitOf, HEAD_AT, type Worn } from './wear.ts';
+import { raisedBy } from '../places/stage.ts';
 import { stageOf } from '../places/registry.ts';
 import { actors as originals, locate, smooth, type Episode } from '../timeline.ts';
 import type { SceneObject } from './schema.ts';
@@ -18,6 +21,7 @@ import {
   segmentAt,
   valueAt,
   type ActorTrack,
+  type Hold,
   type CompiledScene,
   type CompiledShot,
   type Vec,
@@ -30,7 +34,7 @@ function carrying(id: string, { objects }: CompiledShot, f: number) {
   let weight = 0;
   for (const { holds } of objects.values())
     holds.forEach((h, i) => {
-      if (h.holder !== id) return;
+      if (h.holder !== id || h.worn) return;
       const end = holds[i + 1]?.start ?? Infinity;
       weight = Math.max(weight, Math.min(clamp((f - h.start) / REACH + 1), clamp((end - f) / REACH + 1)));
     });
@@ -100,7 +104,7 @@ function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, sc
     const near = Math.max(0, far - half) / far;
     return [mix(from.at[0], base[0], near), base[1] + Math.min(1.45 * from.scale, 0.8 * h), mix(from.at[2], base[2], near)];
   };
-  const holding = (at: number) => project.objects.filter((o) => compiled.objects.has(o.id) && holdAt(compiled.objects.get(o.id)!, at).holder === id);
+  const holding = (at: number) => project.objects.filter((o) => compiled.objects.has(o.id) && carried(holdAt(compiled.objects.get(o.id)!, at)) === id);
   // Imported and Classic models have no knees: they stay on their feet by the seat or the bed.
   const stiff = models.get(id)?.model.type === 'gltf' || !inTown(scene, id);
   const list = stiff ? t.acts.filter((a) => !library[a.action].posture && a.action !== 'stand') : t.acts;
@@ -128,6 +132,7 @@ function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, sc
     turning: !way && turn && f < turn.end && Math.abs(turn.to - turn.from) > 0.3 ? (f - turn.start) / (turn.end - turn.start) : 0,
     hold: carrying(id, compiled, f),
     load: item && (sized(item, f).map((v) => v / me.scale) as Vec),
+    base: item && baseOf(item, props.get(item.id), numberAt(thingOf(item.id)!.scale, f) / me.scale),
     expression: valueAt(t.expression, f),
   });
   // Someone who grows or shrinks on a seat stays on it: their knees move, not their hips.
@@ -140,6 +145,16 @@ function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, sc
   return { m, me, treadmill: belt?.action === 'treadmill' ? f - belt.start : null };
 }
 
+// Whose hand something is in, if it is in one.
+const carried = ({ holder, worn }: Hold) => (worn ? null : holder);
+// How far a held object reaches below the point it is held by.
+function baseOf(o: SceneObject, item: PropItem | undefined, scale: number) {
+  const { min, max } = roomOfPieces(piecesOf(o.parts, item));
+  const [x, y, z] = item?.attach.grip ?? [0, 0, 0];
+  const move = (v: Vec): Vec => [(v[0] - x) * scale, (v[1] - y) * scale, (v[2] - z) * scale];
+  return { min: move(min), max: move(max) };
+}
+
 // Drawn with the Town body, which can sit and lie down, rather than the Classic one.
 const inTown = ({ project, models }: CompiledScene, id: string) => {
   const { model } = project.cast.find((c) => c.id === id)!;
@@ -147,7 +162,7 @@ const inTown = ({ project, models }: CompiledScene, id: string) => {
 };
 
 // What to draw for an object: its own parts, or a prop from the library.
-type Shown = { parts?: SceneObject['parts']; item?: PropItem; text?: string; screen?: ScreenKind; tiles?: Tile[]; grown?: number; scale: number };
+type Shown = { parts?: SceneObject['parts']; item?: PropItem; text?: string; screen?: ScreenKind; tiles?: Tile[]; grown?: number; scale: number; lay?: Vec }; // `lay` moves it to its place after turning it onto its back
 // How far a piece of knitting has come: it starts with the first stitch and is done after half a minute.
 const starts = new WeakMap<CompiledScene, number>();
 function knitted(scene: CompiledScene, frame: number) {
@@ -179,7 +194,8 @@ function screenOf(list: readonly Pick<NonNullable<SceneObject['parts']>[number],
   const [pitch, yaw] = (p.turn ?? [0, 0]).map((d) => radians(d));
   return { center: [p.at[0], p.at[1] + p.size[1] / 2, p.at[2] + p.size[2] / 2], size: [p.size[0], p.size[1]], yaw, pitch: -pitch };
 }
-function roomOf({ parts = [], item }: Omit<Shown, 'scale'>): Room {
+function roomOf({ parts = [], item, lay }: Omit<Shown, 'scale'>): Room {
+  if (lay) return roomOfPieces(laid(piecesOf(parts, item)));
   const list = item?.model.type === 'parts' ? item.model.parts : parts;
   if (list.length) return { ...boundsOf(list), size: item?.size, screen: screenOf(list) };
   const [w, h, d] = item?.size ?? [1, 1, 1];
@@ -197,10 +213,10 @@ function staged(scene: CompiledScene, compiled: CompiledShot, f: number, frame =
   const { shot } = compiled;
   const looks = new Map(project.cast.map((c) => [c.id, c]));
   const shown = (o: SceneObject, scale: number): Shown => ({ parts: o.parts, item: props.get(o.id), text: o.text, screen: o.screen, tiles: tilesOf(o, props.get(o.id), scene), grown: knitted(scene, frame), scale });
-  const held = (id: string) =>
+  const held = (id: string, worn = false) =>
     project.objects.flatMap((o) => {
       const t = compiled.objects.get(o.id);
-      return t && holdAt(t, f).holder === id && valueAt(t.visible, f)
+      return t && holdAt(t, f).holder === id && Boolean(holdAt(t, f).worn) === worn && valueAt(t.visible, f)
         ? [{ id: o.id, ...shown(o, numberAt(t.scale, f)) }]
         : [];
     });
@@ -223,6 +239,7 @@ function staged(scene: CompiledScene, compiled: CompiledShot, f: number, frame =
       treadmill,
       town: inTown(scene, id) || treadmill !== null,
       held: held(id),
+      worn: held(id, true).map((o) => ({ ...o, ...wornBy(fitOf(o, o.item), o.scale, item) })),
       speaking: shot.speaker === id,
     };
   });
@@ -231,7 +248,10 @@ function staged(scene: CompiledScene, compiled: CompiledShot, f: number, frame =
     if (!t || !valueAt(t.visible, f)) return [];
     const { holder, at, start, thrown } = holdAt(t, f);
     if (holder) return [];
-    const thing = { id: o.id, at, facing: radians(o.facing), tip: tipped(o.id, compiled, f), ...shown(o, numberAt(t.scale, f)) };
+    const flying = thrown && f < thrown.until;
+    const item = props.get(o.id);
+    const lay = !flying && liesFlat(item) ? layOf(roomOfPieces(piecesOf(o.parts, item))) : undefined;
+    const thing = { id: o.id, at, facing: radians(o.facing), tip: tipped(o.id, compiled, f), ...shown(o, numberAt(t.scale, f)), ...(lay ? { lay } : {}) };
     const thrower = thrown && f < thrown.until && (compiled.actors.get(thrown.by) ?? compiled.gone.actors.get(thrown.by));
     if (!thrower) return [thing];
     // In the air: from where the hand was when it let go.
@@ -242,6 +262,27 @@ function staged(scene: CompiledScene, compiled: CompiledShot, f: number, frame =
     return [{ ...thing, at: from.map((v, i) => mix(v, at[i], u) + (i === 1 ? arc : 0)) as Vec }];
   });
   return { actors, objects };
+}
+
+// A larger object of the scene is worn larger, around the point it is worn at. A
+// child's big head wears bigger hats.
+function wornBy({ bone, at, scale }: Worn, times: number, item?: CharacterItem): Worn {
+  const head = bone === 'head' && item?.model.type === 'look' ? item.model.look.head : 1;
+  return { bone, at: at.map((v) => v * head) as Vec, scale: scale * times * head };
+}
+type Performer = ReturnType<typeof staged>['actors'][number];
+// Where the origin of something worn is in the world.
+export function wornAt(a: Pick<Performer, 'm' | 'position' | 'facing' | 'scale'>, { bone, at }: Pick<Worn, 'bone' | 'at'>): Vec {
+  const turned = bone === 'torso' ? at : turnX(turnY(turnZ(at, a.m.tilt), a.m.headYaw), a.m.pitch);
+  const p = bone === 'torso' ? turned : (turned.map((v, k) => v + HEAD_AT[k]) as Vec);
+  return outside(fromTorso(p, a.m.trunk), { at: a.position, facing: a.facing, scale: a.scale });
+}
+// Where the hands carry something. A library prop hangs from its grip.
+export function heldAt(a: Pick<Performer, 'm' | 'position' | 'facing' | 'scale'>, o: Pick<Shown, 'item' | 'scale'>): Vec {
+  const grip = (o.item?.attach.grip ?? [0, 0, 0]).map((v) => (-v * o.scale) / a.scale) as Vec;
+  const [pitch, yaw] = a.m.held.turn;
+  const from = turnX(turnY(grip, yaw), pitch);
+  return outside(fromTorso(a.m.held.at.map((v, k) => v + from[k]) as Vec, a.m.trunk), { at: a.position, facing: a.facing, scale: a.scale });
 }
 
 // What the camera sees of the same stage. A shot is framed from several of its
@@ -258,14 +299,17 @@ function viewOf(scene: CompiledScene, compiled: CompiledShot) {
       found = {
         people: actors.map((a) => personOf(a)),
         objects: [
-          ...objects.map((o) => objectOf(o.id, roomOf(o), o)),
+          ...objects.map((o) => {
+            const it = objectOf(o.id, roomOf(o), o);
+            const pieces = o.lay ? undefined : openOf(piecesOf(o.parts, o.item), o);
+            return pieces ? { ...it, object: { ...it.object!, pieces } } : it;
+          }),
           ...actors.flatMap((a) =>
-            a.held.map((o) => {
-              // Where the hands carry it. A library prop hangs from its grip.
-              const hand = outside(fromTorso(a.m.held.at, a.m.trunk), { at: a.position, facing: a.facing, scale: a.scale });
-              const grip = (o.item?.attach.grip?.[1] ?? 0) * o.scale;
-              return objectOf(o.id, roomOf(o), { at: [hand[0], hand[1] - grip, hand[2]], facing: a.facing, scale: o.scale }, a.id);
-            }),
+            // Something held to read is turned towards its holder.
+            a.held.map((o) => objectOf(o.id, roomOf(o), { at: heldAt(a, o), facing: a.facing + a.m.held.turn[1], scale: o.scale }, a.id)),
+          ),
+          ...actors.flatMap((a) =>
+            a.worn.map((o) => ({ ...objectOf(o.id, roomOf(o), { at: wornAt(a, o), facing: a.facing, scale: o.scale * a.scale }, a.id), worn: true })),
           ),
         ],
       };
@@ -300,6 +344,11 @@ export function evaluate(scene: CompiledScene, frame: number) {
       quiet: compiled.quiet,
       stage,
       scenery: () => (shot.place ? stageOf(shot.place).solids : (solids[shot.location] ?? [])),
+      ceiling: () => {
+        const top = shot.place && stageOf(shot.place).walls.find((w) => w.layer === 'top')?.at[1];
+        const people = [0, shot.frames >> 1, shot.frames - 1].flatMap((at) => stage(at).people);
+        return top ? top + raisedBy(top, Math.max(1, ...people.map((s) => s.scale))) : Infinity;
+      },
       round: Boolean(shot.place),
       storefront: shot.location === 'bakery',
     },
@@ -310,7 +359,7 @@ export function evaluate(scene: CompiledScene, frame: number) {
     frame,
     beat,
     actors: hide.length ? actors.filter((a) => !hide.includes(a.id)) : actors,
-    objects,
+    objects: hide.length ? objects.filter((o) => !hide.includes(o.id)) : objects,
     labelAt: compiled.labelAt,
     graphicsAt: compiled.graphicsAt,
     flash: strength('flash'),

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { cast } from './characters.ts';
+import { files } from './files.ts';
 import { props } from './props.ts';
 import { itemSchema, partSchema, type CharacterItem, type LibraryItem, type Part, type PropItem } from './schema.ts';
 import { STANDING } from './gltf.ts';
@@ -67,6 +68,7 @@ const source = { origin: 'built-in', license: 'Original to OpenFrame' };
 export const builtIn: Library = [
   ...cast.map(({ look, ...about }) => parseItem({ ...about, kind: 'character', source, model: { type: 'look', look } })),
   ...props.map(({ parts, ...about }) => parseItem({ ...about, kind: 'prop', source, model: { type: 'parts', parts } })),
+  ...files.map(parseItem),
 ];
 
 export const listItems = (library: Library = builtIn, kind?: LibraryItem['kind']) =>

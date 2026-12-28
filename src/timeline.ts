@@ -10,7 +10,7 @@ export const MAX_SHOTS = 150;
 export const MIN_SHOT = 15;
 export const MIN_CUT = 6; // shortest shot inside a running sentence
 export const actors = ['avi', 'echo', 'luna', 'kit', 'milo', 'chef', 'dino'] as const;
-export const locations = ['harbor', 'pines', 'roof', 'square', 'sunset', 'bakery', 'street', 'shops', 'park', 'park_bench', 'school_front', 'town_above', 'school_corridor', 'school_lockers', 'classroom', 'classroom_board', 'kitchen', 'living_room', 'stairs', 'bedroom', 'cafe', 'street_windows', 'gas_station', 'gas_station_shop', 'building_site'] as const;
+export const locations = ['harbor', 'pines', 'roof', 'square', 'sunset', 'bakery', 'street', 'shops', 'park', 'park_bench', 'school_front', 'town_above', 'school_corridor', 'school_lockers', 'classroom', 'classroom_board', 'kitchen', 'living_room', 'stairs', 'bedroom', 'cafe', 'street_windows', 'gas_station', 'gas_station_shop', 'building_site', 'iron_row', 'laurel_drive', 'manor_dining', 'principal_office', 'school_cafeteria', 'sunspire_market'] as const;
 export const moods = ['sunny', 'golden', 'lamp', 'moonlight', 'overcast', 'corridor', 'void'] as const;
 export const actions = actionNames; // see src/animation/library.ts
 export const cameras = ['wide', 'push', 'close', 'orbit', 'pull'] as const;
@@ -41,6 +41,12 @@ export const placeNames = {
   gas_station: 'Gas station',
   gas_station_shop: 'Gas station shop',
   building_site: 'Building site',
+  iron_row: 'Run-down street',
+  laurel_drive: 'Mansion drive',
+  manor_dining: 'Mansion dining hall',
+  principal_office: 'Principal office',
+  school_cafeteria: 'School cafeteria',
+  sunspire_market: 'Castle market',
 };
 
 export const effects = ['auto', 'none', 'pop', 'ding', 'boing', 'thump', 'whoosh'] as const;

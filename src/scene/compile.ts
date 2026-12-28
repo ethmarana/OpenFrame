@@ -7,7 +7,9 @@ import { tilesOf } from '../props/tiles.ts';
 import { PAN } from '../render/camera.ts';
 import type { Word } from '../audio/captions.ts';
 import { spotsOf } from '../places/registry.ts';
+import { bodyOf, deskAt, settle, spread, type Land } from './placement.ts';
 import { findPlaces, floorOf, type PlacedProject, type PlacedShot } from './places.ts';
+import { boxOf, piecesOf, reachOf, roomOfPieces } from './shape.ts';
 import type { Anchor, Expression, SceneEvent, SceneProject, SceneShot } from './schema.ts';
 
 export type Vec = [number, number, number];
@@ -15,7 +17,8 @@ export type Vec = [number, number, number];
 type Segment<T> = { start: number; end: number; from: T; to: T; pace?: Pace };
 export type Track<T> = { initial: T; segments: Segment<T>[] };
 // `thrown` is on its way through the air from someone's hand to `at`.
-export type Hold = { start: number; holder: string | null; at: Vec; thrown?: { by: string; until: number } };
+// `worn` is on the holder's body instead of in their hand.
+export type Hold = { start: number; holder: string | null; worn?: boolean; at: Vec; thrown?: { by: string; until: number } };
 // `start` is negative for an action that began before this shot, and `end` lies past
 // the shot for one that runs on after it.
 export type Act = {
@@ -26,6 +29,7 @@ export type Act = {
   target?: Vec | string;
   side?: number;
   seat?: number; // height of the seat above the ground, in world units
+  desk?: number; // height of the table in front of a seat, at scale 1
   size?: number; // how large the character was on sitting down
   leads?: boolean;
   on?: string; // the object sat or lain on
@@ -67,10 +71,13 @@ export type CompiledScene = {
 // An event that cannot happen. `word` means only its spoken anchor is wrong.
 export type Failure = { line: number; event: SceneEvent; word: boolean };
 
-const TURN = 8; // frames
+const TURN = 8, // frames for a small turn
+  ROUND = 22; // and to turn right round
 const RISE = { sit: 26, kneel: 22, lie: 34 }; // frames to get up before walking off
 const TRANSFER = 18; // frames for a hand-over; ownership changes halfway
 const SETTLED = 300; // long enough ago to be sitting still
+// Actions that are simply under way when a shot opens on them.
+const ready = new Set<ActionName>(['read', 'phone', 'type', 'carry']);
 const track = <T>(initial: T): Track<T> => ({ initial, segments: [] });
 export function segmentAt<T>({ segments }: Track<T>, f: number) {
   let found: Segment<T> | undefined;
@@ -114,8 +121,18 @@ function spoken(shot: SceneShot, words: Word[], word: number | string) {
 
 // Turn a project into per-shot tracks. State flows from shot to shot here, once,
 // so any frame can later be evaluated alone and in any order.
-export function compile(source: SceneProject, words: Word[] = []): CompiledScene {
+// It is done once to learn where everyone goes, and again with people and objects
+// moved out of each other's way.
+export function compile(source: SceneProject, words: Word[] = [], { place = true } = {}): CompiledScene {
   const { project, issues } = findPlaces(source);
+  const draft = assemble(project, words, issues);
+  if (!place || (!project.objects.length && draft.shots.every((s) => s.actors.size < 2))) return draft;
+  const apart = spread(draft);
+  const { project: placed, land } = settle(apart === project ? draft : assemble(apart, words, issues));
+  return assemble(placed, words, issues, land);
+}
+function assemble(project: PlacedProject, words: Word[], found: readonly string[], land?: Land): CompiledScene {
+  const issues = [...found];
   const failed: Failure[] = [];
   const absent: CompiledScene['absent'] = []; // speakers and camera targets that are not there
   const cast = new Set(project.cast.map((c) => c.id));
@@ -161,12 +178,14 @@ export function compile(source: SceneProject, words: Word[] = []): CompiledScene
   let owed = 0;
   const world = new Map(
     project.objects.map((o) => {
-      if (o.holder && !cast.has(o.holder)) issues.push(`Object ${o.id}: unknown holder ${o.holder}`);
+      const holder = o.holder ?? o.wornBy ?? null;
+      if (holder && !cast.has(holder)) issues.push(`Object ${o.id}: unknown holder ${holder}`);
       return [
         o.id,
         {
           location: o.location ?? project.shots[0].location,
-          holder: o.holder ?? null,
+          holder,
+          worn: o.wornBy !== undefined,
           at: o.at ?? ([0, 0, 0] as Vec),
           scale: 1,
           visible: true,
@@ -265,7 +284,7 @@ export function compile(source: SceneProject, words: Word[] = []): CompiledScene
         id,
         before
           ? laterObject(before)
-          : { holds: [{ start: -Infinity, holder: o.holder, at: o.at }], scale: track(o.scale), visible: track(o.visible) },
+          : { holds: [{ start: -Infinity, holder: o.holder, worn: o.worn, at: o.at }], scale: track(o.scale), visible: track(o.visible) },
       );
     }
     const gone: CompiledShot['gone'] = { actors: new Map(), objects: new Map() };
@@ -292,6 +311,28 @@ export function compile(source: SceneProject, words: Word[] = []): CompiledScene
         absent.push({ line, id });
       }
 
+    // Nobody just sits in a rocking chair.
+    function eased(e: SceneEvent): SceneEvent {
+      const rocks = e.do === 'act' && e.action === 'sit' && typeof e.target === 'string' && props.get(e.target)?.actions.includes('rock');
+      return rocks ? { ...e, action: 'rock' } : e;
+    }
+    // Whoever sits down where they already are, as the shot opens, is seated by then.
+    for (const e of shot.events.map(eased)) {
+      if (e.do !== 'act' || typeof e.at !== 'number' || e.at > 0.2 || !moves[e.action].seat || typeof e.target !== 'string') continue;
+      const actor = actors.get(e.who);
+      const object = project.objects.find((o) => o.id === e.target);
+      if (!actor || actor.position.segments.length || actor.acts.length || !object || !objects.has(object.id) || holdAt(objects.get(object.id)!, 0).holder) continue;
+      const mine = actor.position.initial;
+      const { at, angle } = seatOf(object, e.who, 0);
+      if (Math.hypot(at[0] - mine[0], at[2] - mine[2]) > 1.4) continue;
+      const size = sizeOf(e.who, 0),
+        height = Math.max(0, at[1] - mine[1]);
+      const step = standOff(e.action, height / size) * size;
+      actor.position.initial = [at[0] + step * Math.sin(angle), mine[1], at[2] + step * Math.cos(angle)];
+      actor.facing = track(angle);
+      actor.acts.push({ start: -SETTLED, end: horizon, action: e.action, seat: height, size, on: object.id });
+    }
+
     const timed: TimedEvent[] = underway.map((t) => ({ ...t, start: t.start - base, end: t.end - base })).filter((t) => t.end > 0);
     let wants = owed - base;
     // Everything may run on past the cuts, up to the end of the sentence.
@@ -316,25 +357,45 @@ export function compile(source: SceneProject, words: Word[] = []): CompiledScene
     function face(id: string, target: Vec, f: number) {
       const actor = actors.get(id)!;
       const [x, , z] = pointAt(actor.position, f);
-      if (Math.hypot(target[0] - x, target[2] - z) < 0.01) return;
-      turn(id, Math.atan2(target[0] - x, target[2] - z), f);
+      if (Math.hypot(target[0] - x, target[2] - z) < 0.01) return f;
+      return turn(id, Math.atan2(target[0] - x, target[2] - z), f);
     }
     function turn(id: string, angle: number, f: number) {
       const { facing } = actors.get(id)!;
       const from = numberAt(facing, f);
       const delta = angle - from;
       const to = from + Math.atan2(Math.sin(delta), Math.cos(delta)); // shortest way round
-      if (Math.abs(to - from) > 1e-6) facing.segments.push({ start: f, end: f + TURN, from, to });
+      if (Math.abs(to - from) < 1e-6) return f;
+      // At a cut they already face the right way. Otherwise a big turn takes longer.
+      if (f <= 2) {
+        facing.initial = to;
+        facing.segments = [];
+        return f;
+      }
+      const end = f + Math.max(TURN, Math.round((ROUND * Math.abs(to - from)) / Math.PI));
+      facing.segments.push({ start: f, end, from, to });
+      return end;
     }
     // The right hand goes to where the object changes hands, and is there when it does.
     function hand(id: string, target: Vec, f: number) {
       const pace = moves.reach.key / (TRANSFER / 2);
       actors.get(id)!.acts.push({ start: f, end: Math.min(horizon, f + TRANSFER - 3), action: 'reach', pace, side: -1, target });
     }
-    function transfer(object: string, f: number, holder: string | null, at: Vec) {
+    function transfer(object: string, f: number, holder: string | null, at: Vec, worn = false) {
       const end = Math.max(f, Math.min(limit, f + TRANSFER));
-      objects.get(object)!.holds.push({ start: Math.ceil((f + end) / 2), holder, at });
+      objects.get(object)!.holds.push({ start: Math.ceil((f + end) / 2), holder, at, ...(worn ? { worn } : {}) });
       return end;
+    }
+
+    // Where something put down or thrown comes to rest, clear of all that is there.
+    function resting(object: string, at: Vec, f: number) {
+      const own = project.objects.find((o) => o.id === object)!;
+      const others = project.objects.flatMap((o) => {
+        const t = objects.get(o.id);
+        const hold = t && o.id !== object && valueAt(t.visible, f) ? t.holds.at(-1)! : undefined;
+        return hold && !hold.holder ? [{ object: o, at: hold.at, scale: numberAt(t!.scale, f) }] : [];
+      });
+      return land ? land(own, at, shot, others, [...actors.keys()].flatMap((id) => bodyOf({ actors }, id, f))) : at;
     }
 
     // Get up first if sitting, kneeling or lying. Returns the frame they are on their feet.
@@ -358,6 +419,23 @@ export function compile(source: SceneProject, words: Word[] = []): CompiledScene
       face(id, goal, start);
       position.segments.push({ start, end, from, to, pace: 'walk' });
       return end;
+    }
+
+    // A point under someone's chin, where the hands go to put something on.
+    function chest(id: string, f: number): Vec {
+      const { position, facing } = actors.get(id)!;
+      const [x, y, z] = pointAt(position, f),
+        size = sizeOf(id, f),
+        angle = numberAt(facing, f);
+      return [x + 0.4 * size * Math.sin(angle), y + 1.75 * size, z + 0.4 * size * Math.cos(angle)];
+    }
+    // How far an object reaches from its middle towards someone.
+    function halfOf(id: string, at: Vec, from: Vec, f: number) {
+      const o = project.objects.find((x) => x.id === id);
+      if (!o || !objects.has(id)) return 0;
+      const box = boxOf(roomOfPieces(piecesOf(o.parts, props.get(id))), { at, facing: ((o.facing ?? 0) * Math.PI) / 180, scale: numberAt(objects.get(id)!.scale, f) });
+      const far = Math.hypot(at[0] - from[0], at[2] - from[2]) || 1;
+      return reachOf(box, (at[0] - from[0]) / far, (at[2] - from[2]) / far);
     }
 
     // The middle of a seat, its height and the way it faces. A wide one has two places.
@@ -388,15 +466,16 @@ export function compile(source: SceneProject, words: Word[] = []): CompiledScene
       const catcher = typeof target === 'string' && actors.has(target) ? target : undefined;
       const goal = (typeof target === 'string' ? spot(target, f) : target) ?? [at[0] + 3 * Math.sin(angle), at[1], at[2] + 3 * Math.cos(angle)];
       const far = Math.hypot(goal[0] - at[0], goal[2] - at[2]);
-      if (!found) return;
+      if (!found || found[1].holds.at(-1)!.worn) return;
       const near = (0.62 * (catcher ? sizeOf(catcher, f) : 0)) / Math.max(far, 0.01);
-      const land: Vec = [goal[0] + (at[0] - goal[0]) * near, goal[1] + (catcher ? 1.4 * sizeOf(catcher, f) : 0), goal[2] + (at[2] - goal[2]) * near];
+      let down: Vec = [goal[0] + (at[0] - goal[0]) * near, goal[1] + (catcher ? 1.4 * sizeOf(catcher, f) : 0), goal[2] + (at[2] - goal[2]) * near];
+      if (!catcher) down = resting(found[0], down, f);
       const { holds } = found[1];
       f = Math.max(f, holds.at(-1)!.start); // not before it has been caught itself
       const until = Math.min(limit, f + Math.round(Math.max(8, Math.min(36, far * 4))));
       // Too late to see it fly: it has arrived by the end.
-      if (until - f < 4) return void holds.push({ start: Math.max(limit, holds.at(-1)!.start), holder: catcher ?? null, at: catcher ? goal : land });
-      holds.push({ start: f, holder: null, at: land, thrown: { by: who, until } });
+      if (until - f < 4) return void holds.push({ start: Math.max(limit, holds.at(-1)!.start), holder: catcher ?? null, at: catcher ? goal : down });
+      holds.push({ start: f, holder: null, at: down, thrown: { by: who, until } });
       if (!catcher) return;
       holds.push({ start: until, holder: catcher, at: goal });
       const ready = Math.max(0, until - moves.catch.key);
@@ -406,9 +485,7 @@ export function compile(source: SceneProject, words: Word[] = []): CompiledScene
 
     // Apply one event and return the frame it completes, or null if it is impossible.
     function apply(given: SceneEvent, f: number): number | null {
-      // Nobody just sits in a rocking chair.
-      const rocks = given.do === 'act' && given.action === 'sit' && typeof given.target === 'string' && props.get(given.target)?.actions.includes('rock');
-      const e: SceneEvent = rocks ? { ...given, action: 'rock' } : given;
+      const e = eased(given);
       const fail = (text: string) => (complain(`${e.do} · ${text}`), null);
       if ('who' in e && !actors.has(e.who)) return fail(`${e.who} is not on stage`);
       // Events tied to the end move with it, so they must not push it further away.
@@ -427,7 +504,9 @@ export function compile(source: SceneProject, words: Word[] = []): CompiledScene
             const end = e.seconds ? Math.min(horizon, start + span) : horizon;
             // A one-shot action fits the time it is given. The rest repeat or hold.
             const pace = mode === 'once' && e.seconds && e.action !== 'jump' ? Math.min(2, Math.max(0.6, length / span)) : undefined;
-            acts.push({ start, end: Math.max(start + 1, end), action: e.action, ...(pace ? { pace } : {}), ...more });
+            // Reading or typing as the shot opens has been going on for a while.
+            const under = start <= 2 && ready.has(e.action) ? 24 : 0;
+            acts.push({ start: start - under, end: Math.max(start + 1, end), action: e.action, ...(pace ? { pace } : {}), ...more });
           };
           if (rest && typeof e.target === 'string' && actors.has(e.target))
             return fail(`${e.who} cannot ${e.action} on ${e.target}, who is a character; give a seat, a bed or a point`);
@@ -474,6 +553,8 @@ export function compile(source: SceneProject, words: Word[] = []): CompiledScene
             const step = standOff(e.action, height / scale) * scale;
             const start = approach(e.who, [seat.at[0] + step * Math.sin(angle), floor, seat.at[2] + step * Math.cos(angle)], 0, f);
             turn(e.who, angle, start);
+            // Already rocking in it: the chair keeps its swing.
+            if (e.action === 'rock' && object && actor.acts.findLast((a) => a.on && a.start < f)?.on === object.id) return until(span);
             begin(e.who, start === f ? f : Math.min(limit, start + 5), { seat: height, size: scale, ...(object ? { on: object.id } : {}) });
             return until(start - f + span);
           }
@@ -495,7 +576,7 @@ export function compile(source: SceneProject, words: Word[] = []): CompiledScene
           const angle = ((known?.facing ?? 0) * Math.PI) / 180;
           const target: Vec = known ? [goal[0] + ahead * Math.sin(angle), floorOf(known), goal[2] + ahead * Math.cos(angle)] : goal;
           const flat = Math.hypot(target[0] - from[0], target[2] - from[2]);
-          const gap = e.gap ?? (typeof e.to === 'string' && !known ? 1.4 : 0);
+          const gap = e.gap ?? (typeof e.to === 'string' && !known ? Math.max(1.4, 0.75 + halfOf(e.to, target, from, f)) : 0);
           const distance = flat - gap;
           if (distance < 0.01) return (face(e.who, target, f), f);
           const start = rise(e.who, f);
@@ -514,9 +595,8 @@ export function compile(source: SceneProject, words: Word[] = []): CompiledScene
         case 'face': {
           const target = typeof e.to === 'string' && e.to !== 'camera' ? spot(e.to, f) : e.to;
           if (!target) return fail(`${e.to} is not in this shot`);
-          if (typeof target === 'string') turn(e.who, 0, f);
-          else face(e.who, target, f);
-          return until(TURN);
+          const end = typeof target === 'string' ? turn(e.who, 0, f) : face(e.who, target, f);
+          return until(Math.max(TURN, end - f));
         }
         case 'take':
         case 'give':
@@ -524,8 +604,13 @@ export function compile(source: SceneProject, words: Word[] = []): CompiledScene
           const object = objects.get(e.object);
           if (!object) return fail(`${e.object} is not in this shot`);
           // Judge ownership after hand-overs already under way.
-          const { holder, at } = object.holds.at(-1)!;
+          const { holder, at, worn } = object.holds.at(-1)!;
           if (e.do === 'take') {
+            if (worn && holder === e.who) {
+              hand(e.who, chest(e.who, f), f);
+              until(TRANSFER);
+              return transfer(e.object, f, e.who, at);
+            }
             if (holder) return fail(`${e.object} is held by ${holder}`);
             face(e.who, at, f);
             hand(e.who, at, f);
@@ -549,9 +634,20 @@ export function compile(source: SceneProject, words: Word[] = []): CompiledScene
           const angle = numberAt(actors.get(e.who)!.facing, f);
           if (e.to) face(e.who, e.to, f);
           until(TRANSFER);
-          const down: Vec = e.to ?? [mine[0] + 0.8 * Math.sin(angle), mine[1], mine[2] + 0.8 * Math.cos(angle)];
+          let down: Vec = e.to ?? [mine[0] + 0.8 * Math.sin(angle), mine[1], mine[2] + 0.8 * Math.cos(angle)];
+          down = resting(e.object, down, f);
           hand(e.who, down, f);
           return transfer(e.object, f, null, down);
+        }
+        case 'wear': {
+          const object = objects.get(e.object);
+          if (!object) return fail(`${e.object} is not in this shot`);
+          const { holder, at, worn } = object.holds.at(-1)!;
+          if (holder && holder !== e.who) return fail(`${e.object} is held by ${holder}`);
+          if (worn) return f;
+          hand(e.who, holder ? chest(e.who, f) : at, f);
+          until(TRANSFER);
+          return transfer(e.object, f, e.who, at, true);
         }
         case 'set': {
           const actor = actors.get(e.target);
@@ -619,7 +715,7 @@ export function compile(source: SceneProject, words: Word[] = []): CompiledScene
       const chosen = next;
       const done = next.event;
       // Nothing can be handed on before it has arrived.
-      if (done.do === 'take' || done.do === 'give' || done.do === 'put') start = Math.max(start, objects.get(done.object)?.holds.at(-1)!.start ?? 0);
+      if (done.do === 'take' || done.do === 'give' || done.do === 'put' || done.do === 'wear') start = Math.max(start, objects.get(done.object)?.holds.at(-1)!.start ?? 0);
       pending = pending.filter((x) => x !== chosen);
       const end = apply(done, start);
       if (end === null) {
@@ -628,9 +724,25 @@ export function compile(source: SceneProject, words: Word[] = []): CompiledScene
       }
       const deed = done.do === 'act' ? actors.get(done.who)?.acts.at(-1) : undefined;
       const same = deed && done.do === 'act' && deed.action === done.action;
-      timed.push({ event: done, start, end, ...(same ? { key: deed.start + Math.round(moves[deed.action].key / (deed.pace ?? 1)) } : {}) });
+      timed.push({ event: done, start, end, ...(same ? { key: Math.max(start, deed.start + Math.round(moves[deed.action].key / (deed.pace ?? 1))) } : {}) });
       if (done.id) ended.set(done.id, end + base);
     }
+
+    // Hands of the seated go on the table in front of them, if there is one.
+    if (land)
+      for (const [id, a] of actors)
+        for (const act of a.acts) {
+          if ((act.action !== 'sit' && act.action !== 'rock') || !act.seat || !act.size) continue;
+          const f = Math.max(0, act.start);
+          const tables = project.objects.flatMap((object) => {
+            const t = objects.get(object.id);
+            const hold = t && object.id !== act.target && valueAt(t.visible, f) ? t.holds.at(-1)! : undefined;
+            return hold && !hold.holder ? [{ object, at: hold.at, scale: numberAt(t!.scale, f) }] : [];
+          });
+          const desk = deskAt({ props }, shot, tables, { at: final(a.position), facing: final(a.facing), scale: act.size }, act.seat / act.size);
+          if (desk !== undefined) act.desk = desk;
+          else delete act.desk;
+        }
 
     for (const [id, a] of actors) {
       places.set(shot.location + ':' + id, { at: final(a.position), facing: final(a.facing) });
@@ -643,10 +755,11 @@ export function compile(source: SceneProject, words: Word[] = []): CompiledScene
       else chores.delete(shot.location + ':' + id);
     }
     for (const [id, o] of objects) {
-      const { holder, at } = o.holds.at(-1)!;
+      const { holder, at, worn = false } = o.holds.at(-1)!;
       world.set(id, {
         location: shot.location,
         holder,
+        worn,
         at,
         scale: final(o.scale),
         visible: final(o.visible),

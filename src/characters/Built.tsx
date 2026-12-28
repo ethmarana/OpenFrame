@@ -112,9 +112,10 @@ export function BuiltTorso({ look, cloth, stride, lap = 0, rise = 0, legs }: { l
   const skirt = bottoms.ruffles ? parts.skirt : null;
   const hanging = useMemo(() => skirt && Float32Array.from(skirt.attributes.position.array), [skirt]);
   useLayoutEffect(() => {
-    if (!skirt || !hanging || !legs || lap >= 1.1) return;
+    if (!skirt || !hanging || !legs) return;
     const [sin, cos] = [Math.sin(lap), Math.cos(lap)];
-    layOver(skirt, hanging, deep, legs.map((leg) => leg.map(([x, y, z]) => [x, cos * (y - hem) - sin * z, sin * (y - hem) + cos * z])));
+    // On a seat it already lies along the thighs.
+    layOver(skirt, hanging, deep, lap >= 1.1 ? [] : legs.map((leg) => leg.map(([x, y, z]) => [x, cos * (y - hem) - sin * z, sin * (y - hem) + cos * z])));
   });
   const trim = top.trim ?? shade(top.color, 0.72);
   const collared = top.style === 'shirt' || top.style === 'blazer' || (top.style === 'vest' && top.neck !== 'none');
@@ -231,7 +232,7 @@ export function BuiltTorso({ look, cloth, stride, lap = 0, rise = 0, legs }: { l
         </>
       )}
       {/* On a seat the thighs carry the cloth, so the hanging part goes. */}
-      {parts.skirt && lap < 1.1 && (
+      {parts.skirt && (lap < 1.1 || bottoms.ruffles) && (
         <mesh castShadow receiveShadow geometry={parts.skirt} position={[0, hem, 0]} rotation={[-lap, 0, 0]} scale={[1, 1, deep]}>
           <meshStandardMaterial map={cloth.bottom} roughness={0.92} side={2} />
         </mesh>
@@ -471,7 +472,7 @@ export function BuiltLeg({ look, cloth, length, part = 'leg', lap = 0 }: { look:
       <Limb at={[0, -0.02, 0]} size={[0.945, 1.95, 0.943]} scale={k} radius={0.06} color={skin} />
       {part !== 'shin' && <Limb at={[0, length / 2 - cut / 2, 0]} size={[0.99, cut, 0.988]} map={cloth.bottom} />}
       {/* Sitting, the hem of a skirt falls over the knees. */}
-      {bottoms.style === 'skirt' && part === 'shin' && lap > 0.5 && <Limb at={[0, length / 2 - 0.26, 0]} size={[1.0, 0.54, 1.0]} map={cloth.bottom} />}
+      {bottoms.style === 'skirt' && !bottoms.ruffles && part === 'shin' && lap > 0.5 && <Limb at={[0, length / 2 - 0.26, 0]} size={[1.0, 0.54, 1.0]} map={cloth.bottom} />}
       {bottoms.style === 'shorts' && part !== 'shin' && (
         <B at={[0, length / 2 - cut + 0.04, 0]} size={[1.0, 0.07, 0.998]} color={shade(bottoms.color, 0.78)} radius={0.02} />
       )}

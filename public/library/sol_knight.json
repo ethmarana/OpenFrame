@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "id": "sol_knight",
+  "name": "Sol • Sun Guard",
+  "description": "Castle guard, a knight in steel armor and a red tabard. Always smiling: the face cannot change.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    1.794,
+    2.42,
+    0.704
+  ],
+  "attach": {
+    "head": [
+      0,
+      2.1085,
+      0.0072
+    ],
+    "eyes": [
+      0,
+      2.1085,
+      0.352
+    ],
+    "left-hand": [
+      0.6734,
+      0.9094,
+      0.0007
+    ],
+    "right-hand": [
+      -0.6734,
+      0.9094,
+      0.0007
+    ],
+    "seat": [
+      0,
+      0.9038,
+      0.0007
+    ]
+  },
+  "actions": [],
+  "kind": "character",
+  "model": {
+    "type": "gltf",
+    "file": "sol_knight.glb"
+  }
+}

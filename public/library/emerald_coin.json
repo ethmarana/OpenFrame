@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "id": "emerald_coin",
+  "name": "Emerald medallion",
+  "description": "Interlocking gold chain with a faceted emerald coin.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    0.8619923763095043,
+    0.6301137892706643,
+    0.8488100558506204
+  ],
+  "attach": {
+    "grip": [
+      0,
+      0.59,
+      -0.359
+    ],
+    "top": [
+      0,
+      0.6301137892706643,
+      0
+    ]
+  },
+  "actions": [
+    "hold",
+    "wear"
+  ],
+  "kind": "prop",
+  "model": {
+    "type": "gltf",
+    "file": "emerald_coin.glb"
+  }
+}

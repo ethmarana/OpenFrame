@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { direct, director, everything, readScript } from '../src/ai/director.mjs';
 import { area as actionArea, fromActing } from '../src/ai/manifest/actions.mjs';
 import { fromLibrary } from '../src/ai/manifest/models.mjs';
-import { area as placeArea } from '../src/ai/manifest/places.mjs';
+import { area as placeArea, withLandmarks } from '../src/ai/manifest/places.mjs';
 import { builtIn, openLibrary } from '../src/library/registry.ts';
 import { generate, requestFor, readPlan } from '../src/ai/providers.mjs';
 import { ask, cleanEnv } from '../src/ai/assistants.mjs';
@@ -40,7 +40,7 @@ const base = {
   graphics: [],
 };
 const part = { shape: 'sphere', color: '#e23b34', size: [0.4, 0.4, 0.4], at: [0, 0, 0] };
-const custom = { prop: 'custom', text: '' };
+const custom = { prop: 'custom', text: '', screen: 'none', worn: false };
 const demo = {
   title: 'The apple',
   characters: [
@@ -332,7 +332,7 @@ test('other lists plug in without changing the director', () => {
   assert.match(instructions(), /park_bench \(a town; spots bench_left\*\)/);
   assert.ok(!instructions().includes('luna'));
   const { newPlaces, ...plain } = demo; // not asked for while nothing can build one
-  const item = { id: 'letter', prop: 'note', text: 'Hi', where: 'shelf', place: 'park_bench', at: [], parts: [] };
+  const item = { id: 'letter', prop: 'note', text: 'Hi', where: 'shelf', place: 'park_bench', worn: false, at: [], parts: [] };
   const raw = {
     ...plain,
     characters: [{ id: 'Kit', model: 'kit', color: 'original' }],
@@ -515,4 +515,38 @@ test('a runaway plan is staged quickly', () => {
   const start = performance.now();
   direct(plainPlan([{ ...base, cast: [kit], say: [1, 2, 3, 4], shots, actions }]), prose);
   assert.ok(performance.now() - start < 3000);
+});
+test('scenes without words are short, unless there is something to read', () => {
+  const page = { id: 'page', ...custom, prop: 'note', text: 'Meet me at the old bridge at noon', where: '', place: 'square', at: [0, 0, 0], parts: [] };
+  const silent = (shots) => ({ ...base, cast: [kit], say: [], shots });
+  const { episode } = direct({ ...demo, objects: [...demo.objects, page], scenes: [...demo.scenes, silent([cut('', 'close', 'Kit')]), silent([cut('', 'insert', 'page')])] }, script);
+  const [quiet, reading] = episode.shots.slice(-2).map((s) => s.frames);
+  assert.ok(quiet <= 45, 'a quiet look lasts ' + quiet);
+  assert.ok(reading >= 70, 'a note stays up for ' + reading);
+});
+test('someone on a video call is on the screen, not in the room as well', () => {
+  const call = { id: 'call', ...custom, prop: 'laptop', screen: 'class', text: 'Kit | The Seller (muted)', where: '', place: 'square', at: [0, 0, 0], parts: [] };
+  const last = (shots) =>
+    direct({ ...demo, objects: [...demo.objects, call], scenes: [...demo.scenes.slice(0, -1), { ...demo.scenes.at(-1), speaker: 'Kit', cast: [kit, seller], actions: [], shots }] }, script).episode.shots.at(-1);
+  const online = last([cut('', 'insert', 'call'), cut('', 'close', 'The Seller')]);
+  assert.deepEqual(online.characters.map((c) => c.id), ['the-seller']);
+  assert.equal(online.speaker, undefined);
+});
+test('whoever talks is seen, and a pan is not followed by the same screen again', () => {
+  const page = { id: 'page', ...custom, prop: 'monitor', screen: 'title', text: 'Big news', where: '', place: 'square', at: [2, 0, 0], parts: [] };
+  const talk = { ...demo.scenes.at(-1), speaker: 'Kit', cast: [kit, seller], actions: [], shots: [cut('', 'wide', 'The Seller')] };
+  const pan = { ...base, cast: [kit], say: [], shots: [cut('', 'pan', 'Kit', 'page')] };
+  const { episode } = direct({ ...demo, objects: [...demo.objects, page], scenes: [...demo.scenes.slice(0, -1), talk, pan, { ...pan, shots: [cut('', 'insert', 'page')] }] }, script);
+  assert.equal(episode.shots.filter((s) => s.camera.type === 'insert' && [s.camera.target].flat()[0] === 'page').length, 0);
+  const said = episode.shots.filter((s) => s.speaker === 'kit');
+  assert.ok(said.some((s) => [s.camera.target].flat().includes('kit')));
+});
+test('the castle and the mansion stand in their places, and are not offered as props', () => {
+  const { episode } = direct({ ...demo, scenes: demo.scenes.map((s) => ({ ...s, place: 'sunspire_market' })), objects: [] }, script);
+  assert.deepEqual(episode.objects.filter((o) => o.prop === 'sunspire_keep').map((o) => o.location), ['sunspire_market']);
+  assert.equal(withLandmarks({ cast: [], objects: [], shots: [{ location: 'cafe' }] }).objects.length, 0);
+  const wide = { location: 'laurel_drive', camera: { type: 'wide' } };
+  assert.deepEqual(withLandmarks({ cast: [], objects: [], shots: [wide, wide] }).shots.map((s) => s.camera.target), [['mansion'], undefined]);
+  assert.ok(!everything.props.some((p) => ['sunspire_keep', 'laurel_estate', 'crawl_scout'].includes(p.id)));
+  assert.ok(everything.models.some((m) => m.id === 'sol_knight') && everything.places.some((p) => p.id === 'manor_dining'));
 });

@@ -25,13 +25,14 @@ const legs = (b: Builder, tint: string, w: number, d: number, h: number, t = 0.1
   for (const x of sides) for (const zed of sides) b.box(metal ? 'metal' : 'wood', tint, [t, h, t], [x * (w / 2 - t), 0, zed * (d / 2 - t)]);
 };
 // Everyday things for tops of tables and shelves.
-export function thing(b: Builder, kind: string, at: [number, number, number]) {
-  b.put(at, 0, () => {
+export const thing = (b: Builder, kind: string, at: [number, number, number]) =>
+  b.small(() => b.put(at, 0, () => {
     const tint = b.rand.pick(['#d9544d', '#3f7fae', '#e6b84c', '#5b9a68', '#efe9dc', '#7a5b93']);
     if (kind === 'mug') {
-      b.tube('satin', tint, [0.12, 0.11, 0.25], [0, 0, 0], { seg: 14 });
-      b.tube('paint', '#4a2c1c', [0.1, 0.1, 0.01], [0, 0.246, 0], { seg: 12 });
-      b.box('satin', tint, [0.09, 0.13, 0.04], [0.15, 0.06, 0]);
+      b.tube('satin', tint, [0.12, 0.11, 0.25], [0, 0, 0], { seg: 24 });
+      b.tube('paint', '#4a2c1c', [0.1, 0.1, 0.01], [0, 0.246, 0], { seg: 24 });
+      const loop = (k: number): [number, number, number] => [0.105 + 0.085 * Math.sin((k / 6) * Math.PI), 0.125 + 0.07 * Math.cos((k / 6) * Math.PI), 0];
+      if (!b.low) for (const k of seq(6)) b.rod('satin', tint, loop(k), loop(k + 1), 0.02, 0.02, 6);
     } else if (kind === 'plate') {
       b.tube('satin', '#f7f5ee', [0.34, 0.22, 0.05], [0, 0, 0], { seg: 24 });
     } else if (kind === 'bowl') {
@@ -118,8 +119,7 @@ export function thing(b: Builder, kind: string, at: [number, number, number]) {
       b.box('satin', '#23262d', [0.24, 0.03, 0.46], [0, 0, 0], { bevel: 0.012 });
       b.sheet('glow', '#7fb6d9', [0.2, 0.4], [0, 0.032, 0], [-90, 0, 0]);
     }
-  });
-}
+  }));
 export const things = ['mug', 'plate', 'bowl', 'books', 'papers', 'laptop', 'monitor', 'plant', 'flowers', 'pencils', 'bottle', 'jar', 'box', 'cake', 'bread', 'toy', 'trophy', 'globe', 'phone'] as const;
 export function leaves(b: Builder, y: number, n: number, reach: number, greens = ['#4c8a45', '#3f7a3f', '#6aa552']) {
   const list = [];
@@ -402,12 +402,13 @@ export const furniture = {
         b.tube('lit', p.color, [0.24, 0.17, 0.36], [0, -0.05, 0.24], { seg: 16, open: true });
         b.lamp([0, 0.1, 0.4], p.light, 5);
       } else {
-        const n = Math.round(s * 14),
+        // Three even swags of cord, drawn finely enough to hang in curves.
+        const n = 3 * Math.max(8, Math.round(s * 9)),
           w = s * 4;
         const y = (i: number) => -0.5 * Math.sin(((i / n) * Math.PI * 3) % Math.PI);
         for (const i of seq(n)) {
           b.rod('paint', '#3a3230', [(i / n - 0.5) * w, y(i), 0], [((i + 1) / n - 0.5) * w, y(i + 1), 0], 0.012, 0.012, 4);
-          b.ball('glow', '#ffe3a3', [0.05, 0.065, 0.05], [(i / n - 0.5) * w, y(i) - 0.07, 0], { detail: 1 });
+          if (i % 2) b.ball('glow', '#ffe3a3', [0.05, 0.065, 0.05], [(i / n - 0.5) * w, y(i) - 0.07, 0], { detail: 1 });
         }
         b.lamp([0, -0.3, 0.2], p.light, 4);
       }
