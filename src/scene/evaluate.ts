@@ -2,6 +2,7 @@ import { pose } from '../animation/Movement.ts';
 import { walk } from '../animation/walk.ts';
 import { headBoxes, shoot, type Subject } from '../render/camera.ts';
 import { locate, smooth } from '../timeline.ts';
+import type { SceneObject } from './schema.ts';
 import {
   holdAt,
   numberAt,
@@ -11,6 +12,7 @@ import {
   type ActorTrack,
   type CompiledScene,
   type CompiledShot,
+  type Vec,
 } from './compile.ts';
 
 const REACH = 9; // frames to raise or lower a carrying arm
@@ -49,6 +51,19 @@ function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, sc
     },
   );
   return { m, treadmill: act?.action === 'treadmill' ? local : null };
+}
+
+// Overall width, height and depth of an object built from parts.
+function extent({ parts, scale }: { parts: SceneObject['parts']; scale: number }): Vec {
+  const low = [Infinity, Infinity, Infinity],
+    high = [-Infinity, -Infinity, -Infinity];
+  for (const { at, size } of parts)
+    [0, 1, 2].forEach((i) => {
+      const start = i === 1 ? at[i] : at[i] - size[i] / 2;
+      low[i] = Math.min(low[i], start);
+      high[i] = Math.max(high[i], start + size[i]);
+    });
+  return high.map((v, i) => (v - low[i]) * scale) as Vec;
 }
 
 // Everything visible at one frame, computed from the compiled data alone.
@@ -90,12 +105,31 @@ export function evaluate({ project, shots }: CompiledScene, frame: number) {
   });
   const locateSubject = (id: string): Subject[] => {
     const object = objects.find((o) => o.id === id);
-    if (object) return [{ id, at: object.at, scale: 1, town: false, running: false }];
+    if (object)
+      return [
+        { id, at: object.at, scale: 1, town: false, running: false, object: { size: extent(object) } },
+      ];
     const a =
       actors.find((x) => x.id === id) ?? actors.find((x) => x.held.some((o) => o.id === id));
     if (!a) return [];
     const [x, y, z] = a.position;
     const travel = a.m.gait.z * a.scale;
+    const item = a.held.find((o) => o.id === id);
+    if (item && shot.camera.type === 'insert') {
+      // The raised left hand of the Town rig, turned with the body.
+      const [hx, hy, hz] = [-0.72, 1.55, 0.78].map((v) => v * a.scale);
+      const [sin, cos] = [Math.sin(a.facing), Math.cos(a.facing)];
+      return [
+        {
+          id,
+          at: [x + hx * cos + hz * sin, y + hy, z - hx * sin + hz * cos],
+          scale: 1,
+          town: false,
+          running: false,
+          object: { size: extent(item), holder: a.id },
+        },
+      ];
+    }
     return [
       {
         id: a.id,
@@ -103,6 +137,7 @@ export function evaluate({ project, shots }: CompiledScene, frame: number) {
         scale: a.scale,
         town: a.town,
         running: a.treadmill !== null,
+        lift: (a.m.altitude + a.m.bounce + (a.treadmill === null ? 0 : 0.19)) * a.scale,
       },
     ];
   };
