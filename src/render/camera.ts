@@ -38,12 +38,20 @@ export function shoot(mode: SceneCamera, u: number, bakery: boolean, subjects: S
     target: [tx + (shop ? -0.48 : 0) + jx, ty + view[3] * size + jy, tz] as Vec,
   };
 }
-export type Subject = { id: string; at: Vec; scale: number; town: boolean; running: boolean };
+export type Subject = {
+  id: string;
+  at: Vec;
+  scale: number;
+  town: boolean;
+  running: boolean;
+  lift?: number; // how far a jump, bounce or treadmill raises the body
+  object?: { size: Vec; holder?: string }; // set when the subject is an object; `at` is its base
+};
 
 
-// The head of a standing character, hat included, in world units.
+// The face and hair of an upright character, in world units. Tall hats reach higher.
 export const headOf = (s: Subject) => ({
-  center: [s.at[0], s.at[1] + 2.25 * s.scale, s.at[2]] as Vec,
+  center: [s.at[0], s.at[1] + 2.25 * s.scale + (s.lift ?? 0), s.at[2]] as Vec,
   radius: 0.5 * s.scale,
 });
 

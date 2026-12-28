@@ -127,7 +127,8 @@ export const sceneShotSchema = z.strictObject({
   auto: z.boolean().optional(),
   caption: z.string().max(MAX_CAPTION).default(''),
   // The voice runs on from the previous shot without a pause, as one sentence
-  // cut across several shots.
+  // cut across several shots. Every shot inside a sentence needs at least one word:
+  // an empty caption ends it.
   continues: z.boolean().optional(),
   speaker: id.optional(), // whose mouth moves; omit for an off-screen narrator
   captionStyle: audioSchema.shape.captions.unwrap().optional(),

@@ -80,7 +80,7 @@ export function audioKey(ep: Episode | SceneProject) {
     return JSON.stringify([
       { ...a, captions: null },
       ep.objects,
-      ep.shots.map(({ camera, lighting, mood, keywords, captionStyle, ...s }) => s),
+      ep.shots.map(({ camera, lighting, mood, keywords, graphics, captionStyle, ...s }) => s),
     ]);
   return JSON.stringify([
     a.narrator,
