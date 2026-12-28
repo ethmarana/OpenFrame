@@ -120,6 +120,7 @@ export const area = {
   supply(project, { props }, needs = tools) {
     const { shots: compiled } = compile(project);
     const spare = [];
+    const opened = new Set(); // closed books that somebody reads
     const extra = project.shots.map(() => new Map()); // events to add before others
     project.shots.forEach((s, line) => {
       for (const e of s.events) {
@@ -129,7 +130,9 @@ export const area = {
         if (!want || at < 0) continue;
         const { actors, objects, timed } = compiled[at];
         const { start } = timed.find((t) => t.event === e);
-        const holding = [...objects.values()].some((o) => o.holds.some((h, i) => h.holder === e.who && !h.worn && h.start <= start + 18 && (o.holds[i + 1]?.start ?? Infinity) > start));
+        const held = [...objects].filter(([, o]) => o.holds.some((h, i) => h.holder === e.who && !h.worn && h.start <= start + 18 && (o.holds[i + 1]?.start ?? Infinity) > start));
+        const holding = held.length > 0;
+        if (e.action === 'read') for (const [id] of held) opened.add(id);
         const thing = props.some((p) => p.id === want) ? { prop: want } : want === 'apple' ? apple : null;
         if (holding || !thing || spare.some((o) => o.who === e.who && project.shots.slice(o.line, line + 1).every((x) => x.location === s.location))) continue;
         const [x, y, z] = pointAt(actors.get(e.who).position, start);
@@ -141,6 +144,7 @@ export const area = {
         ]);
       }
     });
+    if (opened.size && props.some((p) => p.id === 'open-book')) project = { ...project, objects: project.objects.map((o) => (o.prop === 'book' && opened.has(o.id) ? { ...o, prop: 'open-book' } : o)) };
     if (!spare.length) return project;
     const hide = spare.map((o) => ({ line: project.shots.findIndex((s) => s.location === o.location), event: { do: 'set', target: o.id, visible: false, at: 0 } }));
     const shots = project.shots.map((s, line) => ({

@@ -125,6 +125,14 @@ test('the library is used for what the AI tried to build, and chairs face their 
   assert.equal(episode.objects.find((o) => o.id === 'seat').facing, 180);
 });
 
+test('a book that is read is open', () => {
+  const p = plan({ objects: [thing('tome', 'book', { where: 'Max' })] });
+  assert.equal(direct(p, script).episode.objects[0].prop, 'book');
+  p.scenes[0] = { ...p.scenes[0], actions: [act2({ do: 'read', who: 'Max' })] };
+  const { episode } = direct(p, script);
+  assert.deepEqual(episode.objects.map((o) => o.prop), ['open-book']);
+});
+
 test('fly, pan and black are not cut into pieces', () => {
   const pan = plan();
   pan.scenes[0] = scene([n('Everyone looked')], { shots: [{ on: '', camera: 'pan', focus: ['Max', 'pc'] }] });
