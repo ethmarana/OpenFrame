@@ -66,6 +66,10 @@ function extent({ parts, scale }: { parts: SceneObject['parts']; scale: number }
   return high.map((v, i) => (v - low[i]) * scale) as Vec;
 }
 
+// Parts may start above or below an object's origin.
+const base = ({ parts, scale }: { parts: SceneObject['parts']; scale: number }) =>
+  Math.min(...parts.map((p) => p.at[1])) * scale;
+
 // Everything visible at one frame, computed from the compiled data alone.
 export function evaluate({ project, shots }: CompiledScene, frame: number) {
   const beat = locate(project.shots, frame);
@@ -107,7 +111,7 @@ export function evaluate({ project, shots }: CompiledScene, frame: number) {
     const object = objects.find((o) => o.id === id);
     if (object)
       return [
-        { id, at: object.at, scale: 1, town: false, running: false, object: { size: extent(object) } },
+        { id, at: [object.at[0], object.at[1] + base(object), object.at[2]], scale: 1, town: false, running: false, object: { size: extent(object) } },
       ];
     const a =
       actors.find((x) => x.id === id) ?? actors.find((x) => x.held.some((o) => o.id === id));
@@ -122,7 +126,7 @@ export function evaluate({ project, shots }: CompiledScene, frame: number) {
       return [
         {
           id,
-          at: [x + hx * cos + hz * sin, y + hy, z - hx * sin + hz * cos],
+          at: [x + hx * cos + hz * sin, y + hy + base(item), z - hx * sin + hz * cos],
           scale: 1,
           town: false,
           running: false,
