@@ -1,10 +1,9 @@
-import { Block as B } from '../Blocks';
-import { Sky, sides, seq, rnd } from './shared';
+import { SetBlock as B } from '../Blocks';
+import { sides, seq, rnd } from './shared';
 export function LighthousePier() {
   return (
     <>
-      <Sky low="#ffddae" high="#38ace8" disc="#fff6bd" fog="#c1e5eb" />
-      <B at={[0, -0.46, -3]} size={[74, 0.4, 48]} color="#13adc0" />
+      <B at={[0, -0.46, -3]} size={[160, 0.4, 120]} color="#1489a0" rough={0.22} />
       {seq(34).map((i) => (
         <B
           key={i}
@@ -18,35 +17,37 @@ export function LighthousePier() {
           key={i}
           at={[0, -0.053, 4 - i * 0.54]}
           size={[3.52, 0.105, 0.52]}
-          color={['#e99657', '#eeb778', '#d6864b', '#efae60'][i % 4]}
+          color={['#a8754c', '#b98a5c', '#99683f', '#b07f50'][i % 4]}
+          grain="wood"
         />
       ))}
       {sides.map((s) => (
         <group key={s}>
           {seq(5).map((i) => (
             <group position={[s * 1.62, 0, 3 - 2 * i]} key={i}>
-              <B at={[0, 0.185, 0]} size={[0.216, 1.41, 0.214]} color="#87463b" />
+              <B at={[0, 0.185, 0]} size={[0.216, 1.41, 0.214]} color="#6f4636" grain="wood" />
               <B at={[0, 0.655, 0]} size={[0.244, 0.116, 0.241]} color="#ffdf9f" />
               <B at={[0, 0.88, 0]} size={[0.248, 0.105, 0.261]} color="#ad5a37" />
             </group>
           ))}
-          <B at={[s * 1.62, 0.572, -1]} size={[0.1, 0.09, 8]} color="#fff2c5" />
+          <B at={[s * 1.62, 0.572, -1]} size={[0.1, 0.09, 8]} color="#e8dcbc" grain="wood" />
         </group>
       ))}
       <group position={[-2.07, 0, -7.34]}>
-        <B at={[0, 0.068, 0]} size={[3.28, 0.64, 2.8]} color="#4d7086" radius={0.14} />
-        <B at={[0, 0.403, 0]} size={[3.36, 0.194, 2.81]} color="#589f68" radius={0.07} />
+        <B at={[0, 0.068, 0]} size={[3.28, 0.64, 2.8]} color="#6d7f8a" radius={0.14} grain="plaster" />
+        <B at={[0, 0.403, 0]} size={[3.36, 0.194, 2.81]} color="#4f8f55" radius={0.07} grain="grass" />
         {seq(5).map((i) => (
           <B
             key={i}
             at={[0, 0.907 + i * 0.782, 0]}
             size={[1.59 - 0.127 * i, 0.793, 1.59 - 0.127 * i]}
-            color={i % 2 ? '#eb4b37' : '#fff5da'}
+            color={i % 2 ? '#d2452f' : '#f2e9d6'}
+            grain="plaster"
           />
         ))}
         <B at={[0, 0.882, 0.806]} size={[0.46, 0.79, 0.08]} color="#1b4761" />
         <B at={[0, 4.426, 0]} size={[1.526, 0.155, 1.53]} color="#314055" />
-        <B at={[0, 4.956, 0]} size={[0.982, 0.938, 0.98]} color="#ffcf4c" />
+        <B at={[0, 4.956, 0]} size={[0.982, 0.938, 0.98]} color="#ffcf4c" lit="lamp" />
         {sides.map((s) => (
           <B key={s} at={[0.505 * s, 4.927, 0.493]} size={[0.089, 0.979, 0.106]} color="#354260" />
         ))}
