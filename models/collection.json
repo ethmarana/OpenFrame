@@ -12,15 +12,15 @@
       "version": 1,
       "id": "crawl_scout",
       "name": "Pip • Crawl cycle",
-      "description": "Mustard beanie and hoodie. Hands-and-knees pose with an embedded in-place crawl loop for animation tools.",
+      "description": "Crawling Town figure in a mustard sweater and beanie. Includes an in-place loop for animation tools.",
       "source": {
         "origin": "ai",
         "license": "Original model made for OpenFrame"
       },
       "size": [
-        1.265,
-        1.6155000000000002,
-        2.4429999999999996
+        1.9233,
+        1.409,
+        2.4855
       ],
       "attach": {
         "grip": [
@@ -30,7 +30,7 @@
         ],
         "top": [
           0,
-          1.6155000000000002,
+          1.409,
           0
         ]
       },
@@ -81,15 +81,15 @@
       "version": 1,
       "id": "ember_drake",
       "name": "Ember • Ridge dragon",
-      "description": "Horned garnet dragon with a scaled throat, swept wings, bone claws and spiked tail.",
+      "description": "A garnet dragon with a block chest, square claws and stepped wings.",
       "source": {
         "origin": "ai",
         "license": "Original model made for OpenFrame"
       },
       "size": [
-        5.961888232126737,
-        2.865833589898448,
-        3.018898546140667
+        3.4863475052018424,
+        2.8030000000000004,
+        1.721434479848825
       ],
       "attach": {
         "grip": [
@@ -99,7 +99,7 @@
         ],
         "top": [
           0,
-          2.865833589898448,
+          2.8030000000000004,
           0
         ]
       },
@@ -183,15 +183,15 @@
       "version": 1,
       "id": "mint_hatchling",
       "name": "Mint • Tide hatchling",
-      "description": "Small round-eyed jade hatchling with fluttering seafoam wings and a curved tail.",
+      "description": "A jade hatchling with block limbs, cream horns and small stepped seafoam wings.",
       "source": {
         "origin": "ai",
         "license": "Original model made for OpenFrame"
       },
       "size": [
-        2.295323679578275,
-        1.358698095484606,
-        1.8717170986072138
+        1.98721807796505,
+        1.59771,
+        0.9812176535138301
       ],
       "attach": {
         "grip": [
@@ -201,7 +201,7 @@
         ],
         "top": [
           0,
-          1.358698095484606,
+          1.59771,
           0
         ]
       },
@@ -429,41 +429,41 @@
       "version": 1,
       "id": "sol_knight",
       "name": "Sol • Sun Guard",
-      "description": "A royal guard in polished steel with a scarlet plume, sun badge, articulated armor and cape.",
+      "description": "Sun guard with a red crest, open gold-trimmed helmet and steel armor on the Town block grid.",
       "source": {
         "origin": "ai",
         "license": "Original model made for OpenFrame"
       },
       "size": [
-        1.5369,
+        1.794,
         2.42,
-        1.0713
+        0.704
       ],
       "attach": {
         "head": [
           0,
-          1.8945,
-          0
+          2.1085,
+          0.0072
         ],
         "eyes": [
           0,
-          1.8945,
-          0.5356
+          2.1085,
+          0.352
         ],
         "left-hand": [
-          0.5526,
-          0.5191,
-          0.0966
+          0.6734,
+          0.9094,
+          0.0007
         ],
         "right-hand": [
-          -0.5526,
-          0.5191,
-          0.0966
+          -0.6734,
+          0.9094,
+          0.0007
         ],
         "seat": [
           0,
-          0.6775,
-          0.0966
+          0.9038,
+          0.0007
         ]
       },
       "actions": [],
@@ -1070,41 +1070,41 @@
       "version": 1,
       "id": "vesper_knight",
       "name": "Vesper • Moon Guard",
-      "description": "A horned violet knight in blackened steel with turquoise eyes and a split cape.",
+      "description": "Moon guard in plum plate on the Town block grid, with a raised horned helmet and turquoise jewel.",
       "source": {
         "origin": "ai",
         "license": "Original model made for OpenFrame"
       },
       "size": [
-        1.5777,
+        1.8042,
         2.42,
-        0.9478
+        0.708
       ],
       "attach": {
         "head": [
           0,
-          1.9127,
-          0.0563
+          2.1137,
+          0.0101
         ],
         "eyes": [
           0,
-          1.9127,
-          0.4739
+          2.1137,
+          0.354
         ],
         "left-hand": [
-          0.5673,
-          0.5328,
-          0.0232
+          0.6772,
+          0.9146,
+          0.0007
         ],
         "right-hand": [
-          -0.5673,
-          0.5328,
-          0.0232
+          -0.6772,
+          0.9146,
+          0.0007
         ],
         "seat": [
           0,
-          0.6955,
-          0.0232
+          0.909,
+          0.0007
         ]
       },
       "actions": [],

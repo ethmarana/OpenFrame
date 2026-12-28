@@ -2,41 +2,41 @@
   "version": 1,
   "id": "vesper_knight",
   "name": "Vesper • Moon Guard",
-  "description": "A horned violet knight in blackened steel with turquoise eyes and a split cape.",
+  "description": "Moon guard in plum plate on the Town block grid, with a raised horned helmet and turquoise jewel.",
   "source": {
     "origin": "ai",
     "license": "Original model made for OpenFrame"
   },
   "size": [
-    1.5777,
+    1.8042,
     2.42,
-    0.9478
+    0.708
   ],
   "attach": {
     "head": [
       0,
-      1.9127,
-      0.0563
+      2.1137,
+      0.0101
     ],
     "eyes": [
       0,
-      1.9127,
-      0.4739
+      2.1137,
+      0.354
     ],
     "left-hand": [
-      0.5673,
-      0.5328,
-      0.0232
+      0.6772,
+      0.9146,
+      0.0007
     ],
     "right-hand": [
-      -0.5673,
-      0.5328,
-      0.0232
+      -0.6772,
+      0.9146,
+      0.0007
     ],
     "seat": [
       0,
-      0.6955,
-      0.0232
+      0.909,
+      0.0007
     ]
   },
   "actions": [],

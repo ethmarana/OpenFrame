@@ -2,15 +2,15 @@
   "version": 1,
   "id": "ember_drake",
   "name": "Ember • Ridge dragon",
-  "description": "Horned garnet dragon with a scaled throat, swept wings, bone claws and spiked tail.",
+  "description": "A garnet dragon with a block chest, square claws and stepped wings.",
   "source": {
     "origin": "ai",
     "license": "Original model made for OpenFrame"
   },
   "size": [
-    5.961888232126737,
-    2.865833589898448,
-    3.018898546140667
+    3.4863475052018424,
+    2.8030000000000004,
+    1.721434479848825
   ],
   "attach": {
     "grip": [
@@ -20,7 +20,7 @@
     ],
     "top": [
       0,
-      2.865833589898448,
+      2.8030000000000004,
       0
     ]
   },

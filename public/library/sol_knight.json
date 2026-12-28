@@ -2,41 +2,41 @@
   "version": 1,
   "id": "sol_knight",
   "name": "Sol • Sun Guard",
-  "description": "A royal guard in polished steel with a scarlet plume, sun badge, articulated armor and cape.",
+  "description": "Sun guard with a red crest, open gold-trimmed helmet and steel armor on the Town block grid.",
   "source": {
     "origin": "ai",
     "license": "Original model made for OpenFrame"
   },
   "size": [
-    1.5369,
+    1.794,
     2.42,
-    1.0713
+    0.704
   ],
   "attach": {
     "head": [
       0,
-      1.8945,
-      0
+      2.1085,
+      0.0072
     ],
     "eyes": [
       0,
-      1.8945,
-      0.5356
+      2.1085,
+      0.352
     ],
     "left-hand": [
-      0.5526,
-      0.5191,
-      0.0966
+      0.6734,
+      0.9094,
+      0.0007
     ],
     "right-hand": [
-      -0.5526,
-      0.5191,
-      0.0966
+      -0.6734,
+      0.9094,
+      0.0007
     ],
     "seat": [
       0,
-      0.6775,
-      0.0966
+      0.9038,
+      0.0007
     ]
   },
   "actions": [],

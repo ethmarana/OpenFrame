@@ -2,15 +2,15 @@
   "version": 1,
   "id": "crawl_scout",
   "name": "Pip • Crawl cycle",
-  "description": "Mustard beanie and hoodie. Hands-and-knees pose with an embedded in-place crawl loop for animation tools.",
+  "description": "Crawling Town figure in a mustard sweater and beanie. Includes an in-place loop for animation tools.",
   "source": {
     "origin": "ai",
     "license": "Original model made for OpenFrame"
   },
   "size": [
-    1.265,
-    1.6155000000000002,
-    2.4429999999999996
+    1.9233,
+    1.409,
+    2.4855
   ],
   "attach": {
     "grip": [
@@ -20,7 +20,7 @@
     ],
     "top": [
       0,
-      1.6155000000000002,
+      1.409,
       0
     ]
   },
