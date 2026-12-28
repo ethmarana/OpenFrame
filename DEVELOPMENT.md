@@ -14,7 +14,7 @@ In progress on branches, resume in this order:
    - Continuity: people and things stay where the last shot left them.
 3. Restage and render the quant script with sound effects on, and inspect it.
 
-`quant-sophie` holds Sophie's new hair, face and dress; resumed by the user, in its last hair pass before merging.
+- Sophie (curls, face, tiered dress) is merged. Known: forehead seam lines up close, curl bits through a hand at her face, an arm corner through Dino's sleeve in a hug. Not tried on real furniture or in a full video.
 
 Polish phase, asked for by the user on 2026-12-28, after the steps above. The user likes the lighting; its standard is the reference videos in `references/style_target/`. Change it only to get closer to them.
 4. Write at least five sample scripts of different kinds in `tests/samples/` (original stories; home, school, street, shop, office, outdoors; dialogue, crowds, held, worn and carried things, sitting, eating, giving, vehicles, screens, a giant). Stage each live, run `defects.ts` on it, and render it.
