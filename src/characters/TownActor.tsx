@@ -1,11 +1,13 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import type { Shot } from '../timeline';
 import { Block as B } from '../Blocks';
 import { looks, palette } from './wardrobe';
 import { ChefJacket } from './Chef';
-import { DinoShirt } from './Dino';
+import { BuiltArm, BuiltHead, BuiltLeg, BuiltShoe, BuiltTorso, useCloth } from './Built';
+import type { FaceExpression, Look } from './look';
 import { TownHead } from './TownHead';
 import { Palm } from './Palm';
+import { dinoLook } from '../library/characters';
 import { sides, type Cast, type Motion } from './shared';
 
 const unit = 0.485;
@@ -17,8 +19,6 @@ function Jacket({ who, coat, label }: { who: Cast; coat: string; label: string }
       <B at={[0, 0, 0]} size={[1.985, 1.997, 1]} radius={0.038} color={coat} />
       {who === 'chef' ? (
         <ChefJacket />
-      ) : who === 'dino' ? (
-        <DinoShirt />
       ) : (
         <>
           <B at={[0, 0, 0.506]} size={[0.035, 1.92, 0.016]} color="#303341" />
@@ -90,25 +90,44 @@ function Jacket({ who, coat, label }: { who: Cast; coat: string; label: string }
   );
 }
 
-export function TownActor({
-  m,
-  frame,
-  label,
-  running,
-  held,
-  actor,
-  color = 'original',
-  open,
-}: {
+type Props = {
   m: Motion;
   frame: number;
   label: string;
   running: boolean;
   held?: ReactNode;
   actor: Cast;
+  look?: Look; // a built character; replaces everything drawn for `actor`
+  expression?: FaceExpression; // built characters only
   color?: Shot['color'];
   open: number;
-}) {
+};
+const Dressed = ({ look, ...rest }: Props & { look: Look }) => {
+  const color = rest.color ?? 'original';
+  const worn = useMemo(
+    () => (color === 'original' ? look : { ...look, top: { ...look.top, color: palette[color], trim: undefined } }),
+    [look, color],
+  );
+  return <Body {...rest} look={worn} cloth={useCloth(worn)} />;
+};
+export function TownActor(props: Props) {
+  const look = props.look ?? (props.actor === 'dino' ? dinoLook : undefined);
+  return look ? <Dressed {...props} look={look} /> : <Body {...props} />;
+}
+
+function Body({
+  m,
+  frame,
+  label,
+  running,
+  held,
+  actor,
+  look,
+  cloth,
+  expression = 'neutral',
+  color = 'original',
+  open,
+}: Props & { cloth?: ReturnType<typeof useCloth> }) {
   const { gait, bounce, altitude, breath } = m;
   const { skin, trim } = looks[actor];
   const coat = color === 'original' ? looks[actor].coat : palette[color];
@@ -116,6 +135,7 @@ export function TownActor({
   const pant = baker ? '#363d4b' : actor === 'luna' ? '#282540' : '#223451';
   const shoe = baker ? '#19191f' : actor === 'echo' ? '#ff944d' : '#20212b';
   const rise = (bounce + altitude) / unit;
+  const stride = Math.abs(gait.foot(1).z - gait.foot(-1).z) / 2 / unit;
   return (
     <group position={[0, 0, gait.z]} scale={unit}>
       {[0, 1, 2].map((i) => (
@@ -141,22 +161,34 @@ export function TownActor({
         const length = 2 + rise - fy - 0.245;
         return (
           <group key={d} position={[d * 0.502, 0, 0]}>
-            <B
-              at={[0, 2 + rise - length / 2, fz * 0.5]}
-              size={[0.985, Math.hypot(length, fz) + 0.087, 0.983]}
-              color={pant}
-              turn={[-Math.atan2(fz, length), 0, 0]}
-              radius={0.027}
-            />
-            <group position={[0, fy, fz]}>
-              <B at={[0, 0.16, 0.051]} size={[0.987, 0.288, 1.086]} color={shoe} radius={0.056} />
+            {look && cloth ? (
+              <group position={[0, 2 + rise - length / 2, fz * 0.5]} rotation={[-Math.atan2(fz, length), 0, 0]}>
+                <BuiltLeg look={look} cloth={cloth} length={Math.hypot(length, fz) + 0.087} />
+              </group>
+            ) : (
               <B
-                at={[0, 0.047, 0.056]}
-                size={[0.99, 0.094, 1.095]}
-                color={baker ? '#14151c' : '#f5efda'}
-                radius={0.023}
+                at={[0, 2 + rise - length / 2, fz * 0.5]}
+                size={[0.985, Math.hypot(length, fz) + 0.087, 0.983]}
+                color={pant}
+                turn={[-Math.atan2(fz, length), 0, 0]}
+                radius={0.027}
               />
-              {!baker && <B at={[0, 0.21, 0.599]} size={[0.438, 0.041, 0.014]} color={trim} />}
+            )}
+            <group position={[0, fy, fz]}>
+              {look ? (
+                <BuiltShoe look={look} />
+              ) : (
+                <>
+                  <B at={[0, 0.16, 0.051]} size={[0.987, 0.288, 1.086]} color={shoe} radius={0.056} />
+                  <B
+                    at={[0, 0.047, 0.056]}
+                    size={[0.99, 0.094, 1.095]}
+                    color={baker ? '#14151c' : '#f5efda'}
+                    radius={0.023}
+                  />
+                  {!baker && <B at={[0, 0.21, 0.599]} size={[0.438, 0.041, 0.014]} color={trim} />}
+                </>
+              )}
             </group>
           </group>
         );
@@ -170,7 +202,11 @@ export function TownActor({
         ]}
       >
         <group position={[0, 0.989, 0]}>
-          <Jacket who={actor} coat={coat} label={label} />
+          {look && cloth ? (
+            <BuiltTorso look={look} cloth={cloth} stride={stride} />
+          ) : (
+            <Jacket who={actor} coat={coat} label={label} />
+          )}
         </group>
         {sides.map((d) => {
           const a = m.arm(d);
@@ -183,19 +219,25 @@ export function TownActor({
               position={[d * 1.49, 1.538, 0]}
               rotation={[a.swing - (running ? 0.185 : 0), 0, angle]}
             >
-              <B at={[0, 0.451 - cuff / 2, 0]} size={[0.971, cuff, 0.974]} radius={0.044} color={coat} />
-              <B
-                at={[0, 0.473 - cuff, 0]}
-                size={[0.977, 0.09, 0.981]}
-                color={baker ? '#e3ded7' : trim}
-                radius={0.025}
-              />
-              <B
-                at={[0, -0.54 - cuff / 2, 0]}
-                size={[0.951, 1.98 - cuff, 0.953]}
-                color={skin}
-                radius={0.048}
-              />
+              {look && cloth ? (
+                <BuiltArm look={look} cloth={cloth} side={d} />
+              ) : (
+                <>
+                  <B at={[0, 0.451 - cuff / 2, 0]} size={[0.971, cuff, 0.974]} radius={0.044} color={coat} />
+                  <B
+                    at={[0, 0.473 - cuff, 0]}
+                    size={[0.977, 0.09, 0.981]}
+                    color={baker ? '#e3ded7' : trim}
+                    radius={0.025}
+                  />
+                  <B
+                    at={[0, -0.54 - cuff / 2, 0]}
+                    size={[0.951, 1.98 - cuff, 0.953]}
+                    color={skin}
+                    radius={0.048}
+                  />
+                </>
+              )}
               {d === -1 && held && (
                 <Palm at={[0, -1.5, 0]} swing={a.swing - (running ? 0.185 : 0)} spread={angle}>
                   <group position={[0, 0.4, 0.3]} scale={1 / unit}>
@@ -207,7 +249,11 @@ export function TownActor({
           );
         })}
         <group position={[0, 2.492, -0.065 * m.pop]} rotation={[m.pitch, m.headYaw, m.tilt]}>
-          <TownHead who={actor} m={m} frame={frame} open={open} />
+          {look ? (
+            <BuiltHead look={look} m={m} open={open} expression={expression} />
+          ) : (
+            <TownHead who={actor} m={m} frame={frame} open={open} />
+          )}
         </group>
       </group>
     </group>
