@@ -1,5 +1,5 @@
-import type { Episode } from '../timeline';
-import type { pose } from '../animation/Movement';
+import type { Episode } from '../timeline.ts';
+import type { pose } from '../animation/Movement.ts';
 export const ink = '#23162d',
   snow = '#fff0cc',
   dark = '#1d3050';

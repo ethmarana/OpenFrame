@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { BufferGeometry, CanvasTexture, Float32BufferAttribute, RepeatWrapping, Shape, SRGBColorSpace } from 'three';
-import { Block as B } from '../Blocks';
+import { underHat } from './hair';
 import { rnd, sides } from './shared';
 
 // The main character: a teenage boy with messy black hair, a green shirt and a
@@ -8,7 +8,7 @@ import { rnd, sides } from './shared';
 export const dino = {
   coat: '#43a83c',
   hat: '#5fb52c',
-  hair: '#0c0b0f',
+  hair: '#141218',
   skin: '#f3c7a0',
   trim: '#2f7f31',
 };
@@ -91,60 +91,6 @@ function felt() {
   return map;
 }
 
-// One pointed lock per row, bent along its length: [angle, height, length, width, flare, sweep]
-function locks(rows: number[][]) {
-  const p: number[] = [],
-    index: number[] = [];
-  const rings = 6,
-    ring = 5;
-  for (const [angle, top, length, width, flare, sweep] of rows) {
-    const base = p.length / 3;
-    for (let j = 0; j <= rings; j++) {
-      const u = j / rings;
-      const a = angle + sweep * u * u;
-      const r = 0.6 + flare * u * u;
-      const w = width * (j === rings ? 0.02 : Math.pow(1 - u, 0.75));
-      const [sin, cos] = [Math.sin(a), Math.cos(a)];
-      for (let k = 0; k < ring; k++) {
-        const t = (k / ring) * Math.PI * 2;
-        const side = Math.cos(t) * w,
-          out = Math.sin(t) * w * 0.5;
-        p.push(sin * (r + out) + cos * side, top - length * u, cos * (r + out) - sin * side);
-      }
-    }
-    for (let j = 0; j < rings; j++)
-      for (let k = 0; k < ring; k++) {
-        const a = base + j * ring + k,
-          b = base + j * ring + ((k + 1) % ring);
-        index.push(a, a + ring, b, b, a + ring, b + ring);
-      }
-  }
-  return mesh(p, null, index);
-}
-function messy() {
-  const rows: number[][] = [];
-  // Uneven tufts poke out between the teeth, then puff out around the ears and back.
-  for (let i = 0; i < 11; i++) {
-    const a = -0.95 + i * 0.19;
-    rows.push([a, 0.42, 0.22 + 0.11 * rnd(i + 2), 0.13, 0.12, (rnd(i + 40) - 0.4) * 0.5]);
-  }
-  for (let layer = 0; layer < 2; layer++)
-    for (let i = 0; i < 26; i++) {
-      const n = i + layer * 200;
-      const a = 0.98 + ((i + layer * 0.5) / 26) * (Math.PI * 2 - 1.96);
-      const back = smooth(0.95, 2.1, Math.min(a, Math.PI * 2 - a));
-      rows.push([
-        a + (rnd(n) - 0.5) * 0.16,
-        0.45 - 0.41 * back - layer * 0.04,
-        0.29 - 0.05 * back + 0.09 * rnd(n + 70),
-        0.16,
-        0.13 + 0.15 * rnd(n + 110),
-        (rnd(n + 150) - 0.5) * 0.9,
-      ]);
-    }
-  return locks(rows);
-}
-
 const triangle = (points: [number, number][]) => {
   const s = new Shape();
   points.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
@@ -183,12 +129,12 @@ const plates = [
 });
 
 export function DinoHat() {
-  const parts = useMemo(() => ({ dome: dome(), hair: messy(), map: felt() }), []);
+  const parts = useMemo(() => ({ dome: dome(), hair: underHat(rim, dino.hair), map: felt() }), []);
   useEffect(() => () => Object.values(parts).forEach((x) => x.dispose()), [parts]);
   return (
     <>
       <mesh castShadow receiveShadow geometry={parts.hair}>
-        <meshLambertMaterial color={dino.hair} flatShading side={2} />
+        <meshStandardMaterial vertexColors roughness={0.5} />
       </mesh>
       <mesh castShadow receiveShadow geometry={parts.dome}>
         <meshStandardMaterial map={parts.map} roughness={0.95} side={2} />
@@ -233,15 +179,6 @@ export function DinoHat() {
           </group>
         );
       })}
-    </>
-  );
-}
-
-export function DinoShirt() {
-  return (
-    <>
-      <B at={[0, 0.965, 0.01]} size={[1.06, 0.1, 1.05]} radius={0.04} color={dino.trim} />
-      <B at={[0, -0.955, 0]} size={[2.0, 0.075, 1.016]} radius={0.02} color={dino.trim} />
     </>
   );
 }
