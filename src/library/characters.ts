@@ -66,7 +66,7 @@ export const cast: Entry[] = [
   {
     id: 'mum',
     name: 'Clara',
-    description: 'Mother. Warm brown bob, sage sweater with a flower, blue jeans, earrings.',
+    description: 'Mother. Warm brown bob, sage sweater with a flower, blue jeans, slippers.',
     look: {
       skin: '#eebd96',
       height: 1.04,
@@ -98,7 +98,7 @@ export const cast: Entry[] = [
   {
     id: 'teacher',
     name: 'Ms. Okoye',
-    description: 'Teacher. Dark hair in a high bun, cat-eye glasses, purple blazer, pencil skirt, necklace.',
+    description: 'Teacher. Dark hair in a high bun, cat-eye glasses, purple blazer, dark trousers, gold earrings.',
     look: {
       skin: '#875537',
       height: 1.06,
@@ -131,7 +131,7 @@ export const cast: Entry[] = [
   {
     id: 'shopkeeper',
     name: 'Benny',
-    description: 'Shopkeeper. Bald on top with a full ginger beard, white shirt, green apron, bow tie.',
+    description: 'Shopkeeper. Bald with a full ginger beard, striped shirt, green apron, red bow tie.',
     look: {
       skin: '#f0bd98',
       height: 1.06,
@@ -177,7 +177,7 @@ export const cast: Entry[] = [
   {
     id: 'kai',
     name: 'Kai',
-    description: 'Teenage athlete or classmate. Black ponytail, headphones, purple number shirt, leggings, backpack.',
+    description: 'Teenage athlete or classmate. Black ponytail, headphones, purple number 07 shirt, dark trousers, teal backpack.',
     look: {
       skin: '#d9a273',
       height: 1,
