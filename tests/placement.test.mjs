@@ -3,6 +3,8 @@ import test from 'node:test';
 import { compile } from '../src/scene/compile.ts';
 import { defectsOf } from '../src/scene/defects.ts';
 import { evaluate, wornAt } from '../src/scene/evaluate.ts';
+import { perform } from '../src/animation/Movement.ts';
+import { toTorso } from '../src/animation/rig.ts';
 import { random } from '../src/places/random.ts';
 import { placeIds } from '../src/places/registry.ts';
 import { hiddenLayers } from '../src/places/stage.ts';
@@ -180,4 +182,16 @@ test('random scenes in every kind of place come out clean', () => {
   }
   assert.ok(was > 100, String(was));
   assert.ok(is <= 0.03 * was, `${is} of ${was} left\n` + left.join('\n'));
+});
+
+test('hands stay off the face in reactions, and readers and knitters keep theirs up', () => {
+  for (const action of ['gasp', 'react', 'laugh', 'think', 'celebrate', 'talk', 'clap', 'cry'])
+    for (let f = 12; f < 45; f += 3) {
+      const m = perform([{ action, start: 0, end: 60 }], f);
+      for (const side of [-1, 1]) {
+        const [x, y, z] = toTorso(m.hand(side), m.trunk);
+        assert.ok(z < 0.2 || Math.abs(x) > 0.45 || y < 0.72, `${action} ${f} ${[x, y, z]}`);
+      }
+    }
+  for (const action of ['read', 'knit', 'phone']) assert.ok(perform([{ action, start: 0, end: 90 }], 40).pitch < 0.22, action);
 });

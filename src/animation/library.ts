@@ -461,7 +461,7 @@ const table = {
       const go = ramp(f, 0, 9);
       return {
         torso: [0.1 * go, 0, 0],
-        head: [(0.2 + 0.03 * Math.sin(t * 5) * busy) * go, 0.1 * rest(t * 1.4, 1.5) * go, 0],
+        head: [(0.12 + 0.03 * Math.sin(t * 5) * busy) * go, 0.1 * rest(t * 1.4, 1.5) * go, 0],
         gaze: [0.5 * rest(t * 1.4, 1.5), -0.5 * go],
         arms: both((d) => {
           const [x, y, z] = [d * (0.27 + 0.03 * Math.sin(t * 5.3 + d)), 0.075 * tap(d), 0.02 * Math.sin(t * 7 + 2 * d)];
@@ -480,8 +480,8 @@ const table = {
       const swipe = bump((f + 20) % 44, 0, 9) * ramp(f, 18, 24);
       return {
         torso: [0.05 * up, 0, 0],
-        head: [0.26 * up, -0.14 * up, 0.04 * up],
-        gaze: [-0.3 * up, -0.7 * up],
+        head: [0.13 * up, -0.14 * up, 0.04 * up],
+        gaze: [-0.3 * up, -0.9 * up],
         arms: {
           right: { at: [mix(-0.65, -0.26, up), mix(0.15, 0.26, up) + 0.012 * Math.sin(t * 2), mix(0.3, 0.6, up)] },
           left: { at: [mix(0.65, 0.42, up), mix(0.1, 0.22, up) + 0.07 * swipe, mix(0.25, 0.6, up) + 0.06 * swipe] },
@@ -501,8 +501,8 @@ const table = {
       const tall = ramp(load[1], 0.6, 1); // a large page is held lower and flatter
       return {
         torso: [0.04 * up, 0, 0],
-        head: [0.3 * up, 0.1 * line * up, 0],
-        gaze: [0.7 * line, -0.6 * up],
+        head: [0.13 * up, 0.1 * line * up, 0],
+        gaze: [0.7 * line, -0.9 * up],
         arms: both((d) => ({ at: [d * mix(0.66, wide, up), mix(0.15, 0.24 - 0.14 * tall, up) + 0.01 * Math.sin(t * 1.8), mix(0.3, 0.62, up)] })),
         grip: [1, 0, 0.1, 0.06, 0.85 + 0.3 * tall, Math.PI],
       };
@@ -517,8 +517,8 @@ const table = {
       const tug = rest(t * 0.55, 1) * 0.02;
       return {
         torso: [0.05 * up, 0, 0.012 * Math.sin(stitch / 2) * up],
-        head: [(0.3 + 0.015 * Math.sin(stitch)) * up, 0.05 * Math.sin(t * 0.9) * up, 0],
-        gaze: [0.2 * Math.sin(t * 0.9), -0.65 * up],
+        head: [(0.11 + 0.015 * Math.sin(stitch)) * up, 0.05 * Math.sin(t * 0.9) * up, 0],
+        gaze: [0.2 * Math.sin(t * 0.9), -0.9 * up],
         arms: both((d) => ({
           at: [
             d * (mix(0.6, 0.27, up) + 0.02 * Math.sin(stitch + d) + (d === 1 ? tug : 0)),
@@ -595,7 +595,7 @@ const table = {
         face: [0.3 * sob, on, 0],
         // One hand wipes a cheek and the other holds the chest, so the face still shows.
         arms: {
-          left: { at: [mix(0.6, 0.42, on) + 0.05 * Math.sin(t * 5) * on, mix(0.2, 0.98, on) + 0.03 * sob, mix(0.3, 0.44, on)] },
+          left: { at: [mix(0.6, 0.52, on) + 0.04 * Math.sin(t * 5) * on, mix(0.2, 0.84, on) + 0.03 * sob, mix(0.3, 0.44, on)] },
           right: { at: [mix(-0.6, -0.12, on), mix(0.2, 0.42, on) + 0.03 * sob, mix(0.3, 0.42, on)] },
         },
       };
@@ -647,7 +647,7 @@ const table = {
         hip: [0, -0.015 * gap, 0],
         torso: [0.02, 0, 0.03 * Math.sin(t * 4)],
         head: [-0.03 + 0.1 * (0.36 - gap), 0, 0.05 * Math.sin(t * 4)],
-        arms: both((d) => ({ at: [d * mix(0.7, 0.225 + gap, on), mix(0.15, 0.84, on) - 0.12 * gap, mix(0.25, 0.6, on)] })),
+        arms: both((d) => ({ at: [d * mix(0.7, 0.225 + gap, on), mix(0.15, 0.62, on) - 0.12 * gap, mix(0.25, 0.6, on)] })),
       };
     },
   },
@@ -688,7 +688,7 @@ const table = {
         head: [-0.1 * up, (0.16 + 0.1 * rest(t * 0.9)) * up, -0.13 * up],
         gaze: [(0.5 + 0.4 * rest(t * 0.9)) * up, 0.9 * up],
         arms: {
-          left: { at: [mix(0.65, 0.17, up), mix(0.15, 0.77, up) + tap, mix(0.25, 0.5, up)] },
+          left: { at: [mix(0.65, 0.22, up), mix(0.15, 0.64, up) + tap, mix(0.25, 0.5, up)] },
           right: { at: [mix(-0.65, 0.02, up), mix(0.1, 0.34, up), mix(0.25, 0.5, up)] },
         },
       };
@@ -717,7 +717,7 @@ const table = {
     },
   },
   gasp: {
-    about: 'gasps with both hands over the mouth',
+    about: 'gasps with both hands under the chin',
     layer: 'upper', mode: 'hold', length: 45, key: 8, uses: whole, feeling: 'surprised',
     play: ({ f, clock }) => {
       const go = spring(f - 1, 2.8, 0.62);
@@ -726,7 +726,7 @@ const table = {
         torso: [-0.13 * go, 0, 0],
         head: [-0.05 * go, 0, 0.01 * Math.sin(clock * 19) * go],
         face: [0.6 * go, 0, ramp(f, 0, 5)],
-        arms: both((d) => ({ at: [d * mix(0.62, 0.25, go), mix(0.3, 0.87, go), mix(0.5, 0.56, go)] })),
+        arms: both((d) => ({ at: [d * mix(0.62, 0.34, go), mix(0.3, 0.6, go), mix(0.5, 0.52, go)] })),
       };
     },
   },

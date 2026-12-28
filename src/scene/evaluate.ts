@@ -134,6 +134,7 @@ function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, sc
     load: item && (sized(item, f).map((v) => v / me.scale) as Vec),
     base: item && baseOf(item, props.get(item.id), numberAt(thingOf(item.id)!.scale, f) / me.scale),
     expression: valueAt(t.expression, f),
+    ...(compiled.shot.speaker === id ? { speaking: listener(id, compiled, f, me) } : {}),
   });
   // Someone who grows or shrinks on a seat stays on it: their knees move, not their hips.
   const down = list.findLast((a) => a.size !== undefined && a.start <= f);
@@ -145,6 +146,16 @@ function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, sc
   return { m, me, treadmill: belt?.action === 'treadmill' ? f - belt.start : null };
 }
 
+// How far someone turns their head to the nearest other person; 0 when they are
+// alone or would have to look behind them.
+function listener(id: string, { actors }: CompiledShot, f: number, me: Spot) {
+  const [x, , z] = [...actors]
+    .filter(([other]) => other !== id)
+    .map(([, t]) => inside(standing(t, f).at, me))
+    .sort((a, b) => Math.hypot(a[0], a[2]) - Math.hypot(b[0], b[2]))[0] ?? [0, 0, 1];
+  const yaw = Math.atan2(x, z);
+  return Math.abs(yaw) > 1.7 ? 0 : Math.max(-0.6, Math.min(0.6, 0.8 * yaw));
+}
 // Whose hand something is in, if it is in one.
 const carried = ({ holder, worn }: Hold) => (worn ? null : holder);
 // How far a held object reaches below the point it is held by.

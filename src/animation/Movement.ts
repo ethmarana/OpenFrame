@@ -26,6 +26,7 @@ type Layers = {
   hold?: number; // 0..1, right arm raised to carry
   load?: Vec; // size of what is held
   base?: { min: Vec; max: Vec }; // the room it takes up around the point it is held by
+  speaking?: number; // yaw towards the listener, for someone who talks over what they are doing
   release?: number; // 1..0, lets a gesture settle before it ends
   expression?: string;
 };
@@ -213,6 +214,11 @@ export function perform(acts: Act[], f: number, layers: Layers = {}) {
     // A hand with something in it stays out of gestures that bring it to the body or
     // the face, unless they are about what it holds.
     if (hold > 0.5 && !library[act.action].object && !act.target && part.arms?.right && 'at' in part.arms.right) part.arms = { ...part.arms, right: undefined };
+    // Nobody talks to their knitting: they look up while they speak.
+    if (layers.speaking !== undefined && (act.action === 'knit' || act.action === 'read' || act.action === 'phone')) {
+      part.head = [-0.02, layers.speaking, 0];
+      part.gaze = [0, 0];
+    }
     hip = add(hip, part.hip, w * free);
     torso = add(torso, part.torso, w);
     head = add(head, part.head, w);
