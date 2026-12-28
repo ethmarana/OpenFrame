@@ -1,0 +1,713 @@
+{
+  "id": "sunspire_market",
+  "place": {
+    "id": "sunspire_market",
+    "name": "Sunspire • Old quarter",
+    "about": "A walled hill town with a cobbled market, old guild shops, narrow lanes, hillside houses and a bell tower.",
+    "mood": "golden",
+    "indoor": false,
+    "haze": 2.2,
+    "parts": [
+      {
+        "part": "floor",
+        "at": [
+          0,
+          -0.13,
+          0
+        ],
+        "size": [
+          180,
+          180
+        ],
+        "surface": "grass",
+        "color": "#74924c"
+      },
+      {
+        "part": "floor",
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "size": [
+          30,
+          81
+        ],
+        "surface": "cobble",
+        "color": "#c4b096"
+      },
+      {
+        "part": "hills",
+        "at": [
+          0,
+          0,
+          -78
+        ],
+        "height": 28,
+        "width": 195,
+        "color": "#709775"
+      },
+      {
+        "part": "tower",
+        "at": [
+          -15,
+          0,
+          -23
+        ],
+        "height": 23,
+        "color": "#dfbd82",
+        "roof": "#335374"
+      },
+      {
+        "part": "shop",
+        "at": [
+          -12.76,
+          0,
+          15.2
+        ],
+        "name": "QUILL",
+        "width": 8.61,
+        "depth": 8,
+        "wall": "stone",
+        "color": "#dca280",
+        "front": "#186463",
+        "goods": "books",
+        "floors": 2,
+        "roof": "#643b36",
+        "awning": "#186463",
+        "turn": 90
+      },
+      {
+        "part": "house",
+        "at": [
+          -6.9,
+          0,
+          -39.5
+        ],
+        "floors": 1,
+        "wall": "stone",
+        "width": 8,
+        "depth": 7,
+        "roof": "#384768",
+        "color": "#e8bd85",
+        "trim": "#673e2f",
+        "base": "stone",
+        "porch": "none",
+        "dormers": 0
+      },
+      {
+        "part": "shop",
+        "at": [
+          -12.76,
+          0,
+          6.399999999999999
+        ],
+        "name": "CANDLE",
+        "width": 8.61,
+        "depth": 8,
+        "wall": "plaster",
+        "color": "#e0cb98",
+        "front": "#892f43",
+        "goods": "florist",
+        "floors": 3,
+        "roof": "#643b36",
+        "awning": "#892f43",
+        "turn": 90
+      },
+      {
+        "part": "house",
+        "at": [
+          -15.06,
+          0,
+          -39.5
+        ],
+        "floors": 2,
+        "wall": "stone",
+        "width": 8,
+        "depth": 7,
+        "roof": "#874332",
+        "color": "#e8bd85",
+        "trim": "#673e2f",
+        "base": "stone",
+        "porch": "none",
+        "dormers": 1
+      },
+      {
+        "part": "shop",
+        "at": [
+          -12.76,
+          0,
+          -2.400000000000002
+        ],
+        "name": "THE FORGE",
+        "width": 8.61,
+        "depth": 8,
+        "wall": "stone",
+        "color": "#cb865b",
+        "front": "#243755",
+        "goods": "boxes",
+        "floors": 2,
+        "roof": "#643b36",
+        "awning": "#186463",
+        "turn": 90
+      },
+      {
+        "part": "house",
+        "at": [
+          -23.22,
+          0,
+          -39.5
+        ],
+        "floors": 3,
+        "wall": "stone",
+        "width": 8,
+        "depth": 7,
+        "roof": "#384768",
+        "color": "#e8bd85",
+        "trim": "#673e2f",
+        "base": "stone",
+        "porch": "none",
+        "dormers": 0
+      },
+      {
+        "part": "shop",
+        "at": [
+          -12.76,
+          0,
+          -11.200000000000003
+        ],
+        "name": "RIVER MILL",
+        "width": 8.61,
+        "depth": 8,
+        "wall": "plaster",
+        "color": "#dca280",
+        "front": "#186463",
+        "goods": "clothes",
+        "floors": 3,
+        "roof": "#643b36",
+        "awning": "#892f43",
+        "turn": 90
+      },
+      {
+        "part": "house",
+        "at": [
+          -31.380000000000003,
+          0,
+          -39.5
+        ],
+        "floors": 1,
+        "wall": "stone",
+        "width": 8,
+        "depth": 7,
+        "roof": "#874332",
+        "color": "#e8bd85",
+        "trim": "#673e2f",
+        "base": "stone",
+        "porch": "none",
+        "dormers": 1
+      },
+      {
+        "part": "shop",
+        "at": [
+          -12.76,
+          0,
+          -20.000000000000004
+        ],
+        "name": "BREAD",
+        "width": 8.61,
+        "depth": 8,
+        "wall": "stone",
+        "color": "#e0cb98",
+        "front": "#892f43",
+        "goods": "bakery",
+        "floors": 2,
+        "roof": "#643b36",
+        "awning": "#186463",
+        "turn": 90
+      },
+      {
+        "part": "house",
+        "at": [
+          -39.54,
+          0,
+          -39.5
+        ],
+        "floors": 2,
+        "wall": "stone",
+        "width": 8,
+        "depth": 7,
+        "roof": "#384768",
+        "color": "#e8bd85",
+        "trim": "#673e2f",
+        "base": "stone",
+        "porch": "none",
+        "dormers": 0
+      },
+      {
+        "part": "house",
+        "at": [
+          -10.59,
+          0,
+          -29.75
+        ],
+        "width": 7.38,
+        "wall": "plaster",
+        "roof": "#963d2e",
+        "floors": 1,
+        "color": "#ebab77",
+        "shutters": "#186463"
+      },
+      {
+        "part": "house",
+        "at": [
+          -18.17,
+          0,
+          -29.75
+        ],
+        "width": 7.38,
+        "wall": "plaster",
+        "roof": "#963d2e",
+        "floors": 2,
+        "color": "#ebab77",
+        "shutters": "#186463"
+      },
+      {
+        "part": "house",
+        "at": [
+          -25.75,
+          0,
+          -29.75
+        ],
+        "width": 7.38,
+        "wall": "plaster",
+        "roof": "#963d2e",
+        "floors": 3,
+        "color": "#ebab77",
+        "shutters": "#186463"
+      },
+      {
+        "part": "market_stall",
+        "at": [
+          -5.64,
+          0,
+          -4.91
+        ],
+        "color": "#892f43",
+        "goods": "fruit",
+        "turn": 16
+      },
+      {
+        "part": "street_lamp",
+        "at": [
+          -7.65,
+          0,
+          1.76
+        ],
+        "height": 5.8,
+        "arms": 2
+      },
+      {
+        "part": "bench",
+        "at": [
+          -7,
+          0,
+          0.07
+        ],
+        "color": "#673e2f",
+        "turn": 90
+      },
+      {
+        "part": "tree",
+        "at": [
+          -6.9,
+          0,
+          -12.65
+        ],
+        "kind": "tall",
+        "height": 8.4,
+        "leaves": "autumn"
+      },
+      {
+        "part": "flowers",
+        "at": [
+          -5.73,
+          0,
+          -3.48
+        ],
+        "size": [
+          3,
+          0.737
+        ],
+        "box": "#673e2f"
+      },
+      {
+        "part": "fence",
+        "at": [
+          -14.6,
+          0,
+          -17.31
+        ],
+        "style": "brick",
+        "brick": "#a28166",
+        "height": 3.11,
+        "length": 20
+      },
+      {
+        "part": "shop",
+        "at": [
+          12.76,
+          0,
+          15.2
+        ],
+        "name": "SILK",
+        "width": 8.61,
+        "depth": 8,
+        "wall": "stone",
+        "color": "#dca280",
+        "front": "#186463",
+        "goods": "books",
+        "floors": 2,
+        "roof": "#643b36",
+        "awning": "#186463",
+        "turn": -90
+      },
+      {
+        "part": "house",
+        "at": [
+          6.9,
+          0,
+          -39.5
+        ],
+        "floors": 1,
+        "wall": "stone",
+        "width": 8,
+        "depth": 7,
+        "roof": "#384768",
+        "color": "#e8bd85",
+        "trim": "#673e2f",
+        "base": "stone",
+        "porch": "none",
+        "dormers": 0
+      },
+      {
+        "part": "shop",
+        "at": [
+          12.76,
+          0,
+          6.399999999999999
+        ],
+        "name": "INK",
+        "width": 8.61,
+        "depth": 8,
+        "wall": "plaster",
+        "color": "#e0cb98",
+        "front": "#892f43",
+        "goods": "florist",
+        "floors": 3,
+        "roof": "#643b36",
+        "awning": "#892f43",
+        "turn": -90
+      },
+      {
+        "part": "house",
+        "at": [
+          15.06,
+          0,
+          -39.5
+        ],
+        "floors": 2,
+        "wall": "stone",
+        "width": 8,
+        "depth": 7,
+        "roof": "#874332",
+        "color": "#e8bd85",
+        "trim": "#673e2f",
+        "base": "stone",
+        "porch": "none",
+        "dormers": 1
+      },
+      {
+        "part": "shop",
+        "at": [
+          12.76,
+          0,
+          -2.400000000000002
+        ],
+        "name": "TAVERN",
+        "width": 8.61,
+        "depth": 8,
+        "wall": "stone",
+        "color": "#cb865b",
+        "front": "#243755",
+        "goods": "boxes",
+        "floors": 2,
+        "roof": "#643b36",
+        "awning": "#186463",
+        "turn": -90
+      },
+      {
+        "part": "house",
+        "at": [
+          23.22,
+          0,
+          -39.5
+        ],
+        "floors": 3,
+        "wall": "stone",
+        "width": 8,
+        "depth": 7,
+        "roof": "#384768",
+        "color": "#e8bd85",
+        "trim": "#673e2f",
+        "base": "stone",
+        "porch": "none",
+        "dormers": 0
+      },
+      {
+        "part": "shop",
+        "at": [
+          12.76,
+          0,
+          -11.200000000000003
+        ],
+        "name": "SPICE",
+        "width": 8.61,
+        "depth": 8,
+        "wall": "plaster",
+        "color": "#dca280",
+        "front": "#186463",
+        "goods": "clothes",
+        "floors": 3,
+        "roof": "#643b36",
+        "awning": "#892f43",
+        "turn": -90
+      },
+      {
+        "part": "house",
+        "at": [
+          31.380000000000003,
+          0,
+          -39.5
+        ],
+        "floors": 1,
+        "wall": "stone",
+        "width": 8,
+        "depth": 7,
+        "roof": "#874332",
+        "color": "#e8bd85",
+        "trim": "#673e2f",
+        "base": "stone",
+        "porch": "none",
+        "dormers": 1
+      },
+      {
+        "part": "shop",
+        "at": [
+          12.76,
+          0,
+          -20.000000000000004
+        ],
+        "name": "WOOL",
+        "width": 8.61,
+        "depth": 8,
+        "wall": "stone",
+        "color": "#e0cb98",
+        "front": "#892f43",
+        "goods": "bakery",
+        "floors": 2,
+        "roof": "#643b36",
+        "awning": "#186463",
+        "turn": -90
+      },
+      {
+        "part": "house",
+        "at": [
+          39.54,
+          0,
+          -39.5
+        ],
+        "floors": 2,
+        "wall": "stone",
+        "width": 8,
+        "depth": 7,
+        "roof": "#384768",
+        "color": "#e8bd85",
+        "trim": "#673e2f",
+        "base": "stone",
+        "porch": "none",
+        "dormers": 0
+      },
+      {
+        "part": "house",
+        "at": [
+          10.59,
+          0,
+          -29.75
+        ],
+        "width": 7.38,
+        "wall": "plaster",
+        "roof": "#963d2e",
+        "floors": 1,
+        "color": "#ebab77",
+        "shutters": "#186463"
+      },
+      {
+        "part": "house",
+        "at": [
+          18.17,
+          0,
+          -29.75
+        ],
+        "width": 7.38,
+        "wall": "plaster",
+        "roof": "#963d2e",
+        "floors": 2,
+        "color": "#ebab77",
+        "shutters": "#186463"
+      },
+      {
+        "part": "house",
+        "at": [
+          25.75,
+          0,
+          -29.75
+        ],
+        "width": 7.38,
+        "wall": "plaster",
+        "roof": "#963d2e",
+        "floors": 3,
+        "color": "#ebab77",
+        "shutters": "#186463"
+      },
+      {
+        "part": "market_stall",
+        "at": [
+          5.64,
+          0,
+          -4.91
+        ],
+        "color": "#186463",
+        "goods": "flowers",
+        "turn": -16
+      },
+      {
+        "part": "street_lamp",
+        "at": [
+          7.65,
+          0,
+          1.76
+        ],
+        "height": 5.8,
+        "arms": 2
+      },
+      {
+        "part": "bench",
+        "at": [
+          7,
+          0,
+          0.07
+        ],
+        "color": "#673e2f",
+        "turn": -90
+      },
+      {
+        "part": "tree",
+        "at": [
+          6.9,
+          0,
+          -12.65
+        ],
+        "kind": "tall",
+        "height": 8.4,
+        "leaves": "autumn"
+      },
+      {
+        "part": "flowers",
+        "at": [
+          5.73,
+          0,
+          -3.48
+        ],
+        "size": [
+          3,
+          0.737
+        ],
+        "box": "#673e2f"
+      },
+      {
+        "part": "fence",
+        "at": [
+          14.6,
+          0,
+          -17.31
+        ],
+        "style": "brick",
+        "brick": "#a28166",
+        "height": 3.11,
+        "length": 20
+      },
+      {
+        "part": "bunting",
+        "at": [
+          0,
+          6.78,
+          -4.55
+        ],
+        "length": 17.81,
+        "sag": 1.05
+      },
+      {
+        "part": "bunting",
+        "at": [
+          0,
+          6.78,
+          -10.75
+        ],
+        "length": 17.81,
+        "sag": 1.05
+      },
+      {
+        "part": "bunting",
+        "at": [
+          0,
+          6.78,
+          -16.95
+        ],
+        "length": 17.81,
+        "sag": 1.05
+      },
+      {
+        "part": "gate",
+        "at": [
+          0,
+          0,
+          -17.39
+        ],
+        "text": "SUNSPIRE",
+        "width": 8.3,
+        "height": 5.67,
+        "brick": "#aa8568"
+      }
+    ],
+    "spots": [
+      {
+        "name": "florist",
+        "at": [
+          4.525,
+          0,
+          -2.48
+        ],
+        "facing": -45
+      },
+      {
+        "name": "gatehouse",
+        "at": [
+          0,
+          0,
+          -13.7
+        ],
+        "facing": 0
+      }
+    ]
+  }
+}

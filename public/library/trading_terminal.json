@@ -1,0 +1,560 @@
+{
+  "version": 1,
+  "id": "trading_terminal",
+  "name": "Paper trading terminal",
+  "description": "Open trading laptop with candlesticks and a readable, replaceable DEMO ACCOUNT banner.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    1.45,
+    0.97,
+    0.86
+  ],
+  "attach": {
+    "grip": [
+      0,
+      0.04,
+      0
+    ],
+    "top": [
+      0,
+      0.97,
+      0
+    ]
+  },
+  "actions": [
+    "hold",
+    "read"
+  ],
+  "kind": "prop",
+  "model": {
+    "type": "parts",
+    "parts": [
+      {
+        "shape": "box",
+        "size": [
+          1.45,
+          0.064,
+          0.86
+        ],
+        "color": "#667489",
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "finish": "metal",
+        "round": 0.34,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          1.42,
+          0.929,
+          0.065
+        ],
+        "color": "#21293e",
+        "at": [
+          0,
+          0.041,
+          -0.392
+        ],
+        "finish": "metal",
+        "round": 0.29,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          1.335,
+          0.816,
+          0.016
+        ],
+        "color": "#12273c",
+        "at": [
+          0,
+          0.091,
+          -0.35
+        ],
+        "finish": "glossy",
+        "round": 0.15,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          1.26,
+          0.228,
+          0.012
+        ],
+        "color": "#f5b642",
+        "at": [
+          0,
+          0.634,
+          -0.338
+        ],
+        "finish": "glow",
+        "round": 0.08,
+        "taper": 1,
+        "text": "DEMO ACCOUNT",
+        "ink": "#131c30"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.066,
+          0.21,
+          0.02
+        ],
+        "color": "#29dcaf",
+        "at": [
+          -0.563,
+          0.134,
+          -0.337
+        ],
+        "finish": "glow",
+        "round": 0.08,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.066,
+          0.09,
+          0.02
+        ],
+        "color": "#ff6169",
+        "at": [
+          -0.462,
+          0.155,
+          -0.337
+        ],
+        "finish": "glow",
+        "round": 0.08,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.066,
+          0.17,
+          0.02
+        ],
+        "color": "#29dcaf",
+        "at": [
+          -0.361,
+          0.176,
+          -0.337
+        ],
+        "finish": "glow",
+        "round": 0.08,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.066,
+          0.06,
+          0.02
+        ],
+        "color": "#ff6169",
+        "at": [
+          -0.26,
+          0.197,
+          -0.337
+        ],
+        "finish": "glow",
+        "round": 0.08,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.066,
+          0.08,
+          0.02
+        ],
+        "color": "#29dcaf",
+        "at": [
+          -0.159,
+          0.218,
+          -0.337
+        ],
+        "finish": "glow",
+        "round": 0.08,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.066,
+          0.157,
+          0.02
+        ],
+        "color": "#29dcaf",
+        "at": [
+          -0.058,
+          0.239,
+          -0.337
+        ],
+        "finish": "glow",
+        "round": 0.08,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.066,
+          0.216,
+          0.02
+        ],
+        "color": "#29dcaf",
+        "at": [
+          0.043,
+          0.26,
+          -0.337
+        ],
+        "finish": "glow",
+        "round": 0.08,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.066,
+          0.18,
+          0.02
+        ],
+        "color": "#ff6169",
+        "at": [
+          0.144,
+          0.281,
+          -0.337
+        ],
+        "finish": "glow",
+        "round": 0.08,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.066,
+          0.22,
+          0.02
+        ],
+        "color": "#29dcaf",
+        "at": [
+          0.245,
+          0.302,
+          -0.337
+        ],
+        "finish": "glow",
+        "round": 0.08,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.066,
+          0.13,
+          0.02
+        ],
+        "color": "#ff6169",
+        "at": [
+          0.346,
+          0.323,
+          -0.337
+        ],
+        "finish": "glow",
+        "round": 0.08,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.066,
+          0.12,
+          0.02
+        ],
+        "color": "#29dcaf",
+        "at": [
+          0.447,
+          0.344,
+          -0.337
+        ],
+        "finish": "glow",
+        "round": 0.08,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.066,
+          0.198,
+          0.02
+        ],
+        "color": "#29dcaf",
+        "at": [
+          0.548,
+          0.365,
+          -0.337
+        ],
+        "finish": "glow",
+        "round": 0.08,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.395,
+          0.008,
+          0.072
+        ],
+        "color": "#1c2334",
+        "at": [
+          -0.412,
+          0.064,
+          -0.231
+        ],
+        "finish": "matte",
+        "round": 0.08,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.395,
+          0.008,
+          0.072
+        ],
+        "color": "#1c2334",
+        "at": [
+          0,
+          0.064,
+          -0.231
+        ],
+        "finish": "matte",
+        "round": 0.08,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.395,
+          0.008,
+          0.072
+        ],
+        "color": "#1c2334",
+        "at": [
+          0.412,
+          0.064,
+          -0.231
+        ],
+        "finish": "matte",
+        "round": 0.08,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.395,
+          0.008,
+          0.072
+        ],
+        "color": "#1c2334",
+        "at": [
+          -0.412,
+          0.064,
+          -0.141
+        ],
+        "finish": "matte",
+        "round": 0.08,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.395,
+          0.008,
+          0.072
+        ],
+        "color": "#1c2334",
+        "at": [
+          0,
+          0.064,
+          -0.141
+        ],
+        "finish": "matte",
+        "round": 0.08,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.395,
+          0.008,
+          0.072
+        ],
+        "color": "#1c2334",
+        "at": [
+          0.412,
+          0.064,
+          -0.141
+        ],
+        "finish": "matte",
+        "round": 0.08,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.395,
+          0.008,
+          0.072
+        ],
+        "color": "#1c2334",
+        "at": [
+          -0.412,
+          0.064,
+          -0.051
+        ],
+        "finish": "matte",
+        "round": 0.08,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.395,
+          0.008,
+          0.072
+        ],
+        "color": "#1c2334",
+        "at": [
+          0,
+          0.064,
+          -0.051
+        ],
+        "finish": "matte",
+        "round": 0.08,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.395,
+          0.008,
+          0.072
+        ],
+        "color": "#1c2334",
+        "at": [
+          0.412,
+          0.064,
+          -0.051
+        ],
+        "finish": "matte",
+        "round": 0.08,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.395,
+          0.008,
+          0.072
+        ],
+        "color": "#1c2334",
+        "at": [
+          -0.412,
+          0.064,
+          0.039
+        ],
+        "finish": "matte",
+        "round": 0.08,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.395,
+          0.008,
+          0.072
+        ],
+        "color": "#1c2334",
+        "at": [
+          0,
+          0.064,
+          0.039
+        ],
+        "finish": "matte",
+        "round": 0.08,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.395,
+          0.008,
+          0.072
+        ],
+        "color": "#1c2334",
+        "at": [
+          0.412,
+          0.064,
+          0.039
+        ],
+        "finish": "matte",
+        "round": 0.08,
+        "taper": 1,
+        "ink": "#2b2730"
+      },
+      {
+        "shape": "box",
+        "size": [
+          0.447,
+          0.004,
+          0.223
+        ],
+        "color": "#495369",
+        "at": [
+          0,
+          0.064,
+          0.244
+        ],
+        "finish": "matte",
+        "round": 0.08,
+        "taper": 1,
+        "ink": "#2b2730"
+      }
+    ]
+  }
+}

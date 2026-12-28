@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "id": "sol_knight",
+  "name": "Sol • Sun Guard",
+  "description": "A royal guard in polished steel with a scarlet plume, sun badge, articulated armor and cape.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    1.5369,
+    2.42,
+    1.0713
+  ],
+  "attach": {
+    "head": [
+      0,
+      1.8945,
+      0
+    ],
+    "eyes": [
+      0,
+      1.8945,
+      0.5356
+    ],
+    "left-hand": [
+      0.5526,
+      0.5191,
+      0.0966
+    ],
+    "right-hand": [
+      -0.5526,
+      0.5191,
+      0.0966
+    ],
+    "seat": [
+      0,
+      0.6775,
+      0.0966
+    ]
+  },
+  "actions": [],
+  "kind": "character",
+  "model": {
+    "type": "gltf",
+    "file": "sol_knight.glb"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "mint_hatchling",
+  "name": "Mint • Tide hatchling",
+  "description": "Small round-eyed jade hatchling with fluttering seafoam wings and a curved tail.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    2.295323679578275,
+    1.358698095484606,
+    1.8717170986072138
+  ],
+  "attach": {
+    "grip": [
+      0,
+      0,
+      0
+    ],
+    "top": [
+      0,
+      1.358698095484606,
+      0
+    ]
+  },
+  "actions": [],
+  "kind": "prop",
+  "model": {
+    "type": "gltf",
+    "file": "mint_hatchling.glb"
+  }
+}

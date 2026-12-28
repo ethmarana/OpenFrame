@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "id": "skye",
+  "name": "Skye",
+  "description": "Former girlfriend and classmate with a plum streak, star jacket and a gold necklace.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    1.8682,
+    2.3426,
+    0.5324
+  ],
+  "attach": {
+    "head": [
+      0,
+      2.1102,
+      0
+    ],
+    "eyes": [
+      0,
+      2.0812,
+      0.2904
+    ],
+    "left-hand": [
+      0.697,
+      0.968,
+      0
+    ],
+    "right-hand": [
+      -0.697,
+      0.968,
+      0
+    ],
+    "seat": [
+      0,
+      0.939,
+      0
+    ]
+  },
+  "actions": [],
+  "kind": "character",
+  "model": {
+    "type": "look",
+    "look": {
+      "skin": "#de966b",
+      "height": 0.968,
+      "head": 1,
+      "body": "waist",
+      "face": {
+        "eyes": "oval",
+        "lashes": true,
+        "brows": "thin",
+        "blush": false,
+        "freckles": true,
+        "wrinkles": false,
+        "beard": "none"
+      },
+      "hair": {
+        "style": "bob",
+        "color": "#301e39",
+        "streak": "#cf5990",
+        "length": 1,
+        "volume": 1,
+        "tie": "#c8324a"
+      },
+      "top": {
+        "style": "jacket",
+        "color": "#783885",
+        "trim": "#f099a3",
+        "inner": "#fff4e1",
+        "sleeves": "long",
+        "pattern": "plain",
+        "accent": "#f7c651",
+        "print": "star",
+        "text": "",
+        "neck": "none",
+        "neckColor": "#b3263a"
+      },
+      "bottoms": {
+        "style": "trousers",
+        "color": "#272741",
+        "pattern": "denim",
+        "accent": "#ece8df"
+      },
+      "shoes": {
+        "style": "sneakers",
+        "color": "#ae4388",
+        "sole": "#f4eee6",
+        "accent": "#ece6d6"
+      },
+      "accessories": [
+        {
+          "kind": "necklace",
+          "color": "#ffc456",
+          "trim": "#e0b54a"
+        },
+        {
+          "kind": "earrings",
+          "color": "#f3ba49",
+          "trim": "#e0b54a"
+        }
+      ]
+    }
+  }
+}

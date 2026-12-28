@@ -1,0 +1,302 @@
+{
+  "id": "laurel_drive",
+  "place": {
+    "id": "laurel_drive",
+    "name": "Laurel • Garden entrance",
+    "about": "A private mansion garden with clipped hedges, roses, a split driveway and an ornamental pond.",
+    "mood": "sunny",
+    "indoor": false,
+    "haze": 2.2,
+    "parts": [
+      {
+        "part": "floor",
+        "at": [
+          0,
+          -0.036,
+          0
+        ],
+        "size": [
+          100,
+          100
+        ],
+        "color": "#679948",
+        "surface": "grass"
+      },
+      {
+        "part": "path",
+        "at": [
+          0,
+          0,
+          1.3
+        ],
+        "length": 22,
+        "width": 5.82,
+        "color": "#efcda3"
+      },
+      {
+        "part": "hills",
+        "at": [
+          0,
+          0,
+          -54
+        ],
+        "height": 27,
+        "color": "#548058"
+      },
+      {
+        "part": "hedge",
+        "at": [
+          -4.33,
+          0,
+          -1.27
+        ],
+        "length": 11.6,
+        "height": 1.05,
+        "color": "#255b44",
+        "turn": 90
+      },
+      {
+        "part": "flowers",
+        "at": [
+          -3.58,
+          0,
+          -1.27
+        ],
+        "size": [
+          11,
+          0.77
+        ],
+        "colors": [
+          "#fffbe2",
+          "#e02e50",
+          "#ff7a6d"
+        ],
+        "turn": 90
+      },
+      {
+        "part": "street_lamp",
+        "at": [
+          -4.36,
+          0,
+          -3.81
+        ],
+        "height": 4.74,
+        "color": "#392e2c",
+        "arms": 2
+      },
+      {
+        "part": "pond",
+        "at": [
+          -8.68,
+          0,
+          -1.82
+        ],
+        "radius": 2.68
+      },
+      {
+        "part": "tree",
+        "at": [
+          -12,
+          0,
+          7
+        ],
+        "height": 9,
+        "kind": "tall",
+        "leaves": "dark"
+      },
+      {
+        "part": "tree",
+        "at": [
+          -12.94,
+          0,
+          -0.40000000000000036
+        ],
+        "height": 10,
+        "kind": "tall",
+        "leaves": "blossom"
+      },
+      {
+        "part": "tree",
+        "at": [
+          -13.879999999999999,
+          0,
+          -7.800000000000001
+        ],
+        "height": 11,
+        "kind": "tall",
+        "leaves": "dark"
+      },
+      {
+        "part": "tree",
+        "at": [
+          -14.82,
+          0,
+          -15.200000000000003
+        ],
+        "height": 12,
+        "kind": "tall",
+        "leaves": "blossom"
+      },
+      {
+        "part": "tree",
+        "at": [
+          -15.76,
+          0,
+          -22.6
+        ],
+        "height": 13,
+        "kind": "tall",
+        "leaves": "dark"
+      },
+      {
+        "part": "fence",
+        "at": [
+          -13,
+          0,
+          -21.72
+        ],
+        "style": "brick-iron",
+        "length": 20,
+        "height": 3.45,
+        "brick": "#e7c094"
+      },
+      {
+        "part": "hedge",
+        "at": [
+          4.33,
+          0,
+          -1.27
+        ],
+        "length": 11.6,
+        "height": 1.05,
+        "color": "#255b44",
+        "turn": 90
+      },
+      {
+        "part": "flowers",
+        "at": [
+          3.58,
+          0,
+          -1.27
+        ],
+        "size": [
+          11,
+          0.77
+        ],
+        "colors": [
+          "#fffbe2",
+          "#e02e50",
+          "#ff7a6d"
+        ],
+        "turn": 90
+      },
+      {
+        "part": "street_lamp",
+        "at": [
+          4.36,
+          0,
+          -3.81
+        ],
+        "height": 4.74,
+        "color": "#392e2c",
+        "arms": 2
+      },
+      {
+        "part": "pond",
+        "at": [
+          8.68,
+          0,
+          -1.82
+        ],
+        "radius": 2.68
+      },
+      {
+        "part": "tree",
+        "at": [
+          12,
+          0,
+          7
+        ],
+        "height": 9,
+        "kind": "tall",
+        "leaves": "dark"
+      },
+      {
+        "part": "tree",
+        "at": [
+          12.94,
+          0,
+          -0.40000000000000036
+        ],
+        "height": 10,
+        "kind": "tall",
+        "leaves": "blossom"
+      },
+      {
+        "part": "tree",
+        "at": [
+          13.879999999999999,
+          0,
+          -7.800000000000001
+        ],
+        "height": 11,
+        "kind": "tall",
+        "leaves": "dark"
+      },
+      {
+        "part": "tree",
+        "at": [
+          14.82,
+          0,
+          -15.200000000000003
+        ],
+        "height": 12,
+        "kind": "tall",
+        "leaves": "blossom"
+      },
+      {
+        "part": "tree",
+        "at": [
+          15.76,
+          0,
+          -22.6
+        ],
+        "height": 13,
+        "kind": "tall",
+        "leaves": "dark"
+      },
+      {
+        "part": "fence",
+        "at": [
+          13,
+          0,
+          -21.72
+        ],
+        "style": "brick-iron",
+        "length": 20,
+        "height": 3.45,
+        "brick": "#e7c094"
+      }
+    ],
+    "spots": [
+      {
+        "name": "steps",
+        "at": [
+          0,
+          0,
+          -6.07
+        ],
+        "facing": 0
+      },
+      {
+        "name": "arrival",
+        "at": [
+          1.88,
+          0,
+          0.38
+        ],
+        "facing": 0
+      }
+    ]
+  }
+}

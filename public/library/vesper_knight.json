@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "id": "vesper_knight",
+  "name": "Vesper • Moon Guard",
+  "description": "A horned violet knight in blackened steel with turquoise eyes and a split cape.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    1.5777,
+    2.42,
+    0.9478
+  ],
+  "attach": {
+    "head": [
+      0,
+      1.9127,
+      0.0563
+    ],
+    "eyes": [
+      0,
+      1.9127,
+      0.4739
+    ],
+    "left-hand": [
+      0.5673,
+      0.5328,
+      0.0232
+    ],
+    "right-hand": [
+      -0.5673,
+      0.5328,
+      0.0232
+    ],
+    "seat": [
+      0,
+      0.6955,
+      0.0232
+    ]
+  },
+  "actions": [],
+  "kind": "character",
+  "model": {
+    "type": "gltf",
+    "file": "vesper_knight.glb"
+  }
+}

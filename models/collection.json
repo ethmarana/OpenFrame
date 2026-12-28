@@ -1,0 +1,5251 @@
+{
+  "version": 2,
+  "title": "Kingdom and City • Model collection",
+  "characterStyle": "town",
+  "audio": {
+    "narrator": "off",
+    "captions": "off",
+    "effects": false
+  },
+  "library": [
+    {
+      "version": 1,
+      "id": "crawl_scout",
+      "name": "Pip • Crawl cycle",
+      "description": "Mustard beanie and hoodie. Hands-and-knees pose with an embedded in-place crawl loop for animation tools.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        1.265,
+        1.6155000000000002,
+        2.4429999999999996
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          1.6155000000000002,
+          0
+        ]
+      },
+      "actions": [],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "crawl_scout.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "curb_gold",
+      "name": "Gold curb chain",
+      "description": "Thirty-six alternating gold links in a draped loop.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.8619923763095043,
+        0.43522757854132854,
+        0.8079403215046865
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0.385,
+          -0.359
+        ],
+        "top": [
+          0,
+          0.43522757854132854,
+          0
+        ]
+      },
+      "actions": [
+        "hold",
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "curb_gold.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "ember_drake",
+      "name": "Ember • Ridge dragon",
+      "description": "Horned garnet dragon with a scaled throat, swept wings, bone claws and spiked tail.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        5.961888232126737,
+        2.865833589898448,
+        3.018898546140667
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          2.865833589898448,
+          0
+        ]
+      },
+      "actions": [],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "ember_drake.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "emerald_coin",
+      "name": "Emerald medallion",
+      "description": "Interlocking gold chain with a faceted emerald coin.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.8619923763095043,
+        0.6301137892706643,
+        0.8488100558506204
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0.59,
+          -0.359
+        ],
+        "top": [
+          0,
+          0.6301137892706643,
+          0
+        ]
+      },
+      "actions": [
+        "hold",
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "emerald_coin.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "laurel_estate",
+      "name": "Laurel Estate",
+      "description": "Cream stone mansion with a deep colonnade, warm divided windows, trimmed hedges and slate mansard roofs.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        17.27199990727488,
+        10.2575,
+        12.430999932535544
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          10.2575,
+          0
+        ]
+      },
+      "actions": [],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "laurel_estate.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "mint_hatchling",
+      "name": "Mint • Tide hatchling",
+      "description": "Small round-eyed jade hatchling with fluttering seafoam wings and a curved tail.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        2.295323679578275,
+        1.358698095484606,
+        1.8717170986072138
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          1.358698095484606,
+          0
+        ]
+      },
+      "actions": [],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "mint_hatchling.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "principal",
+      "name": "Principal Cruz",
+      "description": "School principal in a tailored navy blazer, red tie, wire glasses and a gold watch.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        2.0805,
+        2.6088,
+        0.5929
+      ],
+      "attach": {
+        "head": [
+          0,
+          2.35,
+          0
+        ],
+        "eyes": [
+          0,
+          2.3177,
+          0.3234
+        ],
+        "left-hand": [
+          0.7762,
+          1.078,
+          0
+        ],
+        "right-hand": [
+          -0.7762,
+          1.078,
+          0
+        ],
+        "seat": [
+          0,
+          1.0457,
+          0
+        ]
+      },
+      "actions": [],
+      "kind": "character",
+      "model": {
+        "type": "look",
+        "look": {
+          "skin": "#a86548",
+          "height": 1.078,
+          "head": 1,
+          "body": "round",
+          "face": {
+            "eyes": "oval",
+            "lashes": false,
+            "brows": "thick",
+            "blush": false,
+            "freckles": false,
+            "wrinkles": true,
+            "beard": "stubble",
+            "beardColor": "#342735"
+          },
+          "glasses": {
+            "style": "square",
+            "color": "#c1a25d"
+          },
+          "hair": {
+            "style": "swept",
+            "color": "#37303b",
+            "streak": "#c3bec0",
+            "length": 1,
+            "volume": 1,
+            "tie": "#c8324a"
+          },
+          "top": {
+            "style": "blazer",
+            "color": "#25385a",
+            "inner": "#efeee4",
+            "sleeves": "long",
+            "pattern": "plain",
+            "accent": "#ece8df",
+            "print": "none",
+            "text": "",
+            "neck": "tie",
+            "neckColor": "#aa3242"
+          },
+          "bottoms": {
+            "style": "trousers",
+            "color": "#343548",
+            "pattern": "plain",
+            "accent": "#ece8df"
+          },
+          "shoes": {
+            "style": "formal",
+            "color": "#4b322d",
+            "sole": "#2a2133",
+            "accent": "#ece6d6"
+          },
+          "accessories": [
+            {
+              "kind": "watch",
+              "color": "#dfad47",
+              "trim": "#e0b54a"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "version": 1,
+      "id": "skye",
+      "name": "Skye",
+      "description": "Former girlfriend and classmate with a plum streak, star jacket and a gold necklace.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        1.8682,
+        2.3426,
+        0.5324
+      ],
+      "attach": {
+        "head": [
+          0,
+          2.1102,
+          0
+        ],
+        "eyes": [
+          0,
+          2.0812,
+          0.2904
+        ],
+        "left-hand": [
+          0.697,
+          0.968,
+          0
+        ],
+        "right-hand": [
+          -0.697,
+          0.968,
+          0
+        ],
+        "seat": [
+          0,
+          0.939,
+          0
+        ]
+      },
+      "actions": [],
+      "kind": "character",
+      "model": {
+        "type": "look",
+        "look": {
+          "skin": "#de966b",
+          "height": 0.968,
+          "head": 1,
+          "body": "waist",
+          "face": {
+            "eyes": "oval",
+            "lashes": true,
+            "brows": "thin",
+            "blush": false,
+            "freckles": true,
+            "wrinkles": false,
+            "beard": "none"
+          },
+          "hair": {
+            "style": "bob",
+            "color": "#301e39",
+            "streak": "#cf5990",
+            "length": 1,
+            "volume": 1,
+            "tie": "#c8324a"
+          },
+          "top": {
+            "style": "jacket",
+            "color": "#783885",
+            "trim": "#f099a3",
+            "inner": "#fff4e1",
+            "sleeves": "long",
+            "pattern": "plain",
+            "accent": "#f7c651",
+            "print": "star",
+            "text": "",
+            "neck": "none",
+            "neckColor": "#b3263a"
+          },
+          "bottoms": {
+            "style": "trousers",
+            "color": "#272741",
+            "pattern": "denim",
+            "accent": "#ece8df"
+          },
+          "shoes": {
+            "style": "sneakers",
+            "color": "#ae4388",
+            "sole": "#f4eee6",
+            "accent": "#ece6d6"
+          },
+          "accessories": [
+            {
+              "kind": "necklace",
+              "color": "#ffc456",
+              "trim": "#e0b54a"
+            },
+            {
+              "kind": "earrings",
+              "color": "#f3ba49",
+              "trim": "#e0b54a"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "version": 1,
+      "id": "sol_knight",
+      "name": "Sol • Sun Guard",
+      "description": "A royal guard in polished steel with a scarlet plume, sun badge, articulated armor and cape.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        1.5369,
+        2.42,
+        1.0713
+      ],
+      "attach": {
+        "head": [
+          0,
+          1.8945,
+          0
+        ],
+        "eyes": [
+          0,
+          1.8945,
+          0.5356
+        ],
+        "left-hand": [
+          0.5526,
+          0.5191,
+          0.0966
+        ],
+        "right-hand": [
+          -0.5526,
+          0.5191,
+          0.0966
+        ],
+        "seat": [
+          0,
+          0.6775,
+          0.0966
+        ]
+      },
+      "actions": [],
+      "kind": "character",
+      "model": {
+        "type": "gltf",
+        "file": "sol_knight.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "sunspire_keep",
+      "name": "Sunspire Keep",
+      "description": "Five blue spires, two crenellated guard towers, inner keep, oak gate, sun banners and drawbridge. Front faces +Z.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        18.238599999999998,
+        17.818600000000004,
+        16.4188
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          17.818600000000004,
+          0
+        ]
+      },
+      "actions": [],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "sunspire_keep.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "trading_terminal",
+      "name": "Paper trading terminal",
+      "description": "Open trading laptop with candlesticks and a readable, replaceable DEMO ACCOUNT banner.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        1.45,
+        0.97,
+        0.86
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0.04,
+          0
+        ],
+        "top": [
+          0,
+          0.97,
+          0
+        ]
+      },
+      "actions": [
+        "hold",
+        "read"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "parts",
+        "parts": [
+          {
+            "shape": "box",
+            "size": [
+              1.45,
+              0.064,
+              0.86
+            ],
+            "color": "#667489",
+            "at": [
+              0,
+              0,
+              0
+            ],
+            "finish": "metal",
+            "round": 0.34,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              1.42,
+              0.929,
+              0.065
+            ],
+            "color": "#21293e",
+            "at": [
+              0,
+              0.041,
+              -0.392
+            ],
+            "finish": "metal",
+            "round": 0.29,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              1.335,
+              0.816,
+              0.016
+            ],
+            "color": "#12273c",
+            "at": [
+              0,
+              0.091,
+              -0.35
+            ],
+            "finish": "glossy",
+            "round": 0.15,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              1.26,
+              0.228,
+              0.012
+            ],
+            "color": "#f5b642",
+            "at": [
+              0,
+              0.634,
+              -0.338
+            ],
+            "finish": "glow",
+            "round": 0.08,
+            "taper": 1,
+            "text": "DEMO ACCOUNT",
+            "ink": "#131c30"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.066,
+              0.21,
+              0.02
+            ],
+            "color": "#29dcaf",
+            "at": [
+              -0.563,
+              0.134,
+              -0.337
+            ],
+            "finish": "glow",
+            "round": 0.08,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.066,
+              0.09,
+              0.02
+            ],
+            "color": "#ff6169",
+            "at": [
+              -0.462,
+              0.155,
+              -0.337
+            ],
+            "finish": "glow",
+            "round": 0.08,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.066,
+              0.17,
+              0.02
+            ],
+            "color": "#29dcaf",
+            "at": [
+              -0.361,
+              0.176,
+              -0.337
+            ],
+            "finish": "glow",
+            "round": 0.08,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.066,
+              0.06,
+              0.02
+            ],
+            "color": "#ff6169",
+            "at": [
+              -0.26,
+              0.197,
+              -0.337
+            ],
+            "finish": "glow",
+            "round": 0.08,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.066,
+              0.08,
+              0.02
+            ],
+            "color": "#29dcaf",
+            "at": [
+              -0.159,
+              0.218,
+              -0.337
+            ],
+            "finish": "glow",
+            "round": 0.08,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.066,
+              0.157,
+              0.02
+            ],
+            "color": "#29dcaf",
+            "at": [
+              -0.058,
+              0.239,
+              -0.337
+            ],
+            "finish": "glow",
+            "round": 0.08,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.066,
+              0.216,
+              0.02
+            ],
+            "color": "#29dcaf",
+            "at": [
+              0.043,
+              0.26,
+              -0.337
+            ],
+            "finish": "glow",
+            "round": 0.08,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.066,
+              0.18,
+              0.02
+            ],
+            "color": "#ff6169",
+            "at": [
+              0.144,
+              0.281,
+              -0.337
+            ],
+            "finish": "glow",
+            "round": 0.08,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.066,
+              0.22,
+              0.02
+            ],
+            "color": "#29dcaf",
+            "at": [
+              0.245,
+              0.302,
+              -0.337
+            ],
+            "finish": "glow",
+            "round": 0.08,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.066,
+              0.13,
+              0.02
+            ],
+            "color": "#ff6169",
+            "at": [
+              0.346,
+              0.323,
+              -0.337
+            ],
+            "finish": "glow",
+            "round": 0.08,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.066,
+              0.12,
+              0.02
+            ],
+            "color": "#29dcaf",
+            "at": [
+              0.447,
+              0.344,
+              -0.337
+            ],
+            "finish": "glow",
+            "round": 0.08,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.066,
+              0.198,
+              0.02
+            ],
+            "color": "#29dcaf",
+            "at": [
+              0.548,
+              0.365,
+              -0.337
+            ],
+            "finish": "glow",
+            "round": 0.08,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.395,
+              0.008,
+              0.072
+            ],
+            "color": "#1c2334",
+            "at": [
+              -0.412,
+              0.064,
+              -0.231
+            ],
+            "finish": "matte",
+            "round": 0.08,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.395,
+              0.008,
+              0.072
+            ],
+            "color": "#1c2334",
+            "at": [
+              0,
+              0.064,
+              -0.231
+            ],
+            "finish": "matte",
+            "round": 0.08,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.395,
+              0.008,
+              0.072
+            ],
+            "color": "#1c2334",
+            "at": [
+              0.412,
+              0.064,
+              -0.231
+            ],
+            "finish": "matte",
+            "round": 0.08,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.395,
+              0.008,
+              0.072
+            ],
+            "color": "#1c2334",
+            "at": [
+              -0.412,
+              0.064,
+              -0.141
+            ],
+            "finish": "matte",
+            "round": 0.08,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.395,
+              0.008,
+              0.072
+            ],
+            "color": "#1c2334",
+            "at": [
+              0,
+              0.064,
+              -0.141
+            ],
+            "finish": "matte",
+            "round": 0.08,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.395,
+              0.008,
+              0.072
+            ],
+            "color": "#1c2334",
+            "at": [
+              0.412,
+              0.064,
+              -0.141
+            ],
+            "finish": "matte",
+            "round": 0.08,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.395,
+              0.008,
+              0.072
+            ],
+            "color": "#1c2334",
+            "at": [
+              -0.412,
+              0.064,
+              -0.051
+            ],
+            "finish": "matte",
+            "round": 0.08,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.395,
+              0.008,
+              0.072
+            ],
+            "color": "#1c2334",
+            "at": [
+              0,
+              0.064,
+              -0.051
+            ],
+            "finish": "matte",
+            "round": 0.08,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.395,
+              0.008,
+              0.072
+            ],
+            "color": "#1c2334",
+            "at": [
+              0.412,
+              0.064,
+              -0.051
+            ],
+            "finish": "matte",
+            "round": 0.08,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.395,
+              0.008,
+              0.072
+            ],
+            "color": "#1c2334",
+            "at": [
+              -0.412,
+              0.064,
+              0.039
+            ],
+            "finish": "matte",
+            "round": 0.08,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.395,
+              0.008,
+              0.072
+            ],
+            "color": "#1c2334",
+            "at": [
+              0,
+              0.064,
+              0.039
+            ],
+            "finish": "matte",
+            "round": 0.08,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.395,
+              0.008,
+              0.072
+            ],
+            "color": "#1c2334",
+            "at": [
+              0.412,
+              0.064,
+              0.039
+            ],
+            "finish": "matte",
+            "round": 0.08,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.447,
+              0.004,
+              0.223
+            ],
+            "color": "#495369",
+            "at": [
+              0,
+              0.064,
+              0.244
+            ],
+            "finish": "matte",
+            "round": 0.08,
+            "taper": 1,
+            "ink": "#2b2730"
+          }
+        ]
+      }
+    },
+    {
+      "version": 1,
+      "id": "vesper_knight",
+      "name": "Vesper • Moon Guard",
+      "description": "A horned violet knight in blackened steel with turquoise eyes and a split cape.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        1.5777,
+        2.42,
+        0.9478
+      ],
+      "attach": {
+        "head": [
+          0,
+          1.9127,
+          0.0563
+        ],
+        "eyes": [
+          0,
+          1.9127,
+          0.4739
+        ],
+        "left-hand": [
+          0.5673,
+          0.5328,
+          0.0232
+        ],
+        "right-hand": [
+          -0.5673,
+          0.5328,
+          0.0232
+        ],
+        "seat": [
+          0,
+          0.6955,
+          0.0232
+        ]
+      },
+      "actions": [],
+      "kind": "character",
+      "model": {
+        "type": "gltf",
+        "file": "vesper_knight.glb"
+      }
+    }
+  ],
+  "places": [
+    {
+      "id": "school_cafeteria",
+      "place": {
+        "id": "school_cafeteria",
+        "name": "Cedar High cafeteria",
+        "about": "School lunch hall with six dining tables, serving line, handwritten menu, lunch trays and tall windows.",
+        "mood": "corridor",
+        "indoor": true,
+        "haze": 1,
+        "parts": [
+          {
+            "part": "room",
+            "at": [
+              0,
+              0,
+              -1
+            ],
+            "size": [
+              21,
+              6.4,
+              14
+            ],
+            "floor": "terrazzo",
+            "floorColor": "#e7d9c0",
+            "color": "#fae2b9",
+            "wainscot": "#186463",
+            "wainscotFinish": "boards",
+            "wainscotHeight": 1.66,
+            "skirting": "#ffeecd",
+            "cornice": "#ffeecd",
+            "ceiling": "panels",
+            "west": [
+              {
+                "kind": "window",
+                "x": -4.63,
+                "y": 1.78,
+                "w": 3,
+                "h": 3.7900000000000005,
+                "frame": "#ffeecd",
+                "bars": 3
+              },
+              {
+                "kind": "window",
+                "x": -0.21,
+                "y": 1.78,
+                "w": 3,
+                "h": 3.7900000000000005,
+                "frame": "#ffeecd",
+                "bars": 3
+              },
+              {
+                "kind": "window",
+                "x": 4.2,
+                "y": 1.78,
+                "w": 3,
+                "h": 3.7900000000000005,
+                "frame": "#ffeecd",
+                "bars": 3
+              }
+            ],
+            "south": [
+              {
+                "kind": "door",
+                "x": 0,
+                "w": 2.6,
+                "h": 3.6,
+                "frame": "#ffeecd",
+                "color": "#186463"
+              }
+            ],
+            "east": [
+              {
+                "kind": "glass-door",
+                "x": 1,
+                "w": 2.6,
+                "h": 3.8,
+                "color": "#186463"
+              }
+            ]
+          },
+          {
+            "part": "tree",
+            "at": [
+              -13.5,
+              0,
+              -6
+            ],
+            "kind": "tall",
+            "height": 7,
+            "leaves": "fresh"
+          },
+          {
+            "part": "tree",
+            "at": [
+              -13.5,
+              0,
+              1.5
+            ],
+            "kind": "tall",
+            "height": 7,
+            "leaves": "fresh"
+          },
+          {
+            "part": "tree",
+            "at": [
+              13.5,
+              0,
+              -6
+            ],
+            "kind": "tall",
+            "height": 7,
+            "leaves": "fresh"
+          },
+          {
+            "part": "tree",
+            "at": [
+              13.5,
+              0,
+              1.5
+            ],
+            "kind": "tall",
+            "height": 7,
+            "leaves": "fresh"
+          },
+          {
+            "part": "floor",
+            "at": [
+              0,
+              -0.16,
+              0
+            ],
+            "size": [
+              60,
+              60
+            ],
+            "surface": "grass",
+            "color": "#76a361"
+          },
+          {
+            "part": "counter",
+            "at": [
+              0,
+              0,
+              -5.72
+            ],
+            "width": 9.8,
+            "color": "#243755",
+            "panel": "#186463",
+            "id": "lunch_line"
+          },
+          {
+            "part": "cabinet",
+            "at": [
+              0,
+              0,
+              -7.52
+            ],
+            "on": "north",
+            "width": 8,
+            "height": 1.53,
+            "doors": true,
+            "things": [
+              "plate",
+              "bottle",
+              "bread",
+              "bowl",
+              "cake",
+              "plate",
+              "jar",
+              "bowl"
+            ]
+          },
+          {
+            "part": "board",
+            "at": [
+              0,
+              3.74,
+              -7.91
+            ],
+            "on": "north",
+            "size": [
+              5.7,
+              2.24
+            ],
+            "style": "menu",
+            "title": "TODAY AT CEDAR",
+            "lines": [
+              "Pasta   /   Garlic bread",
+              "Peach cups   /   Milk",
+              "Fruit salad   /   Cookies"
+            ]
+          },
+          {
+            "part": "clock",
+            "at": [
+              0,
+              5.58,
+              -7.83
+            ],
+            "on": "north",
+            "hour": 12,
+            "minute": 18,
+            "radius": 0.51
+          },
+          {
+            "part": "sign",
+            "at": [
+              -4.68,
+              3.7,
+              -7.89
+            ],
+            "on": "north",
+            "text": "PICK UP",
+            "paper": "#892f43",
+            "size": [
+              3.08,
+              0.744
+            ]
+          },
+          {
+            "part": "bin",
+            "at": [
+              -5.55,
+              0,
+              -5.61
+            ],
+            "color": "#243755"
+          },
+          {
+            "part": "fridge",
+            "at": [
+              -8.72,
+              0,
+              -7.15
+            ],
+            "on": "north"
+          },
+          {
+            "part": "table",
+            "at": [
+              -6.56,
+              0,
+              -3.33
+            ],
+            "size": [
+              4.85,
+              1.51
+            ],
+            "color": "#e8ba73",
+            "metal": true,
+            "things": [
+              "plate",
+              "bowl",
+              "plate"
+            ],
+            "id": "table_1_0"
+          },
+          {
+            "part": "chair",
+            "at": [
+              -8.09,
+              0,
+              -4.578
+            ],
+            "color": "#186463",
+            "style": "school"
+          },
+          {
+            "part": "chair",
+            "at": [
+              -6.56,
+              0,
+              -4.578
+            ],
+            "color": "#186463",
+            "style": "school"
+          },
+          {
+            "part": "chair",
+            "at": [
+              -5.029999999999999,
+              0,
+              -4.578
+            ],
+            "color": "#186463",
+            "style": "school"
+          },
+          {
+            "part": "chair",
+            "at": [
+              -8.09,
+              0,
+              -2.082
+            ],
+            "color": "#186463",
+            "style": "school",
+            "turn": 180
+          },
+          {
+            "part": "chair",
+            "at": [
+              -6.56,
+              0,
+              -2.082
+            ],
+            "color": "#186463",
+            "style": "school",
+            "turn": 180
+          },
+          {
+            "part": "chair",
+            "at": [
+              -5.029999999999999,
+              0,
+              -2.082
+            ],
+            "color": "#186463",
+            "style": "school",
+            "turn": 180
+          },
+          {
+            "part": "table",
+            "at": [
+              -6.56,
+              0,
+              0.4009999999999998
+            ],
+            "size": [
+              4.85,
+              1.51
+            ],
+            "color": "#e8ba73",
+            "metal": true,
+            "things": [
+              "plate",
+              "bottle",
+              "plate",
+              "mug"
+            ],
+            "id": "table_1_1"
+          },
+          {
+            "part": "chair",
+            "at": [
+              -8.09,
+              0,
+              -0.8470000000000002
+            ],
+            "color": "#b74136",
+            "style": "school"
+          },
+          {
+            "part": "chair",
+            "at": [
+              -6.56,
+              0,
+              -0.8470000000000002
+            ],
+            "color": "#b74136",
+            "style": "school"
+          },
+          {
+            "part": "chair",
+            "at": [
+              -5.029999999999999,
+              0,
+              -0.8470000000000002
+            ],
+            "color": "#b74136",
+            "style": "school"
+          },
+          {
+            "part": "chair",
+            "at": [
+              -8.09,
+              0,
+              1.6489999999999998
+            ],
+            "color": "#b74136",
+            "style": "school",
+            "turn": 180
+          },
+          {
+            "part": "chair",
+            "at": [
+              -6.56,
+              0,
+              1.6489999999999998
+            ],
+            "color": "#b74136",
+            "style": "school",
+            "turn": 180
+          },
+          {
+            "part": "chair",
+            "at": [
+              -5.029999999999999,
+              0,
+              1.6489999999999998
+            ],
+            "color": "#b74136",
+            "style": "school",
+            "turn": 180
+          },
+          {
+            "part": "table",
+            "at": [
+              -6.56,
+              0,
+              4.132
+            ],
+            "size": [
+              4.85,
+              1.51
+            ],
+            "color": "#e8ba73",
+            "metal": true,
+            "things": [
+              "plate",
+              "bowl",
+              "plate"
+            ],
+            "id": "table_1_2"
+          },
+          {
+            "part": "chair",
+            "at": [
+              -8.09,
+              0,
+              2.8839999999999995
+            ],
+            "color": "#186463",
+            "style": "school"
+          },
+          {
+            "part": "chair",
+            "at": [
+              -6.56,
+              0,
+              2.8839999999999995
+            ],
+            "color": "#186463",
+            "style": "school"
+          },
+          {
+            "part": "chair",
+            "at": [
+              -5.029999999999999,
+              0,
+              2.8839999999999995
+            ],
+            "color": "#186463",
+            "style": "school"
+          },
+          {
+            "part": "chair",
+            "at": [
+              -8.09,
+              0,
+              5.38
+            ],
+            "color": "#186463",
+            "style": "school",
+            "turn": 180
+          },
+          {
+            "part": "chair",
+            "at": [
+              -6.56,
+              0,
+              5.38
+            ],
+            "color": "#186463",
+            "style": "school",
+            "turn": 180
+          },
+          {
+            "part": "chair",
+            "at": [
+              -5.029999999999999,
+              0,
+              5.38
+            ],
+            "color": "#186463",
+            "style": "school",
+            "turn": 180
+          },
+          {
+            "part": "sign",
+            "at": [
+              4.68,
+              3.7,
+              -7.89
+            ],
+            "on": "north",
+            "text": "TRAY RETURN",
+            "paper": "#892f43",
+            "size": [
+              3.08,
+              0.744
+            ]
+          },
+          {
+            "part": "bin",
+            "at": [
+              5.55,
+              0,
+              -5.61
+            ],
+            "color": "#243755"
+          },
+          {
+            "part": "fridge",
+            "at": [
+              8.72,
+              0,
+              -7.15
+            ],
+            "on": "north"
+          },
+          {
+            "part": "table",
+            "at": [
+              6.56,
+              0,
+              -3.33
+            ],
+            "size": [
+              4.85,
+              1.51
+            ],
+            "color": "#e8ba73",
+            "metal": true,
+            "things": [
+              "plate",
+              "bowl",
+              "plate"
+            ],
+            "id": "table_3_0"
+          },
+          {
+            "part": "chair",
+            "at": [
+              5.029999999999999,
+              0,
+              -4.578
+            ],
+            "color": "#186463",
+            "style": "school"
+          },
+          {
+            "part": "chair",
+            "at": [
+              6.56,
+              0,
+              -4.578
+            ],
+            "color": "#186463",
+            "style": "school"
+          },
+          {
+            "part": "chair",
+            "at": [
+              8.09,
+              0,
+              -4.578
+            ],
+            "color": "#186463",
+            "style": "school"
+          },
+          {
+            "part": "chair",
+            "at": [
+              5.029999999999999,
+              0,
+              -2.082
+            ],
+            "color": "#186463",
+            "style": "school",
+            "turn": 180
+          },
+          {
+            "part": "chair",
+            "at": [
+              6.56,
+              0,
+              -2.082
+            ],
+            "color": "#186463",
+            "style": "school",
+            "turn": 180
+          },
+          {
+            "part": "chair",
+            "at": [
+              8.09,
+              0,
+              -2.082
+            ],
+            "color": "#186463",
+            "style": "school",
+            "turn": 180
+          },
+          {
+            "part": "table",
+            "at": [
+              6.56,
+              0,
+              0.4009999999999998
+            ],
+            "size": [
+              4.85,
+              1.51
+            ],
+            "color": "#e8ba73",
+            "metal": true,
+            "things": [
+              "plate",
+              "bottle",
+              "plate",
+              "mug"
+            ],
+            "id": "table_3_1"
+          },
+          {
+            "part": "chair",
+            "at": [
+              5.029999999999999,
+              0,
+              -0.8470000000000002
+            ],
+            "color": "#b74136",
+            "style": "school"
+          },
+          {
+            "part": "chair",
+            "at": [
+              6.56,
+              0,
+              -0.8470000000000002
+            ],
+            "color": "#b74136",
+            "style": "school"
+          },
+          {
+            "part": "chair",
+            "at": [
+              8.09,
+              0,
+              -0.8470000000000002
+            ],
+            "color": "#b74136",
+            "style": "school"
+          },
+          {
+            "part": "chair",
+            "at": [
+              5.029999999999999,
+              0,
+              1.6489999999999998
+            ],
+            "color": "#b74136",
+            "style": "school",
+            "turn": 180
+          },
+          {
+            "part": "chair",
+            "at": [
+              6.56,
+              0,
+              1.6489999999999998
+            ],
+            "color": "#b74136",
+            "style": "school",
+            "turn": 180
+          },
+          {
+            "part": "chair",
+            "at": [
+              8.09,
+              0,
+              1.6489999999999998
+            ],
+            "color": "#b74136",
+            "style": "school",
+            "turn": 180
+          },
+          {
+            "part": "table",
+            "at": [
+              6.56,
+              0,
+              4.132
+            ],
+            "size": [
+              4.85,
+              1.51
+            ],
+            "color": "#e8ba73",
+            "metal": true,
+            "things": [
+              "plate",
+              "bowl",
+              "plate"
+            ],
+            "id": "table_3_2"
+          },
+          {
+            "part": "chair",
+            "at": [
+              5.029999999999999,
+              0,
+              2.8839999999999995
+            ],
+            "color": "#186463",
+            "style": "school"
+          },
+          {
+            "part": "chair",
+            "at": [
+              6.56,
+              0,
+              2.8839999999999995
+            ],
+            "color": "#186463",
+            "style": "school"
+          },
+          {
+            "part": "chair",
+            "at": [
+              8.09,
+              0,
+              2.8839999999999995
+            ],
+            "color": "#186463",
+            "style": "school"
+          },
+          {
+            "part": "chair",
+            "at": [
+              5.029999999999999,
+              0,
+              5.38
+            ],
+            "color": "#186463",
+            "style": "school",
+            "turn": 180
+          },
+          {
+            "part": "chair",
+            "at": [
+              6.56,
+              0,
+              5.38
+            ],
+            "color": "#186463",
+            "style": "school",
+            "turn": 180
+          },
+          {
+            "part": "chair",
+            "at": [
+              8.09,
+              0,
+              5.38
+            ],
+            "color": "#186463",
+            "style": "school",
+            "turn": 180
+          },
+          {
+            "part": "lamp",
+            "at": [
+              -6,
+              6.4,
+              -4.8
+            ],
+            "kind": "panel",
+            "on": "top",
+            "size": 1.75,
+            "repeat": {
+              "step": [
+                0,
+                0,
+                4.3
+              ],
+              "count": 3
+            }
+          },
+          {
+            "part": "lamp",
+            "at": [
+              0,
+              6.4,
+              -4.8
+            ],
+            "kind": "panel",
+            "on": "top",
+            "size": 1.75,
+            "repeat": {
+              "step": [
+                0,
+                0,
+                4.3
+              ],
+              "count": 3
+            }
+          },
+          {
+            "part": "lamp",
+            "at": [
+              6,
+              6.4,
+              -4.8
+            ],
+            "kind": "panel",
+            "on": "top",
+            "size": 1.75,
+            "repeat": {
+              "step": [
+                0,
+                0,
+                4.3
+              ],
+              "count": 3
+            }
+          }
+        ],
+        "spots": [
+          {
+            "name": "queue",
+            "at": [
+              -1.8,
+              0,
+              -3.8
+            ],
+            "facing": 170
+          },
+          {
+            "name": "server",
+            "at": [
+              1.1,
+              0,
+              -6.71
+            ],
+            "facing": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "principal_office",
+      "place": {
+        "id": "principal_office",
+        "name": "Principal’s office",
+        "about": "Head office with framed landscapes, a walnut desk, trophy shelves, leather chair and a private side door.",
+        "mood": "golden",
+        "indoor": true,
+        "haze": 1,
+        "parts": [
+          {
+            "part": "room",
+            "at": [
+              0,
+              0,
+              -1
+            ],
+            "size": [
+              13.6,
+              5.6,
+              14
+            ],
+            "floor": "boards",
+            "floorColor": "#a46845",
+            "color": "#e9d0a2",
+            "wainscot": "#673e2f",
+            "wainscotFinish": "boards",
+            "wainscotHeight": 1.66,
+            "skirting": "#673e2f",
+            "cornice": "#673e2f",
+            "ceiling": "beams",
+            "west": [
+              {
+                "kind": "window",
+                "x": -4.63,
+                "y": 1.78,
+                "w": 3,
+                "h": 2.9899999999999998,
+                "frame": "#673e2f",
+                "bars": 3
+              },
+              {
+                "kind": "window",
+                "x": -0.21,
+                "y": 1.78,
+                "w": 3,
+                "h": 2.9899999999999998,
+                "frame": "#673e2f",
+                "bars": 3
+              },
+              {
+                "kind": "window",
+                "x": 4.2,
+                "y": 1.78,
+                "w": 3,
+                "h": 2.9899999999999998,
+                "frame": "#673e2f",
+                "bars": 3
+              }
+            ],
+            "south": [
+              {
+                "kind": "door",
+                "x": 0,
+                "w": 2.6,
+                "h": 3.6,
+                "frame": "#673e2f",
+                "color": "#673e2f"
+              }
+            ],
+            "accents": {
+              "north": "#416c63"
+            },
+            "east": [
+              {
+                "kind": "door",
+                "x": 0,
+                "w": 2.3,
+                "h": 3.71,
+                "color": "#673e2f"
+              }
+            ]
+          },
+          {
+            "part": "tree",
+            "at": [
+              -9.8,
+              0,
+              -6
+            ],
+            "kind": "tall",
+            "height": 7,
+            "leaves": "fresh"
+          },
+          {
+            "part": "tree",
+            "at": [
+              -9.8,
+              0,
+              1.5
+            ],
+            "kind": "tall",
+            "height": 7,
+            "leaves": "fresh"
+          },
+          {
+            "part": "tree",
+            "at": [
+              9.8,
+              0,
+              -6
+            ],
+            "kind": "tall",
+            "height": 7,
+            "leaves": "fresh"
+          },
+          {
+            "part": "tree",
+            "at": [
+              9.8,
+              0,
+              1.5
+            ],
+            "kind": "tall",
+            "height": 7,
+            "leaves": "fresh"
+          },
+          {
+            "part": "floor",
+            "at": [
+              0,
+              -0.16,
+              0
+            ],
+            "size": [
+              60,
+              60
+            ],
+            "surface": "grass",
+            "color": "#76a361"
+          },
+          {
+            "part": "rug",
+            "at": [
+              0,
+              0,
+              -1.66
+            ],
+            "size": [
+              7.37,
+              8.55
+            ],
+            "style": "medallion",
+            "color": "#892f43",
+            "accent": "#e9bb62"
+          },
+          {
+            "part": "desk",
+            "at": [
+              0,
+              0,
+              -3.88
+            ],
+            "width": 5.29,
+            "color": "#673e2f",
+            "style": "office",
+            "things": [],
+            "id": "walnut"
+          },
+          {
+            "part": "thing",
+            "at": [
+              1.83,
+              1.36,
+              -4.08
+            ],
+            "kind": "pencils"
+          },
+          {
+            "part": "thing",
+            "at": [
+              0.33,
+              1.36,
+              -3.97
+            ],
+            "kind": "papers"
+          },
+          {
+            "part": "chair",
+            "at": [
+              1.17,
+              0,
+              -5.798
+            ],
+            "color": "#243755",
+            "style": "office",
+            "id": "principal_chair"
+          },
+          {
+            "part": "sign",
+            "at": [
+              0,
+              0.902,
+              -3.057
+            ],
+            "text": "PRINCIPAL",
+            "paper": "#243755",
+            "frame": "#e9bb62",
+            "size": [
+              2.17,
+              0.462
+            ]
+          },
+          {
+            "part": "clock",
+            "at": [
+              0,
+              4.21,
+              -7.886
+            ],
+            "on": "north",
+            "radius": 0.727,
+            "hour": 10,
+            "minute": 12,
+            "roman": true,
+            "color": "#e9bb62"
+          },
+          {
+            "part": "bookshelf",
+            "at": [
+              -4.7,
+              0,
+              -7.49
+            ],
+            "color": "#673e2f",
+            "width": 3.09,
+            "height": 4.28,
+            "things": [
+              "trophy",
+              "globe",
+              "books",
+              "plant"
+            ],
+            "on": "north"
+          },
+          {
+            "part": "picture",
+            "at": [
+              -1.94,
+              3.44,
+              -7.84
+            ],
+            "theme": "mountain",
+            "frame": "#e9bb62",
+            "on": "north",
+            "size": [
+              1.46,
+              1.82
+            ]
+          },
+          {
+            "part": "plant",
+            "at": [
+              -5.28,
+              0,
+              -4.37
+            ],
+            "height": 2.87,
+            "pot": "#243755"
+          },
+          {
+            "part": "chair",
+            "at": [
+              -3.87,
+              0,
+              -1.54
+            ],
+            "style": "wood",
+            "color": "#673e2f",
+            "turn": 133
+          },
+          {
+            "part": "lamp",
+            "at": [
+              -2.82,
+              3.2,
+              -7.73
+            ],
+            "kind": "wall",
+            "on": "north",
+            "color": "#e9bb62"
+          },
+          {
+            "part": "bookshelf",
+            "at": [
+              4.7,
+              0,
+              -7.49
+            ],
+            "color": "#673e2f",
+            "width": 3.09,
+            "height": 4.28,
+            "things": [
+              "trophy",
+              "globe",
+              "books",
+              "plant"
+            ],
+            "on": "north"
+          },
+          {
+            "part": "picture",
+            "at": [
+              1.94,
+              3.44,
+              -7.84
+            ],
+            "theme": "mountain",
+            "frame": "#e9bb62",
+            "on": "north",
+            "size": [
+              1.46,
+              1.82
+            ]
+          },
+          {
+            "part": "plant",
+            "at": [
+              5.28,
+              0,
+              -4.37
+            ],
+            "height": 2.87,
+            "pot": "#243755"
+          },
+          {
+            "part": "chair",
+            "at": [
+              3.87,
+              0,
+              -1.54
+            ],
+            "style": "wood",
+            "color": "#673e2f",
+            "turn": -133
+          },
+          {
+            "part": "lamp",
+            "at": [
+              2.82,
+              3.2,
+              -7.73
+            ],
+            "kind": "wall",
+            "on": "north",
+            "color": "#e9bb62"
+          },
+          {
+            "part": "lamp",
+            "at": [
+              0,
+              5.6,
+              -3.93
+            ],
+            "kind": "pendant",
+            "drop": 0.67,
+            "on": "top",
+            "color": "#186463"
+          }
+        ],
+        "spots": [
+          {
+            "name": "visitor",
+            "at": [
+              0,
+              0,
+              -1.39
+            ],
+            "facing": 180
+          },
+          {
+            "name": "doorway",
+            "at": [
+              5.47,
+              0,
+              -1
+            ],
+            "facing": -90
+          }
+        ]
+      }
+    },
+    {
+      "id": "manor_dining",
+      "place": {
+        "id": "manor_dining",
+        "name": "Laurel dining room",
+        "about": "Formal mansion dining hall with arched entry, curtains, gilded columns and a long table set for dinner.",
+        "mood": "lamp",
+        "indoor": true,
+        "haze": 1,
+        "parts": [
+          {
+            "part": "room",
+            "at": [
+              0,
+              0,
+              -1
+            ],
+            "size": [
+              17.6,
+              7.63,
+              14
+            ],
+            "floor": "boards",
+            "floorColor": "#89543b",
+            "color": "#fae6c9",
+            "wainscot": "#5e3633",
+            "wainscotFinish": "boards",
+            "wainscotHeight": 1.66,
+            "skirting": "#e9bb62",
+            "cornice": "#e9bb62",
+            "ceiling": "beams",
+            "west": [
+              {
+                "kind": "window",
+                "x": -4.63,
+                "y": 1.78,
+                "w": 3,
+                "h": 5.02,
+                "frame": "#e9bb62",
+                "bars": 3
+              },
+              {
+                "kind": "window",
+                "x": -0.21,
+                "y": 1.78,
+                "w": 3,
+                "h": 5.02,
+                "frame": "#e9bb62",
+                "bars": 3
+              },
+              {
+                "kind": "window",
+                "x": 4.2,
+                "y": 1.78,
+                "w": 3,
+                "h": 5.02,
+                "frame": "#e9bb62",
+                "bars": 3
+              }
+            ],
+            "south": [
+              {
+                "kind": "door",
+                "x": 0,
+                "w": 2.6,
+                "h": 3.6,
+                "frame": "#e9bb62",
+                "color": "#5e3633"
+              }
+            ],
+            "north": [
+              {
+                "kind": "window",
+                "x": -5.8,
+                "y": 1.54,
+                "w": 3.71,
+                "h": 4.84,
+                "bars": 3,
+                "curtains": "#892f43",
+                "frame": "#673e2f"
+              },
+              {
+                "kind": "window",
+                "x": 0,
+                "y": 1.54,
+                "w": 3.71,
+                "h": 4.84,
+                "bars": 3,
+                "curtains": "#892f43",
+                "frame": "#673e2f"
+              },
+              {
+                "kind": "window",
+                "x": 5.8,
+                "y": 1.54,
+                "w": 3.71,
+                "h": 4.84,
+                "bars": 3,
+                "curtains": "#892f43",
+                "frame": "#673e2f"
+              }
+            ],
+            "east": [
+              {
+                "kind": "arch",
+                "x": 0.34,
+                "w": 3.73,
+                "h": 5.76
+              }
+            ]
+          },
+          {
+            "part": "tree",
+            "at": [
+              -11.8,
+              0,
+              -6
+            ],
+            "kind": "tall",
+            "height": 7,
+            "leaves": "fresh"
+          },
+          {
+            "part": "tree",
+            "at": [
+              -11.8,
+              0,
+              1.5
+            ],
+            "kind": "tall",
+            "height": 7,
+            "leaves": "fresh"
+          },
+          {
+            "part": "tree",
+            "at": [
+              11.8,
+              0,
+              -6
+            ],
+            "kind": "tall",
+            "height": 7,
+            "leaves": "fresh"
+          },
+          {
+            "part": "tree",
+            "at": [
+              11.8,
+              0,
+              1.5
+            ],
+            "kind": "tall",
+            "height": 7,
+            "leaves": "fresh"
+          },
+          {
+            "part": "floor",
+            "at": [
+              0,
+              -0.16,
+              0
+            ],
+            "size": [
+              60,
+              60
+            ],
+            "surface": "grass",
+            "color": "#76a361"
+          },
+          {
+            "part": "rug",
+            "at": [
+              0,
+              0,
+              -3.49
+            ],
+            "size": [
+              12.13,
+              7.97
+            ],
+            "style": "medallion",
+            "color": "#6d263c",
+            "accent": "#e9bb62"
+          },
+          {
+            "part": "table",
+            "at": [
+              0,
+              0,
+              -5.26
+            ],
+            "id": "dining",
+            "size": [
+              9.49,
+              2.62
+            ],
+            "height": 1.4,
+            "color": "#673e2f",
+            "cloth": "#ffeecd",
+            "things": [
+              "flowers",
+              "bowl",
+              "flowers"
+            ]
+          },
+          {
+            "part": "thing",
+            "at": [
+              -3.52,
+              1.405,
+              -6.066
+            ],
+            "kind": "plate"
+          },
+          {
+            "part": "thing",
+            "at": [
+              -2.956,
+              1.405,
+              -5.959
+            ],
+            "kind": "mug"
+          },
+          {
+            "part": "chair",
+            "at": [
+              -3.52,
+              0,
+              -7.242
+            ],
+            "color": "#673e2f",
+            "style": "wood",
+            "id": "guest_1_0"
+          },
+          {
+            "part": "thing",
+            "at": [
+              -1.18,
+              1.405,
+              -6.066
+            ],
+            "kind": "plate"
+          },
+          {
+            "part": "thing",
+            "at": [
+              -0.616,
+              1.405,
+              -5.959
+            ],
+            "kind": "mug"
+          },
+          {
+            "part": "chair",
+            "at": [
+              -1.18,
+              0,
+              -7.242
+            ],
+            "color": "#673e2f",
+            "style": "wood",
+            "id": "guest_1_3"
+          },
+          {
+            "part": "thing",
+            "at": [
+              1.18,
+              1.405,
+              -6.066
+            ],
+            "kind": "plate"
+          },
+          {
+            "part": "thing",
+            "at": [
+              1.7439999999999998,
+              1.405,
+              -5.959
+            ],
+            "kind": "mug"
+          },
+          {
+            "part": "chair",
+            "at": [
+              1.18,
+              0,
+              -7.242
+            ],
+            "color": "#673e2f",
+            "style": "wood",
+            "id": "guest_1_5"
+          },
+          {
+            "part": "thing",
+            "at": [
+              3.52,
+              1.405,
+              -6.066
+            ],
+            "kind": "plate"
+          },
+          {
+            "part": "thing",
+            "at": [
+              4.084,
+              1.405,
+              -5.959
+            ],
+            "kind": "mug"
+          },
+          {
+            "part": "chair",
+            "at": [
+              3.52,
+              0,
+              -7.242
+            ],
+            "color": "#673e2f",
+            "style": "wood",
+            "id": "guest_1_8"
+          },
+          {
+            "part": "chair",
+            "at": [
+              -5.564,
+              0,
+              -5.26
+            ],
+            "color": "#892f43",
+            "style": "office",
+            "turn": 90
+          },
+          {
+            "part": "column",
+            "at": [
+              -2.94,
+              0,
+              -7.45
+            ],
+            "round": true,
+            "size": 0.58,
+            "height": 7.63,
+            "color": "#e9bb62"
+          },
+          {
+            "part": "column",
+            "at": [
+              -8.11,
+              0,
+              -7.45
+            ],
+            "round": true,
+            "size": 0.58,
+            "height": 7.63,
+            "color": "#e9bb62"
+          },
+          {
+            "part": "plant",
+            "at": [
+              -7.14,
+              0,
+              -4.4
+            ],
+            "height": 3.5,
+            "pot": "#e9bb62"
+          },
+          {
+            "part": "picture",
+            "at": [
+              -2.98,
+              4.55,
+              -7.02
+            ],
+            "size": [
+              1.26,
+              1.49
+            ],
+            "theme": "mountain",
+            "frame": "#e9bb62"
+          },
+          {
+            "part": "lamp",
+            "at": [
+              -6.43,
+              0,
+              -5.5
+            ],
+            "kind": "floor",
+            "color": "#ffeecd"
+          },
+          {
+            "part": "thing",
+            "at": [
+              -3.52,
+              1.405,
+              -4.454
+            ],
+            "kind": "plate"
+          },
+          {
+            "part": "thing",
+            "at": [
+              -2.956,
+              1.405,
+              -4.561
+            ],
+            "kind": "mug"
+          },
+          {
+            "part": "chair",
+            "at": [
+              -3.52,
+              0,
+              -3.2779999999999996
+            ],
+            "color": "#673e2f",
+            "style": "wood",
+            "id": "guest_3_0",
+            "turn": 180
+          },
+          {
+            "part": "thing",
+            "at": [
+              -1.18,
+              1.405,
+              -4.454
+            ],
+            "kind": "plate"
+          },
+          {
+            "part": "thing",
+            "at": [
+              -0.616,
+              1.405,
+              -4.561
+            ],
+            "kind": "mug"
+          },
+          {
+            "part": "chair",
+            "at": [
+              -1.18,
+              0,
+              -3.2779999999999996
+            ],
+            "color": "#673e2f",
+            "style": "wood",
+            "id": "guest_3_3",
+            "turn": 180
+          },
+          {
+            "part": "thing",
+            "at": [
+              1.18,
+              1.405,
+              -4.454
+            ],
+            "kind": "plate"
+          },
+          {
+            "part": "thing",
+            "at": [
+              1.7439999999999998,
+              1.405,
+              -4.561
+            ],
+            "kind": "mug"
+          },
+          {
+            "part": "chair",
+            "at": [
+              1.18,
+              0,
+              -3.2779999999999996
+            ],
+            "color": "#673e2f",
+            "style": "wood",
+            "id": "guest_3_5",
+            "turn": 180
+          },
+          {
+            "part": "thing",
+            "at": [
+              3.52,
+              1.405,
+              -4.454
+            ],
+            "kind": "plate"
+          },
+          {
+            "part": "thing",
+            "at": [
+              4.084,
+              1.405,
+              -4.561
+            ],
+            "kind": "mug"
+          },
+          {
+            "part": "chair",
+            "at": [
+              3.52,
+              0,
+              -3.2779999999999996
+            ],
+            "color": "#673e2f",
+            "style": "wood",
+            "id": "guest_3_8",
+            "turn": 180
+          },
+          {
+            "part": "chair",
+            "at": [
+              5.564,
+              0,
+              -5.26
+            ],
+            "color": "#892f43",
+            "style": "office",
+            "turn": -90
+          },
+          {
+            "part": "column",
+            "at": [
+              2.94,
+              0,
+              -7.45
+            ],
+            "round": true,
+            "size": 0.58,
+            "height": 7.63,
+            "color": "#e9bb62"
+          },
+          {
+            "part": "column",
+            "at": [
+              8.11,
+              0,
+              -7.45
+            ],
+            "round": true,
+            "size": 0.58,
+            "height": 7.63,
+            "color": "#e9bb62"
+          },
+          {
+            "part": "plant",
+            "at": [
+              7.14,
+              0,
+              -4.4
+            ],
+            "height": 3.5,
+            "pot": "#e9bb62"
+          },
+          {
+            "part": "picture",
+            "at": [
+              2.98,
+              4.55,
+              -7.02
+            ],
+            "size": [
+              1.26,
+              1.49
+            ],
+            "theme": "mountain",
+            "frame": "#e9bb62"
+          },
+          {
+            "part": "lamp",
+            "at": [
+              6.43,
+              0,
+              -5.5
+            ],
+            "kind": "floor",
+            "color": "#ffeecd"
+          },
+          {
+            "part": "lamp",
+            "at": [
+              1.297,
+              7.63,
+              -5.26
+            ],
+            "kind": "pendant",
+            "color": "#e9bb62",
+            "drop": 1.96,
+            "size": 0.56,
+            "on": "top"
+          },
+          {
+            "part": "lamp",
+            "at": [
+              0.9171174951989521,
+              7.63,
+              -4.3428825048010475
+            ],
+            "kind": "pendant",
+            "color": "#e9bb62",
+            "drop": 1.96,
+            "size": 0.56,
+            "on": "top"
+          },
+          {
+            "part": "lamp",
+            "at": [
+              7.941834492470585e-17,
+              7.63,
+              -3.963
+            ],
+            "kind": "pendant",
+            "color": "#e9bb62",
+            "drop": 1.96,
+            "size": 0.56,
+            "on": "top"
+          },
+          {
+            "part": "lamp",
+            "at": [
+              -0.917117495198952,
+              7.63,
+              -4.3428825048010475
+            ],
+            "kind": "pendant",
+            "color": "#e9bb62",
+            "drop": 1.96,
+            "size": 0.56,
+            "on": "top"
+          },
+          {
+            "part": "lamp",
+            "at": [
+              -1.297,
+              7.63,
+              -5.26
+            ],
+            "kind": "pendant",
+            "color": "#e9bb62",
+            "drop": 1.96,
+            "size": 0.56,
+            "on": "top"
+          },
+          {
+            "part": "lamp",
+            "at": [
+              -0.9171174951989522,
+              7.63,
+              -6.177117495198952
+            ],
+            "kind": "pendant",
+            "color": "#e9bb62",
+            "drop": 1.96,
+            "size": 0.56,
+            "on": "top"
+          },
+          {
+            "part": "lamp",
+            "at": [
+              -2.3825503477411753e-16,
+              7.63,
+              -6.5569999999999995
+            ],
+            "kind": "pendant",
+            "color": "#e9bb62",
+            "drop": 1.96,
+            "size": 0.56,
+            "on": "top"
+          },
+          {
+            "part": "lamp",
+            "at": [
+              0.9171174951989519,
+              7.63,
+              -6.177117495198952
+            ],
+            "kind": "pendant",
+            "color": "#e9bb62",
+            "drop": 1.96,
+            "size": 0.56,
+            "on": "top"
+          },
+          {
+            "part": "lamp",
+            "at": [
+              0,
+              7.63,
+              -5.26
+            ],
+            "kind": "pendant",
+            "color": "#e9bb62",
+            "drop": 2.29,
+            "size": 1.39,
+            "on": "top"
+          }
+        ],
+        "spots": [
+          {
+            "name": "host",
+            "at": [
+              -2,
+              0,
+              0
+            ],
+            "facing": 0
+          },
+          {
+            "name": "guest",
+            "at": [
+              2,
+              0,
+              0
+            ],
+            "facing": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "sunspire_market",
+      "place": {
+        "id": "sunspire_market",
+        "name": "Sunspire • Old quarter",
+        "about": "A walled hill town with a cobbled market, old guild shops, narrow lanes, hillside houses and a bell tower.",
+        "mood": "golden",
+        "indoor": false,
+        "haze": 2.2,
+        "parts": [
+          {
+            "part": "floor",
+            "at": [
+              0,
+              -0.13,
+              0
+            ],
+            "size": [
+              180,
+              180
+            ],
+            "surface": "grass",
+            "color": "#74924c"
+          },
+          {
+            "part": "floor",
+            "at": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              30,
+              81
+            ],
+            "surface": "cobble",
+            "color": "#c4b096"
+          },
+          {
+            "part": "hills",
+            "at": [
+              0,
+              0,
+              -78
+            ],
+            "height": 28,
+            "width": 195,
+            "color": "#709775"
+          },
+          {
+            "part": "tower",
+            "at": [
+              -15,
+              0,
+              -23
+            ],
+            "height": 23,
+            "color": "#dfbd82",
+            "roof": "#335374"
+          },
+          {
+            "part": "shop",
+            "at": [
+              -12.76,
+              0,
+              15.2
+            ],
+            "name": "QUILL",
+            "width": 8.61,
+            "depth": 8,
+            "wall": "stone",
+            "color": "#dca280",
+            "front": "#186463",
+            "goods": "books",
+            "floors": 2,
+            "roof": "#643b36",
+            "awning": "#186463",
+            "turn": 90
+          },
+          {
+            "part": "house",
+            "at": [
+              -6.9,
+              0,
+              -39.5
+            ],
+            "floors": 1,
+            "wall": "stone",
+            "width": 8,
+            "depth": 7,
+            "roof": "#384768",
+            "color": "#e8bd85",
+            "trim": "#673e2f",
+            "base": "stone",
+            "porch": "none",
+            "dormers": 0
+          },
+          {
+            "part": "shop",
+            "at": [
+              -12.76,
+              0,
+              6.399999999999999
+            ],
+            "name": "CANDLE",
+            "width": 8.61,
+            "depth": 8,
+            "wall": "plaster",
+            "color": "#e0cb98",
+            "front": "#892f43",
+            "goods": "florist",
+            "floors": 3,
+            "roof": "#643b36",
+            "awning": "#892f43",
+            "turn": 90
+          },
+          {
+            "part": "house",
+            "at": [
+              -15.06,
+              0,
+              -39.5
+            ],
+            "floors": 2,
+            "wall": "stone",
+            "width": 8,
+            "depth": 7,
+            "roof": "#874332",
+            "color": "#e8bd85",
+            "trim": "#673e2f",
+            "base": "stone",
+            "porch": "none",
+            "dormers": 1
+          },
+          {
+            "part": "shop",
+            "at": [
+              -12.76,
+              0,
+              -2.400000000000002
+            ],
+            "name": "THE FORGE",
+            "width": 8.61,
+            "depth": 8,
+            "wall": "stone",
+            "color": "#cb865b",
+            "front": "#243755",
+            "goods": "boxes",
+            "floors": 2,
+            "roof": "#643b36",
+            "awning": "#186463",
+            "turn": 90
+          },
+          {
+            "part": "house",
+            "at": [
+              -23.22,
+              0,
+              -39.5
+            ],
+            "floors": 3,
+            "wall": "stone",
+            "width": 8,
+            "depth": 7,
+            "roof": "#384768",
+            "color": "#e8bd85",
+            "trim": "#673e2f",
+            "base": "stone",
+            "porch": "none",
+            "dormers": 0
+          },
+          {
+            "part": "shop",
+            "at": [
+              -12.76,
+              0,
+              -11.200000000000003
+            ],
+            "name": "RIVER MILL",
+            "width": 8.61,
+            "depth": 8,
+            "wall": "plaster",
+            "color": "#dca280",
+            "front": "#186463",
+            "goods": "clothes",
+            "floors": 3,
+            "roof": "#643b36",
+            "awning": "#892f43",
+            "turn": 90
+          },
+          {
+            "part": "house",
+            "at": [
+              -31.380000000000003,
+              0,
+              -39.5
+            ],
+            "floors": 1,
+            "wall": "stone",
+            "width": 8,
+            "depth": 7,
+            "roof": "#874332",
+            "color": "#e8bd85",
+            "trim": "#673e2f",
+            "base": "stone",
+            "porch": "none",
+            "dormers": 1
+          },
+          {
+            "part": "shop",
+            "at": [
+              -12.76,
+              0,
+              -20.000000000000004
+            ],
+            "name": "BREAD",
+            "width": 8.61,
+            "depth": 8,
+            "wall": "stone",
+            "color": "#e0cb98",
+            "front": "#892f43",
+            "goods": "bakery",
+            "floors": 2,
+            "roof": "#643b36",
+            "awning": "#186463",
+            "turn": 90
+          },
+          {
+            "part": "house",
+            "at": [
+              -39.54,
+              0,
+              -39.5
+            ],
+            "floors": 2,
+            "wall": "stone",
+            "width": 8,
+            "depth": 7,
+            "roof": "#384768",
+            "color": "#e8bd85",
+            "trim": "#673e2f",
+            "base": "stone",
+            "porch": "none",
+            "dormers": 0
+          },
+          {
+            "part": "house",
+            "at": [
+              -10.59,
+              0,
+              -29.75
+            ],
+            "width": 7.38,
+            "wall": "plaster",
+            "roof": "#963d2e",
+            "floors": 1,
+            "color": "#ebab77",
+            "shutters": "#186463"
+          },
+          {
+            "part": "house",
+            "at": [
+              -18.17,
+              0,
+              -29.75
+            ],
+            "width": 7.38,
+            "wall": "plaster",
+            "roof": "#963d2e",
+            "floors": 2,
+            "color": "#ebab77",
+            "shutters": "#186463"
+          },
+          {
+            "part": "house",
+            "at": [
+              -25.75,
+              0,
+              -29.75
+            ],
+            "width": 7.38,
+            "wall": "plaster",
+            "roof": "#963d2e",
+            "floors": 3,
+            "color": "#ebab77",
+            "shutters": "#186463"
+          },
+          {
+            "part": "market_stall",
+            "at": [
+              -5.64,
+              0,
+              -4.91
+            ],
+            "color": "#892f43",
+            "goods": "fruit",
+            "turn": 16
+          },
+          {
+            "part": "street_lamp",
+            "at": [
+              -7.65,
+              0,
+              1.76
+            ],
+            "height": 5.8,
+            "arms": 2
+          },
+          {
+            "part": "bench",
+            "at": [
+              -7,
+              0,
+              0.07
+            ],
+            "color": "#673e2f",
+            "turn": 90
+          },
+          {
+            "part": "tree",
+            "at": [
+              -6.9,
+              0,
+              -12.65
+            ],
+            "kind": "tall",
+            "height": 8.4,
+            "leaves": "autumn"
+          },
+          {
+            "part": "flowers",
+            "at": [
+              -5.73,
+              0,
+              -3.48
+            ],
+            "size": [
+              3,
+              0.737
+            ],
+            "box": "#673e2f"
+          },
+          {
+            "part": "fence",
+            "at": [
+              -14.6,
+              0,
+              -17.31
+            ],
+            "style": "brick",
+            "brick": "#a28166",
+            "height": 3.11,
+            "length": 20
+          },
+          {
+            "part": "shop",
+            "at": [
+              12.76,
+              0,
+              15.2
+            ],
+            "name": "SILK",
+            "width": 8.61,
+            "depth": 8,
+            "wall": "stone",
+            "color": "#dca280",
+            "front": "#186463",
+            "goods": "books",
+            "floors": 2,
+            "roof": "#643b36",
+            "awning": "#186463",
+            "turn": -90
+          },
+          {
+            "part": "house",
+            "at": [
+              6.9,
+              0,
+              -39.5
+            ],
+            "floors": 1,
+            "wall": "stone",
+            "width": 8,
+            "depth": 7,
+            "roof": "#384768",
+            "color": "#e8bd85",
+            "trim": "#673e2f",
+            "base": "stone",
+            "porch": "none",
+            "dormers": 0
+          },
+          {
+            "part": "shop",
+            "at": [
+              12.76,
+              0,
+              6.399999999999999
+            ],
+            "name": "INK",
+            "width": 8.61,
+            "depth": 8,
+            "wall": "plaster",
+            "color": "#e0cb98",
+            "front": "#892f43",
+            "goods": "florist",
+            "floors": 3,
+            "roof": "#643b36",
+            "awning": "#892f43",
+            "turn": -90
+          },
+          {
+            "part": "house",
+            "at": [
+              15.06,
+              0,
+              -39.5
+            ],
+            "floors": 2,
+            "wall": "stone",
+            "width": 8,
+            "depth": 7,
+            "roof": "#874332",
+            "color": "#e8bd85",
+            "trim": "#673e2f",
+            "base": "stone",
+            "porch": "none",
+            "dormers": 1
+          },
+          {
+            "part": "shop",
+            "at": [
+              12.76,
+              0,
+              -2.400000000000002
+            ],
+            "name": "TAVERN",
+            "width": 8.61,
+            "depth": 8,
+            "wall": "stone",
+            "color": "#cb865b",
+            "front": "#243755",
+            "goods": "boxes",
+            "floors": 2,
+            "roof": "#643b36",
+            "awning": "#186463",
+            "turn": -90
+          },
+          {
+            "part": "house",
+            "at": [
+              23.22,
+              0,
+              -39.5
+            ],
+            "floors": 3,
+            "wall": "stone",
+            "width": 8,
+            "depth": 7,
+            "roof": "#384768",
+            "color": "#e8bd85",
+            "trim": "#673e2f",
+            "base": "stone",
+            "porch": "none",
+            "dormers": 0
+          },
+          {
+            "part": "shop",
+            "at": [
+              12.76,
+              0,
+              -11.200000000000003
+            ],
+            "name": "SPICE",
+            "width": 8.61,
+            "depth": 8,
+            "wall": "plaster",
+            "color": "#dca280",
+            "front": "#186463",
+            "goods": "clothes",
+            "floors": 3,
+            "roof": "#643b36",
+            "awning": "#892f43",
+            "turn": -90
+          },
+          {
+            "part": "house",
+            "at": [
+              31.380000000000003,
+              0,
+              -39.5
+            ],
+            "floors": 1,
+            "wall": "stone",
+            "width": 8,
+            "depth": 7,
+            "roof": "#874332",
+            "color": "#e8bd85",
+            "trim": "#673e2f",
+            "base": "stone",
+            "porch": "none",
+            "dormers": 1
+          },
+          {
+            "part": "shop",
+            "at": [
+              12.76,
+              0,
+              -20.000000000000004
+            ],
+            "name": "WOOL",
+            "width": 8.61,
+            "depth": 8,
+            "wall": "stone",
+            "color": "#e0cb98",
+            "front": "#892f43",
+            "goods": "bakery",
+            "floors": 2,
+            "roof": "#643b36",
+            "awning": "#186463",
+            "turn": -90
+          },
+          {
+            "part": "house",
+            "at": [
+              39.54,
+              0,
+              -39.5
+            ],
+            "floors": 2,
+            "wall": "stone",
+            "width": 8,
+            "depth": 7,
+            "roof": "#384768",
+            "color": "#e8bd85",
+            "trim": "#673e2f",
+            "base": "stone",
+            "porch": "none",
+            "dormers": 0
+          },
+          {
+            "part": "house",
+            "at": [
+              10.59,
+              0,
+              -29.75
+            ],
+            "width": 7.38,
+            "wall": "plaster",
+            "roof": "#963d2e",
+            "floors": 1,
+            "color": "#ebab77",
+            "shutters": "#186463"
+          },
+          {
+            "part": "house",
+            "at": [
+              18.17,
+              0,
+              -29.75
+            ],
+            "width": 7.38,
+            "wall": "plaster",
+            "roof": "#963d2e",
+            "floors": 2,
+            "color": "#ebab77",
+            "shutters": "#186463"
+          },
+          {
+            "part": "house",
+            "at": [
+              25.75,
+              0,
+              -29.75
+            ],
+            "width": 7.38,
+            "wall": "plaster",
+            "roof": "#963d2e",
+            "floors": 3,
+            "color": "#ebab77",
+            "shutters": "#186463"
+          },
+          {
+            "part": "market_stall",
+            "at": [
+              5.64,
+              0,
+              -4.91
+            ],
+            "color": "#186463",
+            "goods": "flowers",
+            "turn": -16
+          },
+          {
+            "part": "street_lamp",
+            "at": [
+              7.65,
+              0,
+              1.76
+            ],
+            "height": 5.8,
+            "arms": 2
+          },
+          {
+            "part": "bench",
+            "at": [
+              7,
+              0,
+              0.07
+            ],
+            "color": "#673e2f",
+            "turn": -90
+          },
+          {
+            "part": "tree",
+            "at": [
+              6.9,
+              0,
+              -12.65
+            ],
+            "kind": "tall",
+            "height": 8.4,
+            "leaves": "autumn"
+          },
+          {
+            "part": "flowers",
+            "at": [
+              5.73,
+              0,
+              -3.48
+            ],
+            "size": [
+              3,
+              0.737
+            ],
+            "box": "#673e2f"
+          },
+          {
+            "part": "fence",
+            "at": [
+              14.6,
+              0,
+              -17.31
+            ],
+            "style": "brick",
+            "brick": "#a28166",
+            "height": 3.11,
+            "length": 20
+          },
+          {
+            "part": "bunting",
+            "at": [
+              0,
+              6.78,
+              -4.55
+            ],
+            "length": 17.81,
+            "sag": 1.05
+          },
+          {
+            "part": "bunting",
+            "at": [
+              0,
+              6.78,
+              -10.75
+            ],
+            "length": 17.81,
+            "sag": 1.05
+          },
+          {
+            "part": "bunting",
+            "at": [
+              0,
+              6.78,
+              -16.95
+            ],
+            "length": 17.81,
+            "sag": 1.05
+          },
+          {
+            "part": "gate",
+            "at": [
+              0,
+              0,
+              -17.39
+            ],
+            "text": "SUNSPIRE",
+            "width": 8.3,
+            "height": 5.67,
+            "brick": "#aa8568"
+          }
+        ],
+        "spots": [
+          {
+            "name": "florist",
+            "at": [
+              4.525,
+              0,
+              -2.48
+            ],
+            "facing": -45
+          },
+          {
+            "name": "gatehouse",
+            "at": [
+              0,
+              0,
+              -13.7
+            ],
+            "facing": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "iron_row",
+      "place": {
+        "id": "iron_row",
+        "name": "Iron Row • East Ward",
+        "about": "Weathered factory neighborhood with a closed arcade, boarded flats, faded brick shops and a vacant lot.",
+        "mood": "overcast",
+        "indoor": false,
+        "haze": 2.2,
+        "parts": [
+          {
+            "part": "floor",
+            "at": [
+              0,
+              -0.27,
+              0
+            ],
+            "size": [
+              160,
+              150
+            ],
+            "surface": "concrete",
+            "color": "#888683"
+          },
+          {
+            "part": "road",
+            "at": [
+              0,
+              0,
+              -6.34
+            ],
+            "width": 7,
+            "pavement": 3.5,
+            "length": 110
+          },
+          {
+            "part": "crossing",
+            "at": [
+              2.77,
+              0,
+              -6.34
+            ],
+            "across": 7,
+            "width": 3.17
+          },
+          {
+            "part": "floor",
+            "at": [
+              0,
+              -0.024,
+              5.14
+            ],
+            "size": [
+              96,
+              10
+            ],
+            "surface": "concrete",
+            "color": "#a49a8d"
+          },
+          {
+            "part": "shop",
+            "at": [
+              -25.349999999999998,
+              0,
+              -17.44
+            ],
+            "name": "LATE LAUNDRY",
+            "width": 8.338,
+            "depth": 8,
+            "wall": "brick",
+            "color": "#864638",
+            "front": "#604337",
+            "trim": "#988678",
+            "roof": "#413d46",
+            "floors": 2,
+            "goods": "boxes",
+            "lit": 0.28
+          },
+          {
+            "part": "shop",
+            "at": [
+              -16.9,
+              0,
+              -17.44
+            ],
+            "name": "REPAIRS",
+            "width": 8.338,
+            "depth": 8,
+            "wall": "brick",
+            "color": "#836861",
+            "front": "#2c5152",
+            "trim": "#988678",
+            "roof": "#413d46",
+            "floors": 3,
+            "goods": "boxes",
+            "lit": 0.1
+          },
+          {
+            "part": "wall",
+            "at": [
+              -17.83,
+              0,
+              -13.016
+            ],
+            "height": 3.57,
+            "length": 5.3,
+            "finish": "boards",
+            "color": "#795f46",
+            "skirting": "#433c36"
+          },
+          {
+            "part": "sign",
+            "at": [
+              -17.83,
+              2.1,
+              -12.84
+            ],
+            "text": "CLOSED",
+            "detail": "SPACE FOR LEASE",
+            "paper": "#802f23",
+            "size": [
+              2.46,
+              1.339
+            ]
+          },
+          {
+            "part": "shop",
+            "at": [
+              -8.45,
+              0,
+              -17.44
+            ],
+            "name": "99 DELI",
+            "width": 8.338,
+            "depth": 8,
+            "wall": "brick",
+            "color": "#ad7654",
+            "front": "#87322c",
+            "trim": "#988678",
+            "roof": "#413d46",
+            "floors": 4,
+            "goods": "boxes",
+            "lit": 0.28
+          },
+          {
+            "part": "shop",
+            "at": [
+              0,
+              0,
+              -17.44
+            ],
+            "name": "ARCADE",
+            "width": 8.338,
+            "depth": 8,
+            "wall": "brick",
+            "color": "#864638",
+            "front": "#604337",
+            "trim": "#988678",
+            "roof": "#413d46",
+            "floors": 2,
+            "goods": "boxes",
+            "lit": 0.1
+          },
+          {
+            "part": "wall",
+            "at": [
+              -0.93,
+              0,
+              -13.016
+            ],
+            "height": 3.57,
+            "length": 5.3,
+            "finish": "boards",
+            "color": "#795f46",
+            "skirting": "#433c36"
+          },
+          {
+            "part": "sign",
+            "at": [
+              -0.93,
+              2.1,
+              -12.84
+            ],
+            "text": "CLOSED",
+            "detail": "SPACE FOR LEASE",
+            "paper": "#802f23",
+            "size": [
+              2.46,
+              1.339
+            ]
+          },
+          {
+            "part": "fence",
+            "at": [
+              8.45,
+              0,
+              -13.48
+            ],
+            "style": "iron",
+            "length": 8.51,
+            "height": 2.59,
+            "color": "#504b45"
+          },
+          {
+            "part": "tree",
+            "at": [
+              10.149999999999999,
+              0,
+              -16.54
+            ],
+            "kind": "bare",
+            "height": 8.86
+          },
+          {
+            "part": "shop",
+            "at": [
+              16.9,
+              0,
+              -17.44
+            ],
+            "name": "CUTS",
+            "width": 8.338,
+            "depth": 8,
+            "wall": "brick",
+            "color": "#ad7654",
+            "front": "#87322c",
+            "trim": "#988678",
+            "roof": "#413d46",
+            "floors": 4,
+            "goods": "boxes",
+            "lit": 0.1
+          },
+          {
+            "part": "shop",
+            "at": [
+              25.349999999999998,
+              0,
+              -17.44
+            ],
+            "name": "MART",
+            "width": 8.338,
+            "depth": 8,
+            "wall": "brick",
+            "color": "#864638",
+            "front": "#604337",
+            "trim": "#988678",
+            "roof": "#413d46",
+            "floors": 2,
+            "goods": "boxes",
+            "lit": 0.28
+          },
+          {
+            "part": "house",
+            "at": [
+              -43.75,
+              0,
+              -28.58
+            ],
+            "width": 8.6,
+            "depth": 9,
+            "wall": "brick",
+            "floors": 4,
+            "roofHeight": 0.76,
+            "roof": "#3d3b42",
+            "color": "#6c4940",
+            "trim": "#998377",
+            "chimneys": 2,
+            "lit": 0.12
+          },
+          {
+            "part": "house",
+            "at": [
+              -43.75,
+              0,
+              -44.6
+            ],
+            "width": 8.45,
+            "wall": "brick",
+            "floors": 4,
+            "scale": 1,
+            "roofHeight": 1.33,
+            "roof": "#433b37",
+            "color": "#745e55",
+            "trim": "#988c84",
+            "lit": 0.071
+          },
+          {
+            "part": "house",
+            "at": [
+              -35,
+              0,
+              -28.58
+            ],
+            "width": 8.6,
+            "depth": 9,
+            "wall": "brick",
+            "floors": 3,
+            "roofHeight": 0.76,
+            "roof": "#3d3b42",
+            "color": "#856458",
+            "trim": "#998377",
+            "chimneys": 2,
+            "lit": 0.12
+          },
+          {
+            "part": "house",
+            "at": [
+              -35,
+              0,
+              -44.6
+            ],
+            "width": 8.45,
+            "wall": "brick",
+            "floors": 4,
+            "scale": 1,
+            "roofHeight": 1.33,
+            "roof": "#433b37",
+            "color": "#745e55",
+            "trim": "#988c84",
+            "lit": 0.071
+          },
+          {
+            "part": "house",
+            "at": [
+              -26.25,
+              0,
+              -28.58
+            ],
+            "width": 8.6,
+            "depth": 9,
+            "wall": "brick",
+            "floors": 4,
+            "roofHeight": 0.76,
+            "roof": "#3d3b42",
+            "color": "#6c4940",
+            "trim": "#998377",
+            "chimneys": 2,
+            "lit": 0.12
+          },
+          {
+            "part": "house",
+            "at": [
+              -26.25,
+              0,
+              -44.6
+            ],
+            "width": 8.45,
+            "wall": "brick",
+            "floors": 4,
+            "scale": 1,
+            "roofHeight": 1.33,
+            "roof": "#433b37",
+            "color": "#745e55",
+            "trim": "#988c84",
+            "lit": 0.071
+          },
+          {
+            "part": "house",
+            "at": [
+              -17.5,
+              0,
+              -28.58
+            ],
+            "width": 8.6,
+            "depth": 9,
+            "wall": "brick",
+            "floors": 3,
+            "roofHeight": 0.76,
+            "roof": "#3d3b42",
+            "color": "#856458",
+            "trim": "#998377",
+            "chimneys": 2,
+            "lit": 0.12
+          },
+          {
+            "part": "house",
+            "at": [
+              -17.5,
+              0,
+              -44.6
+            ],
+            "width": 8.45,
+            "wall": "brick",
+            "floors": 4,
+            "scale": 1,
+            "roofHeight": 1.33,
+            "roof": "#433b37",
+            "color": "#745e55",
+            "trim": "#988c84",
+            "lit": 0.071
+          },
+          {
+            "part": "house",
+            "at": [
+              -8.75,
+              0,
+              -28.58
+            ],
+            "width": 8.6,
+            "depth": 9,
+            "wall": "brick",
+            "floors": 4,
+            "roofHeight": 0.76,
+            "roof": "#3d3b42",
+            "color": "#6c4940",
+            "trim": "#998377",
+            "chimneys": 2,
+            "lit": 0.12
+          },
+          {
+            "part": "house",
+            "at": [
+              -8.75,
+              0,
+              -44.6
+            ],
+            "width": 8.45,
+            "wall": "brick",
+            "floors": 4,
+            "scale": 1,
+            "roofHeight": 1.33,
+            "roof": "#433b37",
+            "color": "#745e55",
+            "trim": "#988c84",
+            "lit": 0.071
+          },
+          {
+            "part": "house",
+            "at": [
+              0,
+              0,
+              -28.58
+            ],
+            "width": 8.6,
+            "depth": 9,
+            "wall": "brick",
+            "floors": 3,
+            "roofHeight": 0.76,
+            "roof": "#3d3b42",
+            "color": "#856458",
+            "trim": "#998377",
+            "chimneys": 2,
+            "lit": 0.12
+          },
+          {
+            "part": "house",
+            "at": [
+              0,
+              0,
+              -44.6
+            ],
+            "width": 8.45,
+            "wall": "brick",
+            "floors": 4,
+            "scale": 1,
+            "roofHeight": 1.33,
+            "roof": "#433b37",
+            "color": "#745e55",
+            "trim": "#988c84",
+            "lit": 0.071
+          },
+          {
+            "part": "house",
+            "at": [
+              8.75,
+              0,
+              -28.58
+            ],
+            "width": 8.6,
+            "depth": 9,
+            "wall": "brick",
+            "floors": 4,
+            "roofHeight": 0.76,
+            "roof": "#3d3b42",
+            "color": "#6c4940",
+            "trim": "#998377",
+            "chimneys": 2,
+            "lit": 0.12
+          },
+          {
+            "part": "house",
+            "at": [
+              8.75,
+              0,
+              -44.6
+            ],
+            "width": 8.45,
+            "wall": "brick",
+            "floors": 4,
+            "scale": 1,
+            "roofHeight": 1.33,
+            "roof": "#433b37",
+            "color": "#745e55",
+            "trim": "#988c84",
+            "lit": 0.071
+          },
+          {
+            "part": "house",
+            "at": [
+              17.5,
+              0,
+              -28.58
+            ],
+            "width": 8.6,
+            "depth": 9,
+            "wall": "brick",
+            "floors": 3,
+            "roofHeight": 0.76,
+            "roof": "#3d3b42",
+            "color": "#856458",
+            "trim": "#998377",
+            "chimneys": 2,
+            "lit": 0.12
+          },
+          {
+            "part": "house",
+            "at": [
+              17.5,
+              0,
+              -44.6
+            ],
+            "width": 8.45,
+            "wall": "brick",
+            "floors": 4,
+            "scale": 1,
+            "roofHeight": 1.33,
+            "roof": "#433b37",
+            "color": "#745e55",
+            "trim": "#988c84",
+            "lit": 0.071
+          },
+          {
+            "part": "house",
+            "at": [
+              26.25,
+              0,
+              -28.58
+            ],
+            "width": 8.6,
+            "depth": 9,
+            "wall": "brick",
+            "floors": 4,
+            "roofHeight": 0.76,
+            "roof": "#3d3b42",
+            "color": "#6c4940",
+            "trim": "#998377",
+            "chimneys": 2,
+            "lit": 0.12
+          },
+          {
+            "part": "house",
+            "at": [
+              26.25,
+              0,
+              -44.6
+            ],
+            "width": 8.45,
+            "wall": "brick",
+            "floors": 4,
+            "scale": 1,
+            "roofHeight": 1.33,
+            "roof": "#433b37",
+            "color": "#745e55",
+            "trim": "#988c84",
+            "lit": 0.071
+          },
+          {
+            "part": "house",
+            "at": [
+              35,
+              0,
+              -28.58
+            ],
+            "width": 8.6,
+            "depth": 9,
+            "wall": "brick",
+            "floors": 3,
+            "roofHeight": 0.76,
+            "roof": "#3d3b42",
+            "color": "#856458",
+            "trim": "#998377",
+            "chimneys": 2,
+            "lit": 0.12
+          },
+          {
+            "part": "house",
+            "at": [
+              35,
+              0,
+              -44.6
+            ],
+            "width": 8.45,
+            "wall": "brick",
+            "floors": 4,
+            "scale": 1,
+            "roofHeight": 1.33,
+            "roof": "#433b37",
+            "color": "#745e55",
+            "trim": "#988c84",
+            "lit": 0.071
+          },
+          {
+            "part": "house",
+            "at": [
+              43.75,
+              0,
+              -28.58
+            ],
+            "width": 8.6,
+            "depth": 9,
+            "wall": "brick",
+            "floors": 4,
+            "roofHeight": 0.76,
+            "roof": "#3d3b42",
+            "color": "#6c4940",
+            "trim": "#998377",
+            "chimneys": 2,
+            "lit": 0.12
+          },
+          {
+            "part": "house",
+            "at": [
+              43.75,
+              0,
+              -44.6
+            ],
+            "width": 8.45,
+            "wall": "brick",
+            "floors": 4,
+            "scale": 1,
+            "roofHeight": 1.33,
+            "roof": "#433b37",
+            "color": "#745e55",
+            "trim": "#988c84",
+            "lit": 0.071
+          },
+          {
+            "part": "tree",
+            "at": [
+              -9,
+              0,
+              1.78
+            ],
+            "kind": "bare",
+            "height": 8.6
+          },
+          {
+            "part": "fence",
+            "at": [
+              -11,
+              0,
+              2.86
+            ],
+            "length": 13.16,
+            "style": "iron",
+            "color": "#503d31"
+          },
+          {
+            "part": "street_lamp",
+            "at": [
+              -5.6,
+              0,
+              -2.23
+            ],
+            "height": 6.55,
+            "color": "#52453d"
+          },
+          {
+            "part": "bin",
+            "at": [
+              -5.14,
+              0,
+              -1.57
+            ],
+            "color": "#423c38"
+          },
+          {
+            "part": "scatter",
+            "at": [
+              -6,
+              0,
+              0
+            ],
+            "size": [
+              6,
+              4
+            ],
+            "kind": "leaves",
+            "density": 2
+          },
+          {
+            "part": "car",
+            "at": [
+              -9.688,
+              0,
+              -8.51
+            ],
+            "style": "saloon",
+            "color": "#683735",
+            "turn": 180
+          },
+          {
+            "part": "house",
+            "at": [
+              -24,
+              0,
+              6.6
+            ],
+            "wall": "brick",
+            "floors": 3,
+            "trim": "#756e64",
+            "width": 8.6,
+            "color": "#994f39",
+            "turn": 90
+          },
+          {
+            "part": "house",
+            "at": [
+              -24,
+              0,
+              15.82
+            ],
+            "wall": "brick",
+            "floors": 3,
+            "trim": "#756e64",
+            "width": 8.6,
+            "color": "#994f39",
+            "turn": 90
+          },
+          {
+            "part": "house",
+            "at": [
+              -24,
+              0,
+              25.04
+            ],
+            "wall": "brick",
+            "floors": 3,
+            "trim": "#756e64",
+            "width": 8.6,
+            "color": "#994f39",
+            "turn": 90
+          },
+          {
+            "part": "tree",
+            "at": [
+              9,
+              0,
+              1.78
+            ],
+            "kind": "bare",
+            "height": 8.6
+          },
+          {
+            "part": "fence",
+            "at": [
+              11,
+              0,
+              2.86
+            ],
+            "length": 13.16,
+            "style": "iron",
+            "color": "#503d31"
+          },
+          {
+            "part": "street_lamp",
+            "at": [
+              5.6,
+              0,
+              -2.23
+            ],
+            "height": 6.55,
+            "color": "#52453d"
+          },
+          {
+            "part": "bin",
+            "at": [
+              5.14,
+              0,
+              -1.57
+            ],
+            "color": "#423c38"
+          },
+          {
+            "part": "scatter",
+            "at": [
+              6,
+              0,
+              0
+            ],
+            "size": [
+              6,
+              4
+            ],
+            "kind": "leaves",
+            "density": 2
+          },
+          {
+            "part": "car",
+            "at": [
+              9.688,
+              0,
+              -8.51
+            ],
+            "style": "van",
+            "color": "#ada294"
+          },
+          {
+            "part": "house",
+            "at": [
+              24,
+              0,
+              6.6
+            ],
+            "wall": "brick",
+            "floors": 3,
+            "trim": "#756e64",
+            "width": 8.6,
+            "color": "#994f39",
+            "turn": -90
+          },
+          {
+            "part": "house",
+            "at": [
+              24,
+              0,
+              15.82
+            ],
+            "wall": "brick",
+            "floors": 3,
+            "trim": "#756e64",
+            "width": 8.6,
+            "color": "#994f39",
+            "turn": -90
+          },
+          {
+            "part": "house",
+            "at": [
+              24,
+              0,
+              25.04
+            ],
+            "wall": "brick",
+            "floors": 3,
+            "trim": "#756e64",
+            "width": 8.6,
+            "color": "#994f39",
+            "turn": -90
+          },
+          {
+            "part": "post_sign",
+            "at": [
+              -3.92,
+              0,
+              -2.3
+            ],
+            "text": "IRON ROW",
+            "shape": "name",
+            "color": "#3f7362",
+            "height": 3.98
+          },
+          {
+            "part": "bench",
+            "at": [
+              -6.4,
+              0,
+              0.319
+            ],
+            "color": "#705646",
+            "turn": 43
+          },
+          {
+            "part": "bag",
+            "at": [
+              4.67,
+              0,
+              -0.91
+            ]
+          },
+          {
+            "part": "bollard",
+            "at": [
+              -1.97,
+              0,
+              -2.93
+            ],
+            "repeat": {
+              "step": [
+                -2.12,
+                0,
+                0
+              ],
+              "count": 3
+            }
+          }
+        ],
+        "spots": [
+          {
+            "name": "crosswalk",
+            "at": [
+              2.79,
+              0,
+              -1.566
+            ],
+            "facing": 0
+          },
+          {
+            "name": "arcade",
+            "at": [
+              -0.932,
+              0,
+              -11.693
+            ],
+            "facing": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "laurel_drive",
+      "place": {
+        "id": "laurel_drive",
+        "name": "Laurel • Garden entrance",
+        "about": "A private mansion garden with clipped hedges, roses, a split driveway and an ornamental pond.",
+        "mood": "sunny",
+        "indoor": false,
+        "haze": 2.2,
+        "parts": [
+          {
+            "part": "floor",
+            "at": [
+              0,
+              -0.036,
+              0
+            ],
+            "size": [
+              100,
+              100
+            ],
+            "color": "#679948",
+            "surface": "grass"
+          },
+          {
+            "part": "path",
+            "at": [
+              0,
+              0,
+              1.3
+            ],
+            "length": 22,
+            "width": 5.82,
+            "color": "#efcda3"
+          },
+          {
+            "part": "hills",
+            "at": [
+              0,
+              0,
+              -54
+            ],
+            "height": 27,
+            "color": "#548058"
+          },
+          {
+            "part": "hedge",
+            "at": [
+              -4.33,
+              0,
+              -1.27
+            ],
+            "length": 11.6,
+            "height": 1.05,
+            "color": "#255b44",
+            "turn": 90
+          },
+          {
+            "part": "flowers",
+            "at": [
+              -3.58,
+              0,
+              -1.27
+            ],
+            "size": [
+              11,
+              0.77
+            ],
+            "colors": [
+              "#fffbe2",
+              "#e02e50",
+              "#ff7a6d"
+            ],
+            "turn": 90
+          },
+          {
+            "part": "street_lamp",
+            "at": [
+              -4.36,
+              0,
+              -3.81
+            ],
+            "height": 4.74,
+            "color": "#392e2c",
+            "arms": 2
+          },
+          {
+            "part": "pond",
+            "at": [
+              -8.68,
+              0,
+              -1.82
+            ],
+            "radius": 2.68
+          },
+          {
+            "part": "tree",
+            "at": [
+              -12,
+              0,
+              7
+            ],
+            "height": 9,
+            "kind": "tall",
+            "leaves": "dark"
+          },
+          {
+            "part": "tree",
+            "at": [
+              -12.94,
+              0,
+              -0.40000000000000036
+            ],
+            "height": 10,
+            "kind": "tall",
+            "leaves": "blossom"
+          },
+          {
+            "part": "tree",
+            "at": [
+              -13.879999999999999,
+              0,
+              -7.800000000000001
+            ],
+            "height": 11,
+            "kind": "tall",
+            "leaves": "dark"
+          },
+          {
+            "part": "tree",
+            "at": [
+              -14.82,
+              0,
+              -15.200000000000003
+            ],
+            "height": 12,
+            "kind": "tall",
+            "leaves": "blossom"
+          },
+          {
+            "part": "tree",
+            "at": [
+              -15.76,
+              0,
+              -22.6
+            ],
+            "height": 13,
+            "kind": "tall",
+            "leaves": "dark"
+          },
+          {
+            "part": "fence",
+            "at": [
+              -13,
+              0,
+              -21.72
+            ],
+            "style": "brick-iron",
+            "length": 20,
+            "height": 3.45,
+            "brick": "#e7c094"
+          },
+          {
+            "part": "hedge",
+            "at": [
+              4.33,
+              0,
+              -1.27
+            ],
+            "length": 11.6,
+            "height": 1.05,
+            "color": "#255b44",
+            "turn": 90
+          },
+          {
+            "part": "flowers",
+            "at": [
+              3.58,
+              0,
+              -1.27
+            ],
+            "size": [
+              11,
+              0.77
+            ],
+            "colors": [
+              "#fffbe2",
+              "#e02e50",
+              "#ff7a6d"
+            ],
+            "turn": 90
+          },
+          {
+            "part": "street_lamp",
+            "at": [
+              4.36,
+              0,
+              -3.81
+            ],
+            "height": 4.74,
+            "color": "#392e2c",
+            "arms": 2
+          },
+          {
+            "part": "pond",
+            "at": [
+              8.68,
+              0,
+              -1.82
+            ],
+            "radius": 2.68
+          },
+          {
+            "part": "tree",
+            "at": [
+              12,
+              0,
+              7
+            ],
+            "height": 9,
+            "kind": "tall",
+            "leaves": "dark"
+          },
+          {
+            "part": "tree",
+            "at": [
+              12.94,
+              0,
+              -0.40000000000000036
+            ],
+            "height": 10,
+            "kind": "tall",
+            "leaves": "blossom"
+          },
+          {
+            "part": "tree",
+            "at": [
+              13.879999999999999,
+              0,
+              -7.800000000000001
+            ],
+            "height": 11,
+            "kind": "tall",
+            "leaves": "dark"
+          },
+          {
+            "part": "tree",
+            "at": [
+              14.82,
+              0,
+              -15.200000000000003
+            ],
+            "height": 12,
+            "kind": "tall",
+            "leaves": "blossom"
+          },
+          {
+            "part": "tree",
+            "at": [
+              15.76,
+              0,
+              -22.6
+            ],
+            "height": 13,
+            "kind": "tall",
+            "leaves": "dark"
+          },
+          {
+            "part": "fence",
+            "at": [
+              13,
+              0,
+              -21.72
+            ],
+            "style": "brick-iron",
+            "length": 20,
+            "height": 3.45,
+            "brick": "#e7c094"
+          }
+        ],
+        "spots": [
+          {
+            "name": "steps",
+            "at": [
+              0,
+              0,
+              -6.07
+            ],
+            "facing": 0
+          },
+          {
+            "name": "arrival",
+            "at": [
+              1.88,
+              0,
+              0.38
+            ],
+            "facing": 0
+          }
+        ]
+      }
+    }
+  ],
+  "cast": [
+    {
+      "id": "sol_knight",
+      "model": "sol_knight"
+    },
+    {
+      "id": "vesper_knight",
+      "model": "vesper_knight"
+    },
+    {
+      "id": "skye",
+      "model": "skye"
+    },
+    {
+      "id": "principal",
+      "model": "principal"
+    },
+    {
+      "id": "ruby",
+      "model": "ruby"
+    },
+    {
+      "id": "dad",
+      "model": "dad"
+    },
+    {
+      "id": "dino",
+      "model": "dino"
+    }
+  ],
+  "objects": [
+    {
+      "id": "keep",
+      "prop": "sunspire_keep",
+      "location": "sunspire_market",
+      "at": [
+        0,
+        0,
+        -26.9
+      ],
+      "facing": 0
+    },
+    {
+      "id": "jade",
+      "prop": "mint_hatchling",
+      "location": "sunspire_market",
+      "at": [
+        0,
+        0,
+        0.47
+      ],
+      "facing": -15
+    },
+    {
+      "id": "red",
+      "prop": "ember_drake",
+      "location": "sunspire_market",
+      "at": [
+        2.73,
+        0,
+        -8.65
+      ],
+      "facing": -26
+    },
+    {
+      "id": "mansion",
+      "prop": "laurel_estate",
+      "location": "laurel_drive",
+      "at": [
+        0,
+        0,
+        -14.28
+      ],
+      "facing": 0
+    },
+    {
+      "id": "crawling",
+      "prop": "crawl_scout",
+      "location": "iron_row",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "facing": -28
+    },
+    {
+      "id": "terminal",
+      "prop": "trading_terminal",
+      "location": "principal_office",
+      "at": [
+        -1.18,
+        1.362,
+        -3.794
+      ],
+      "facing": 0
+    },
+    {
+      "id": "jewelry",
+      "prop": "emerald_coin",
+      "location": "manor_dining",
+      "at": [
+        0,
+        1.41,
+        -4.45
+      ],
+      "facing": 0
+    },
+    {
+      "id": "links",
+      "prop": "curb_gold",
+      "location": "manor_dining",
+      "at": [
+        -2.338,
+        1.41,
+        -4.47
+      ],
+      "facing": 0
+    }
+  ],
+  "shots": [
+    {
+      "location": "sunspire_market",
+      "characters": [
+        {
+          "id": "sol_knight",
+          "at": [
+            -1.51,
+            0,
+            0
+          ],
+          "facing": 15
+        },
+        {
+          "id": "vesper_knight",
+          "at": [
+            1.51,
+            0,
+            0
+          ],
+          "facing": -15
+        }
+      ],
+      "frames": 90,
+      "camera": {
+        "type": "wide"
+      }
+    },
+    {
+      "location": "iron_row",
+      "characters": [],
+      "frames": 90,
+      "camera": {
+        "type": "wide"
+      }
+    },
+    {
+      "location": "laurel_drive",
+      "characters": [],
+      "frames": 90,
+      "camera": {
+        "type": "wide"
+      }
+    },
+    {
+      "location": "manor_dining",
+      "characters": [
+        {
+          "id": "dad",
+          "at": [
+            -1.28,
+            0,
+            0
+          ],
+          "facing": 0
+        },
+        {
+          "id": "dino",
+          "at": [
+            1.28,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "frames": 90,
+      "camera": {
+        "type": "wide"
+      }
+    },
+    {
+      "location": "school_cafeteria",
+      "characters": [
+        {
+          "id": "skye",
+          "at": [
+            -1.22,
+            0,
+            0
+          ],
+          "facing": 0
+        },
+        {
+          "id": "ruby",
+          "at": [
+            1.22,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "frames": 90,
+      "camera": {
+        "type": "wide"
+      }
+    },
+    {
+      "location": "principal_office",
+      "characters": [
+        {
+          "id": "principal",
+          "at": [
+            0.841,
+            0,
+            -2.177
+          ],
+          "facing": -14
+        }
+      ],
+      "frames": 90,
+      "camera": {
+        "type": "wide"
+      }
+    }
+  ]
+}

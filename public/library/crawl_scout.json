@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "crawl_scout",
+  "name": "Pip • Crawl cycle",
+  "description": "Mustard beanie and hoodie. Hands-and-knees pose with an embedded in-place crawl loop for animation tools.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    1.265,
+    1.6155000000000002,
+    2.4429999999999996
+  ],
+  "attach": {
+    "grip": [
+      0,
+      0,
+      0
+    ],
+    "top": [
+      0,
+      1.6155000000000002,
+      0
+    ]
+  },
+  "actions": [],
+  "kind": "prop",
+  "model": {
+    "type": "gltf",
+    "file": "crawl_scout.glb"
+  }
+}

@@ -1,0 +1,6616 @@
+{
+  "version": 2,
+  "title": "Laurel Estate",
+  "characterStyle": "town",
+  "audio": {
+    "narrator": "off",
+    "captions": "off",
+    "effects": false
+  },
+  "library": [],
+  "places": [
+    {
+      "id": "laurel_drive",
+      "place": {
+        "id": "laurel_drive",
+        "name": "Laurel • Garden entrance",
+        "about": "A private mansion garden with clipped hedges, roses, a split driveway and an ornamental pond.",
+        "mood": "sunny",
+        "indoor": false,
+        "haze": 2.2,
+        "parts": [
+          {
+            "part": "floor",
+            "at": [
+              0,
+              -0.036,
+              0
+            ],
+            "size": [
+              100,
+              100
+            ],
+            "color": "#679948",
+            "surface": "grass"
+          },
+          {
+            "part": "path",
+            "at": [
+              0,
+              0,
+              1.3
+            ],
+            "length": 22,
+            "width": 5.82,
+            "color": "#efcda3"
+          },
+          {
+            "part": "hills",
+            "at": [
+              0,
+              0,
+              -54
+            ],
+            "height": 27,
+            "color": "#548058"
+          },
+          {
+            "part": "hedge",
+            "at": [
+              -4.33,
+              0,
+              -1.27
+            ],
+            "length": 11.6,
+            "height": 1.05,
+            "color": "#255b44",
+            "turn": 90
+          },
+          {
+            "part": "flowers",
+            "at": [
+              -3.58,
+              0,
+              -1.27
+            ],
+            "size": [
+              11,
+              0.77
+            ],
+            "colors": [
+              "#fffbe2",
+              "#e02e50",
+              "#ff7a6d"
+            ],
+            "turn": 90
+          },
+          {
+            "part": "street_lamp",
+            "at": [
+              -4.36,
+              0,
+              -3.81
+            ],
+            "height": 4.74,
+            "color": "#392e2c",
+            "arms": 2
+          },
+          {
+            "part": "pond",
+            "at": [
+              -8.68,
+              0,
+              -1.82
+            ],
+            "radius": 2.68
+          },
+          {
+            "part": "tree",
+            "at": [
+              -12,
+              0,
+              7
+            ],
+            "height": 9,
+            "kind": "tall",
+            "leaves": "dark"
+          },
+          {
+            "part": "tree",
+            "at": [
+              -12.94,
+              0,
+              -0.4
+            ],
+            "height": 10,
+            "kind": "tall",
+            "leaves": "blossom"
+          },
+          {
+            "part": "tree",
+            "at": [
+              -13.88,
+              0,
+              -7.8
+            ],
+            "height": 11,
+            "kind": "tall",
+            "leaves": "dark"
+          },
+          {
+            "part": "tree",
+            "at": [
+              -14.82,
+              0,
+              -15.2
+            ],
+            "height": 12,
+            "kind": "tall",
+            "leaves": "blossom"
+          },
+          {
+            "part": "tree",
+            "at": [
+              -15.76,
+              0,
+              -22.6
+            ],
+            "height": 13,
+            "kind": "tall",
+            "leaves": "dark"
+          },
+          {
+            "part": "fence",
+            "at": [
+              -13,
+              0,
+              -21.72
+            ],
+            "style": "brick-iron",
+            "length": 20,
+            "height": 3.45,
+            "brick": "#e7c094"
+          },
+          {
+            "part": "hedge",
+            "at": [
+              4.33,
+              0,
+              -1.27
+            ],
+            "length": 11.6,
+            "height": 1.05,
+            "color": "#255b44",
+            "turn": 90
+          },
+          {
+            "part": "flowers",
+            "at": [
+              3.58,
+              0,
+              -1.27
+            ],
+            "size": [
+              11,
+              0.77
+            ],
+            "colors": [
+              "#fffbe2",
+              "#e02e50",
+              "#ff7a6d"
+            ],
+            "turn": 90
+          },
+          {
+            "part": "street_lamp",
+            "at": [
+              4.36,
+              0,
+              -3.81
+            ],
+            "height": 4.74,
+            "color": "#392e2c",
+            "arms": 2
+          },
+          {
+            "part": "pond",
+            "at": [
+              8.68,
+              0,
+              -1.82
+            ],
+            "radius": 2.68
+          },
+          {
+            "part": "tree",
+            "at": [
+              12,
+              0,
+              7
+            ],
+            "height": 9,
+            "kind": "tall",
+            "leaves": "dark"
+          },
+          {
+            "part": "tree",
+            "at": [
+              12.94,
+              0,
+              -0.4
+            ],
+            "height": 10,
+            "kind": "tall",
+            "leaves": "blossom"
+          },
+          {
+            "part": "tree",
+            "at": [
+              13.88,
+              0,
+              -7.8
+            ],
+            "height": 11,
+            "kind": "tall",
+            "leaves": "dark"
+          },
+          {
+            "part": "tree",
+            "at": [
+              14.82,
+              0,
+              -15.2
+            ],
+            "height": 12,
+            "kind": "tall",
+            "leaves": "blossom"
+          },
+          {
+            "part": "tree",
+            "at": [
+              15.76,
+              0,
+              -22.6
+            ],
+            "height": 13,
+            "kind": "tall",
+            "leaves": "dark"
+          },
+          {
+            "part": "fence",
+            "at": [
+              13,
+              0,
+              -21.72
+            ],
+            "style": "brick-iron",
+            "length": 20,
+            "height": 3.45,
+            "brick": "#e7c094"
+          }
+        ],
+        "spots": [
+          {
+            "name": "steps",
+            "at": [
+              0,
+              0,
+              -6.07
+            ],
+            "facing": 0
+          },
+          {
+            "name": "arrival",
+            "at": [
+              1.88,
+              0,
+              0.38
+            ],
+            "facing": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "manor_dining",
+      "place": {
+        "id": "manor_dining",
+        "name": "Laurel dining room",
+        "about": "Formal mansion dining hall with arched entry, curtains, gilded columns and a long table set for dinner.",
+        "mood": "lamp",
+        "indoor": true,
+        "haze": 1,
+        "parts": [
+          {
+            "part": "room",
+            "at": [
+              0,
+              0,
+              -1
+            ],
+            "size": [
+              17.6,
+              7.63,
+              14
+            ],
+            "floor": "boards",
+            "floorColor": "#89543b",
+            "color": "#fae6c9",
+            "wainscot": "#5e3633",
+            "wainscotFinish": "boards",
+            "wainscotHeight": 1.66,
+            "skirting": "#e9bb62",
+            "cornice": "#e9bb62",
+            "ceiling": "beams",
+            "west": [
+              {
+                "kind": "window",
+                "x": -4.63,
+                "y": 1.78,
+                "w": 3,
+                "h": 5.02,
+                "frame": "#e9bb62",
+                "bars": 3
+              },
+              {
+                "kind": "window",
+                "x": -0.21,
+                "y": 1.78,
+                "w": 3,
+                "h": 5.02,
+                "frame": "#e9bb62",
+                "bars": 3
+              },
+              {
+                "kind": "window",
+                "x": 4.2,
+                "y": 1.78,
+                "w": 3,
+                "h": 5.02,
+                "frame": "#e9bb62",
+                "bars": 3
+              }
+            ],
+            "south": [
+              {
+                "kind": "door",
+                "x": 0,
+                "w": 2.6,
+                "h": 3.6,
+                "frame": "#e9bb62",
+                "color": "#5e3633"
+              }
+            ],
+            "north": [
+              {
+                "kind": "window",
+                "x": -5.8,
+                "y": 1.54,
+                "w": 3.71,
+                "h": 4.84,
+                "bars": 3,
+                "curtains": "#892f43",
+                "frame": "#673e2f"
+              },
+              {
+                "kind": "window",
+                "x": 0,
+                "y": 1.54,
+                "w": 3.71,
+                "h": 4.84,
+                "bars": 3,
+                "curtains": "#892f43",
+                "frame": "#673e2f"
+              },
+              {
+                "kind": "window",
+                "x": 5.8,
+                "y": 1.54,
+                "w": 3.71,
+                "h": 4.84,
+                "bars": 3,
+                "curtains": "#892f43",
+                "frame": "#673e2f"
+              }
+            ],
+            "east": [
+              {
+                "kind": "arch",
+                "x": 0.34,
+                "w": 3.73,
+                "h": 5.76
+              }
+            ]
+          },
+          {
+            "part": "tree",
+            "at": [
+              -11.8,
+              0,
+              -6
+            ],
+            "kind": "tall",
+            "height": 7,
+            "leaves": "fresh"
+          },
+          {
+            "part": "tree",
+            "at": [
+              -11.8,
+              0,
+              1.5
+            ],
+            "kind": "tall",
+            "height": 7,
+            "leaves": "fresh"
+          },
+          {
+            "part": "tree",
+            "at": [
+              11.8,
+              0,
+              -6
+            ],
+            "kind": "tall",
+            "height": 7,
+            "leaves": "fresh"
+          },
+          {
+            "part": "tree",
+            "at": [
+              11.8,
+              0,
+              1.5
+            ],
+            "kind": "tall",
+            "height": 7,
+            "leaves": "fresh"
+          },
+          {
+            "part": "floor",
+            "at": [
+              0,
+              -0.16,
+              0
+            ],
+            "size": [
+              60,
+              60
+            ],
+            "surface": "grass",
+            "color": "#76a361"
+          },
+          {
+            "part": "rug",
+            "at": [
+              0,
+              0,
+              -3.49
+            ],
+            "size": [
+              12.13,
+              7.97
+            ],
+            "style": "medallion",
+            "color": "#6d263c",
+            "accent": "#e9bb62"
+          },
+          {
+            "part": "table",
+            "at": [
+              0,
+              0,
+              -5.26
+            ],
+            "id": "dining",
+            "size": [
+              9.49,
+              2.62
+            ],
+            "height": 1.4,
+            "color": "#673e2f",
+            "cloth": "#ffeecd",
+            "things": [
+              "flowers",
+              "bowl",
+              "flowers"
+            ]
+          },
+          {
+            "part": "thing",
+            "at": [
+              -3.52,
+              1.405,
+              -6.066
+            ],
+            "kind": "plate"
+          },
+          {
+            "part": "thing",
+            "at": [
+              -2.956,
+              1.405,
+              -5.959
+            ],
+            "kind": "mug"
+          },
+          {
+            "part": "chair",
+            "at": [
+              -3.52,
+              0,
+              -7.242
+            ],
+            "color": "#673e2f",
+            "style": "wood",
+            "id": "guest_1_0"
+          },
+          {
+            "part": "thing",
+            "at": [
+              -1.18,
+              1.405,
+              -6.066
+            ],
+            "kind": "plate"
+          },
+          {
+            "part": "thing",
+            "at": [
+              -0.616,
+              1.405,
+              -5.959
+            ],
+            "kind": "mug"
+          },
+          {
+            "part": "chair",
+            "at": [
+              -1.18,
+              0,
+              -7.242
+            ],
+            "color": "#673e2f",
+            "style": "wood",
+            "id": "guest_1_3"
+          },
+          {
+            "part": "thing",
+            "at": [
+              1.18,
+              1.405,
+              -6.066
+            ],
+            "kind": "plate"
+          },
+          {
+            "part": "thing",
+            "at": [
+              1.744,
+              1.405,
+              -5.959
+            ],
+            "kind": "mug"
+          },
+          {
+            "part": "chair",
+            "at": [
+              1.18,
+              0,
+              -7.242
+            ],
+            "color": "#673e2f",
+            "style": "wood",
+            "id": "guest_1_5"
+          },
+          {
+            "part": "thing",
+            "at": [
+              3.52,
+              1.405,
+              -6.066
+            ],
+            "kind": "plate"
+          },
+          {
+            "part": "thing",
+            "at": [
+              4.084,
+              1.405,
+              -5.959
+            ],
+            "kind": "mug"
+          },
+          {
+            "part": "chair",
+            "at": [
+              3.52,
+              0,
+              -7.242
+            ],
+            "color": "#673e2f",
+            "style": "wood",
+            "id": "guest_1_8"
+          },
+          {
+            "part": "chair",
+            "at": [
+              -5.564,
+              0,
+              -5.26
+            ],
+            "color": "#892f43",
+            "style": "office",
+            "turn": 90
+          },
+          {
+            "part": "column",
+            "at": [
+              -2.94,
+              0,
+              -7.45
+            ],
+            "round": true,
+            "size": 0.58,
+            "height": 7.63,
+            "color": "#e9bb62"
+          },
+          {
+            "part": "column",
+            "at": [
+              -8.11,
+              0,
+              -7.45
+            ],
+            "round": true,
+            "size": 0.58,
+            "height": 7.63,
+            "color": "#e9bb62"
+          },
+          {
+            "part": "plant",
+            "at": [
+              -7.14,
+              0,
+              -4.4
+            ],
+            "height": 3.5,
+            "pot": "#e9bb62"
+          },
+          {
+            "part": "picture",
+            "at": [
+              -2.98,
+              4.55,
+              -7.02
+            ],
+            "size": [
+              1.26,
+              1.49
+            ],
+            "theme": "mountain",
+            "frame": "#e9bb62"
+          },
+          {
+            "part": "lamp",
+            "at": [
+              -6.43,
+              0,
+              -5.5
+            ],
+            "kind": "floor",
+            "color": "#ffeecd"
+          },
+          {
+            "part": "thing",
+            "at": [
+              -3.52,
+              1.405,
+              -4.454
+            ],
+            "kind": "plate"
+          },
+          {
+            "part": "thing",
+            "at": [
+              -2.956,
+              1.405,
+              -4.561
+            ],
+            "kind": "mug"
+          },
+          {
+            "part": "chair",
+            "at": [
+              -3.52,
+              0,
+              -3.278
+            ],
+            "color": "#673e2f",
+            "style": "wood",
+            "id": "guest_3_0",
+            "turn": 180
+          },
+          {
+            "part": "thing",
+            "at": [
+              -1.18,
+              1.405,
+              -4.454
+            ],
+            "kind": "plate"
+          },
+          {
+            "part": "thing",
+            "at": [
+              -0.616,
+              1.405,
+              -4.561
+            ],
+            "kind": "mug"
+          },
+          {
+            "part": "chair",
+            "at": [
+              -1.18,
+              0,
+              -3.278
+            ],
+            "color": "#673e2f",
+            "style": "wood",
+            "id": "guest_3_3",
+            "turn": 180
+          },
+          {
+            "part": "thing",
+            "at": [
+              1.18,
+              1.405,
+              -4.454
+            ],
+            "kind": "plate"
+          },
+          {
+            "part": "thing",
+            "at": [
+              1.744,
+              1.405,
+              -4.561
+            ],
+            "kind": "mug"
+          },
+          {
+            "part": "chair",
+            "at": [
+              1.18,
+              0,
+              -3.278
+            ],
+            "color": "#673e2f",
+            "style": "wood",
+            "id": "guest_3_5",
+            "turn": 180
+          },
+          {
+            "part": "thing",
+            "at": [
+              3.52,
+              1.405,
+              -4.454
+            ],
+            "kind": "plate"
+          },
+          {
+            "part": "thing",
+            "at": [
+              4.084,
+              1.405,
+              -4.561
+            ],
+            "kind": "mug"
+          },
+          {
+            "part": "chair",
+            "at": [
+              3.52,
+              0,
+              -3.278
+            ],
+            "color": "#673e2f",
+            "style": "wood",
+            "id": "guest_3_8",
+            "turn": 180
+          },
+          {
+            "part": "chair",
+            "at": [
+              5.564,
+              0,
+              -5.26
+            ],
+            "color": "#892f43",
+            "style": "office",
+            "turn": -90
+          },
+          {
+            "part": "column",
+            "at": [
+              2.94,
+              0,
+              -7.45
+            ],
+            "round": true,
+            "size": 0.58,
+            "height": 7.63,
+            "color": "#e9bb62"
+          },
+          {
+            "part": "column",
+            "at": [
+              8.11,
+              0,
+              -7.45
+            ],
+            "round": true,
+            "size": 0.58,
+            "height": 7.63,
+            "color": "#e9bb62"
+          },
+          {
+            "part": "plant",
+            "at": [
+              7.14,
+              0,
+              -4.4
+            ],
+            "height": 3.5,
+            "pot": "#e9bb62"
+          },
+          {
+            "part": "picture",
+            "at": [
+              2.98,
+              4.55,
+              -7.02
+            ],
+            "size": [
+              1.26,
+              1.49
+            ],
+            "theme": "mountain",
+            "frame": "#e9bb62"
+          },
+          {
+            "part": "lamp",
+            "at": [
+              6.43,
+              0,
+              -5.5
+            ],
+            "kind": "floor",
+            "color": "#ffeecd"
+          },
+          {
+            "part": "lamp",
+            "at": [
+              1.297,
+              7.63,
+              -5.26
+            ],
+            "kind": "pendant",
+            "color": "#e9bb62",
+            "drop": 1.96,
+            "size": 0.56,
+            "on": "top"
+          },
+          {
+            "part": "lamp",
+            "at": [
+              0.91712,
+              7.63,
+              -4.34288
+            ],
+            "kind": "pendant",
+            "color": "#e9bb62",
+            "drop": 1.96,
+            "size": 0.56,
+            "on": "top"
+          },
+          {
+            "part": "lamp",
+            "at": [
+              0,
+              7.63,
+              -3.963
+            ],
+            "kind": "pendant",
+            "color": "#e9bb62",
+            "drop": 1.96,
+            "size": 0.56,
+            "on": "top"
+          },
+          {
+            "part": "lamp",
+            "at": [
+              -0.91712,
+              7.63,
+              -4.34288
+            ],
+            "kind": "pendant",
+            "color": "#e9bb62",
+            "drop": 1.96,
+            "size": 0.56,
+            "on": "top"
+          },
+          {
+            "part": "lamp",
+            "at": [
+              -1.297,
+              7.63,
+              -5.26
+            ],
+            "kind": "pendant",
+            "color": "#e9bb62",
+            "drop": 1.96,
+            "size": 0.56,
+            "on": "top"
+          },
+          {
+            "part": "lamp",
+            "at": [
+              -0.91712,
+              7.63,
+              -6.17712
+            ],
+            "kind": "pendant",
+            "color": "#e9bb62",
+            "drop": 1.96,
+            "size": 0.56,
+            "on": "top"
+          },
+          {
+            "part": "lamp",
+            "at": [
+              0,
+              7.63,
+              -6.557
+            ],
+            "kind": "pendant",
+            "color": "#e9bb62",
+            "drop": 1.96,
+            "size": 0.56,
+            "on": "top"
+          },
+          {
+            "part": "lamp",
+            "at": [
+              0.91712,
+              7.63,
+              -6.17712
+            ],
+            "kind": "pendant",
+            "color": "#e9bb62",
+            "drop": 1.96,
+            "size": 0.56,
+            "on": "top"
+          },
+          {
+            "part": "lamp",
+            "at": [
+              0,
+              7.63,
+              -5.26
+            ],
+            "kind": "pendant",
+            "color": "#e9bb62",
+            "drop": 2.29,
+            "size": 1.39,
+            "on": "top"
+          }
+        ],
+        "spots": [
+          {
+            "name": "host",
+            "at": [
+              -2,
+              0,
+              0
+            ],
+            "facing": 0
+          },
+          {
+            "name": "guest",
+            "at": [
+              2,
+              0,
+              0
+            ],
+            "facing": 0
+          }
+        ]
+      }
+    }
+  ],
+  "cast": [
+    {
+      "id": "dad",
+      "model": "dad"
+    },
+    {
+      "id": "dino",
+      "model": "dino"
+    }
+  ],
+  "objects": [
+    {
+      "id": "mansion_0",
+      "location": "laurel_drive",
+      "at": [
+        0,
+        0,
+        -14.28
+      ],
+      "facing": 0,
+      "parts": [
+        {
+          "shape": "box",
+          "color": "#fae2b7",
+          "size": [
+            7.7,
+            7.69,
+            7
+          ],
+          "at": [
+            0,
+            0.027,
+            -2.2735
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#cead83",
+          "size": [
+            7.968,
+            0.268,
+            7.268
+          ],
+          "at": [
+            0,
+            0.283,
+            -2.2735
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            7.968,
+            0.268,
+            7.268
+          ],
+          "at": [
+            0,
+            3.738,
+            -2.2735
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            7.968,
+            0.268,
+            7.268
+          ],
+          "at": [
+            0,
+            7.583,
+            -2.2735
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            7.77693,
+            0.39,
+            7.19809
+          ],
+          "at": [
+            0,
+            8.341,
+            -2.2735
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            7.03587,
+            0.39,
+            6.51218
+          ],
+          "at": [
+            0,
+            8.691,
+            -2.2735
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            6.2948,
+            0.39,
+            5.82628
+          ],
+          "at": [
+            0,
+            9.041,
+            -2.2735
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            5.55374,
+            0.39,
+            5.14037
+          ],
+          "at": [
+            0,
+            9.391,
+            -2.2735
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            8.518,
+            0.68952,
+            7.884
+          ],
+          "at": [
+            0,
+            7.84124,
+            -2.2735
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            1.418,
+            2.408,
+            0.21
+          ],
+          "at": [
+            -1.7248,
+            0.977,
+            1.2265
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#324665",
+          "size": [
+            1.196,
+            2.14,
+            0.114
+          ],
+          "at": [
+            -1.7248,
+            1.111,
+            1.3485
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#ffb955",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            -1.99629,
+            1.23298,
+            1.4115
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffdd99",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            -1.99629,
+            2.22166,
+            1.4115
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffdd99",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            -1.45331,
+            1.23298,
+            1.4115
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffb955",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            -1.45331,
+            2.22166,
+            1.4115
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#cead83",
+          "size": [
+            1.622,
+            0.121,
+            0.426
+          ],
+          "at": [
+            -1.7248,
+            0.9425,
+            1.2935
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            1.418,
+            2.408,
+            0.21
+          ],
+          "at": [
+            -1.7248,
+            4.463,
+            1.2265
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#324665",
+          "size": [
+            1.196,
+            2.14,
+            0.114
+          ],
+          "at": [
+            -1.7248,
+            4.597,
+            1.3485
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#ffb955",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            -1.99629,
+            4.71898,
+            1.4115
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffdd99",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            -1.99629,
+            5.70766,
+            1.4115
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffdd99",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            -1.45331,
+            4.71898,
+            1.4115
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffb955",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            -1.45331,
+            5.70766,
+            1.4115
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#cead83",
+          "size": [
+            1.622,
+            0.121,
+            0.426
+          ],
+          "at": [
+            -1.7248,
+            4.4285,
+            1.2935
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            1.418,
+            2.408,
+            0.21
+          ],
+          "at": [
+            1.7248,
+            0.977,
+            1.2265
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#324665",
+          "size": [
+            1.196,
+            2.14,
+            0.114
+          ],
+          "at": [
+            1.7248,
+            1.111,
+            1.3485
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#ffb955",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            1.45331,
+            1.23298,
+            1.4115
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffdd99",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            1.45331,
+            2.22166,
+            1.4115
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffdd99",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            1.99629,
+            1.23298,
+            1.4115
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffb955",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            1.99629,
+            2.22166,
+            1.4115
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#cead83",
+          "size": [
+            1.622,
+            0.121,
+            0.426
+          ],
+          "at": [
+            1.7248,
+            0.9425,
+            1.2935
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            1.418,
+            2.408,
+            0.21
+          ],
+          "at": [
+            1.7248,
+            4.463,
+            1.2265
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#324665",
+          "size": [
+            1.196,
+            2.14,
+            0.114
+          ],
+          "at": [
+            1.7248,
+            4.597,
+            1.3485
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#ffb955",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            1.45331,
+            4.71898,
+            1.4115
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffdd99",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            1.45331,
+            5.70766,
+            1.4115
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffdd99",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            1.99629,
+            4.71898,
+            1.4115
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffb955",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            1.99629,
+            5.70766,
+            1.4115
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#cead83",
+          "size": [
+            1.622,
+            0.121,
+            0.426
+          ],
+          "at": [
+            1.7248,
+            4.4285,
+            1.2935
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fae2b7",
+          "size": [
+            4.6,
+            7.66,
+            7.86
+          ],
+          "at": [
+            -5.927,
+            0.027,
+            -1.4935
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#cead83",
+          "size": [
+            4.868,
+            0.268,
+            8.128
+          ],
+          "at": [
+            -5.927,
+            0.283,
+            -1.4935
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            4.868,
+            0.268,
+            8.128
+          ],
+          "at": [
+            -5.927,
+            3.723,
+            -1.4935
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mansion_40",
+      "location": "laurel_drive",
+      "at": [
+        0,
+        0,
+        -14.28
+      ],
+      "facing": 0,
+      "parts": [
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            4.868,
+            0.268,
+            8.128
+          ],
+          "at": [
+            -5.927,
+            7.553,
+            -1.4935
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            4.94663,
+            0.39,
+            7.98327
+          ],
+          "at": [
+            -5.927,
+            8.311,
+            -1.4935
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            4.47527,
+            0.39,
+            7.22254
+          ],
+          "at": [
+            -5.927,
+            8.661,
+            -1.4935
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            4.0039,
+            0.39,
+            6.46182
+          ],
+          "at": [
+            -5.927,
+            9.011,
+            -1.4935
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            3.53254,
+            0.39,
+            5.70109
+          ],
+          "at": [
+            -5.927,
+            9.361,
+            -1.4935
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            5.418,
+            0.68952,
+            8.744
+          ],
+          "at": [
+            -5.927,
+            7.81124,
+            -1.4935
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            1.418,
+            2.408,
+            0.21
+          ],
+          "at": [
+            -6.9574,
+            0.977,
+            2.4365
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#324665",
+          "size": [
+            1.196,
+            2.14,
+            0.114
+          ],
+          "at": [
+            -6.9574,
+            1.111,
+            2.5585
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#ffb955",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            -7.22889,
+            1.23298,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffdd99",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            -7.22889,
+            2.22166,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffdd99",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            -6.68591,
+            1.23298,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffb955",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            -6.68591,
+            2.22166,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#cead83",
+          "size": [
+            1.622,
+            0.121,
+            0.426
+          ],
+          "at": [
+            -6.9574,
+            0.9425,
+            2.5035
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            1.418,
+            2.408,
+            0.21
+          ],
+          "at": [
+            -6.9574,
+            4.463,
+            2.4365
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#324665",
+          "size": [
+            1.196,
+            2.14,
+            0.114
+          ],
+          "at": [
+            -6.9574,
+            4.597,
+            2.5585
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#ffb955",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            -7.22889,
+            4.71898,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffdd99",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            -7.22889,
+            5.70766,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffdd99",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            -6.68591,
+            4.71898,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffb955",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            -6.68591,
+            5.70766,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#cead83",
+          "size": [
+            1.622,
+            0.121,
+            0.426
+          ],
+          "at": [
+            -6.9574,
+            4.4285,
+            2.5035
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            1.418,
+            2.408,
+            0.21
+          ],
+          "at": [
+            -4.8966,
+            0.977,
+            2.4365
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#324665",
+          "size": [
+            1.196,
+            2.14,
+            0.114
+          ],
+          "at": [
+            -4.8966,
+            1.111,
+            2.5585
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#ffb955",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            -5.16809,
+            1.23298,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffdd99",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            -5.16809,
+            2.22166,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffdd99",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            -4.62511,
+            1.23298,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffb955",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            -4.62511,
+            2.22166,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#cead83",
+          "size": [
+            1.622,
+            0.121,
+            0.426
+          ],
+          "at": [
+            -4.8966,
+            0.9425,
+            2.5035
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            1.418,
+            2.408,
+            0.21
+          ],
+          "at": [
+            -4.8966,
+            4.463,
+            2.4365
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#324665",
+          "size": [
+            1.196,
+            2.14,
+            0.114
+          ],
+          "at": [
+            -4.8966,
+            4.597,
+            2.5585
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#ffb955",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            -5.16809,
+            4.71898,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffdd99",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            -5.16809,
+            5.70766,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffdd99",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            -4.62511,
+            4.71898,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffb955",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            -4.62511,
+            5.70766,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#cead83",
+          "size": [
+            1.622,
+            0.121,
+            0.426
+          ],
+          "at": [
+            -4.8966,
+            4.4285,
+            2.5035
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#cead83",
+          "size": [
+            0.78,
+            2.162,
+            0.92
+          ],
+          "at": [
+            -6.38,
+            8.016,
+            -2.8135
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fae2b7",
+          "size": [
+            0.99,
+            0.225,
+            1.12
+          ],
+          "at": [
+            -6.38,
+            10.0325,
+            -2.8135
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            1.65,
+            2.406,
+            0.17
+          ],
+          "at": [
+            -8.227,
+            1.014,
+            -4.2835
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#324665",
+          "size": [
+            1.427,
+            2.131,
+            0.112
+          ],
+          "at": [
+            -8.337,
+            1.1515,
+            -4.2835
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fac680",
+          "size": [
+            1.19,
+            1.912,
+            0.028
+          ],
+          "at": [
+            -8.407,
+            1.261,
+            -4.2835
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            0.089,
+            1.912,
+            0.042
+          ],
+          "at": [
+            -8.437,
+            1.261,
+            -4.2835
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mansion_80",
+      "location": "laurel_drive",
+      "at": [
+        0,
+        0,
+        -14.28
+      ],
+      "facing": 0,
+      "parts": [
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            1.19,
+            0.098,
+            0.042
+          ],
+          "at": [
+            -8.437,
+            2.168,
+            -4.2835
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            1.65,
+            2.406,
+            0.17
+          ],
+          "at": [
+            -8.227,
+            4.464,
+            -4.2835
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#324665",
+          "size": [
+            1.427,
+            2.131,
+            0.112
+          ],
+          "at": [
+            -8.337,
+            4.6015,
+            -4.2835
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fac680",
+          "size": [
+            1.19,
+            1.912,
+            0.028
+          ],
+          "at": [
+            -8.407,
+            4.711,
+            -4.2835
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            0.089,
+            1.912,
+            0.042
+          ],
+          "at": [
+            -8.437,
+            4.711,
+            -4.2835
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            1.19,
+            0.098,
+            0.042
+          ],
+          "at": [
+            -8.437,
+            5.618,
+            -4.2835
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            1.65,
+            2.406,
+            0.17
+          ],
+          "at": [
+            -8.227,
+            1.014,
+            -1.6125
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#324665",
+          "size": [
+            1.427,
+            2.131,
+            0.112
+          ],
+          "at": [
+            -8.337,
+            1.1515,
+            -1.6125
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fac680",
+          "size": [
+            1.19,
+            1.912,
+            0.028
+          ],
+          "at": [
+            -8.407,
+            1.261,
+            -1.6125
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            0.089,
+            1.912,
+            0.042
+          ],
+          "at": [
+            -8.437,
+            1.261,
+            -1.6125
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            1.19,
+            0.098,
+            0.042
+          ],
+          "at": [
+            -8.437,
+            2.168,
+            -1.6125
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            1.65,
+            2.406,
+            0.17
+          ],
+          "at": [
+            -8.227,
+            4.464,
+            -1.6125
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#324665",
+          "size": [
+            1.427,
+            2.131,
+            0.112
+          ],
+          "at": [
+            -8.337,
+            4.6015,
+            -1.6125
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fac680",
+          "size": [
+            1.19,
+            1.912,
+            0.028
+          ],
+          "at": [
+            -8.407,
+            4.711,
+            -1.6125
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            0.089,
+            1.912,
+            0.042
+          ],
+          "at": [
+            -8.437,
+            4.711,
+            -1.6125
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            1.19,
+            0.098,
+            0.042
+          ],
+          "at": [
+            -8.437,
+            5.618,
+            -1.6125
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            1.65,
+            2.406,
+            0.17
+          ],
+          "at": [
+            -8.227,
+            1.014,
+            1.0585
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#324665",
+          "size": [
+            1.427,
+            2.131,
+            0.112
+          ],
+          "at": [
+            -8.337,
+            1.1515,
+            1.0585
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fac680",
+          "size": [
+            1.19,
+            1.912,
+            0.028
+          ],
+          "at": [
+            -8.407,
+            1.261,
+            1.0585
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            0.089,
+            1.912,
+            0.042
+          ],
+          "at": [
+            -8.437,
+            1.261,
+            1.0585
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            1.19,
+            0.098,
+            0.042
+          ],
+          "at": [
+            -8.437,
+            2.168,
+            1.0585
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            1.65,
+            2.406,
+            0.17
+          ],
+          "at": [
+            -8.227,
+            4.464,
+            1.0585
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#324665",
+          "size": [
+            1.427,
+            2.131,
+            0.112
+          ],
+          "at": [
+            -8.337,
+            4.6015,
+            1.0585
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fac680",
+          "size": [
+            1.19,
+            1.912,
+            0.028
+          ],
+          "at": [
+            -8.407,
+            4.711,
+            1.0585
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            0.089,
+            1.912,
+            0.042
+          ],
+          "at": [
+            -8.437,
+            4.711,
+            1.0585
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            1.19,
+            0.098,
+            0.042
+          ],
+          "at": [
+            -8.437,
+            5.618,
+            1.0585
+          ],
+          "turn": [
+            0,
+            -90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#38694c",
+          "size": [
+            4.245,
+            1.05,
+            1.49
+          ],
+          "at": [
+            -6.26,
+            0,
+            3.6715
+          ],
+          "round": 0.17
+        },
+        {
+          "shape": "sphere",
+          "color": "#438350",
+          "size": [
+            1.05,
+            0.94,
+            0.953
+          ],
+          "at": [
+            -4.69,
+            0.557,
+            3.6215
+          ]
+        },
+        {
+          "shape": "sphere",
+          "color": "#60964f",
+          "size": [
+            1.05,
+            0.94,
+            0.953
+          ],
+          "at": [
+            -5.472,
+            0.557,
+            3.6215
+          ]
+        },
+        {
+          "shape": "sphere",
+          "color": "#438350",
+          "size": [
+            1.05,
+            0.94,
+            0.953
+          ],
+          "at": [
+            -6.254,
+            0.557,
+            3.6215
+          ]
+        },
+        {
+          "shape": "sphere",
+          "color": "#60964f",
+          "size": [
+            1.05,
+            0.94,
+            0.953
+          ],
+          "at": [
+            -7.036,
+            0.557,
+            3.6215
+          ]
+        },
+        {
+          "shape": "sphere",
+          "color": "#438350",
+          "size": [
+            1.05,
+            0.94,
+            0.953
+          ],
+          "at": [
+            -7.818,
+            0.557,
+            3.6215
+          ]
+        },
+        {
+          "shape": "cylinder",
+          "color": "#fff1cf",
+          "size": [
+            0.534,
+            6.67,
+            0.534
+          ],
+          "at": [
+            -1.72,
+            0.489,
+            3.4855
+          ],
+          "taper": 0.826
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            0.82,
+            0.381,
+            0.82
+          ],
+          "at": [
+            -1.72,
+            0.4915,
+            3.4855
+          ]
+        },
+        {
+          "shape": "cylinder",
+          "color": "#cead83",
+          "size": [
+            0.684,
+            0.164,
+            0.684
+          ],
+          "at": [
+            -1.72,
+            0.841,
+            3.4855
+          ],
+          "taper": 1
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            0.82,
+            0.381,
+            0.82
+          ],
+          "at": [
+            -1.72,
+            6.7795,
+            3.4855
+          ]
+        },
+        {
+          "shape": "cylinder",
+          "color": "#cead83",
+          "size": [
+            0.684,
+            0.164,
+            0.684
+          ],
+          "at": [
+            -1.72,
+            6.647,
+            3.4855
+          ],
+          "taper": 1
+        },
+        {
+          "shape": "cylinder",
+          "color": "#fff1cf",
+          "size": [
+            0.534,
+            6.67,
+            0.534
+          ],
+          "at": [
+            -2.8,
+            0.489,
+            3.4855
+          ],
+          "taper": 0.826
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            0.82,
+            0.381,
+            0.82
+          ],
+          "at": [
+            -2.8,
+            0.4915,
+            3.4855
+          ]
+        },
+        {
+          "shape": "cylinder",
+          "color": "#cead83",
+          "size": [
+            0.684,
+            0.164,
+            0.684
+          ],
+          "at": [
+            -2.8,
+            0.841,
+            3.4855
+          ],
+          "taper": 1
+        }
+      ]
+    },
+    {
+      "id": "mansion_120",
+      "location": "laurel_drive",
+      "at": [
+        0,
+        0,
+        -14.28
+      ],
+      "facing": 0,
+      "parts": [
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            0.82,
+            0.381,
+            0.82
+          ],
+          "at": [
+            -2.8,
+            6.7795,
+            3.4855
+          ]
+        },
+        {
+          "shape": "cylinder",
+          "color": "#cead83",
+          "size": [
+            0.684,
+            0.164,
+            0.684
+          ],
+          "at": [
+            -2.8,
+            6.647,
+            3.4855
+          ],
+          "taper": 1
+        },
+        {
+          "shape": "box",
+          "color": "#332438",
+          "size": [
+            1.162,
+            3.26,
+            0.171
+          ],
+          "at": [
+            -0.586,
+            0.307,
+            1.3495
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#724937",
+          "size": [
+            0.87,
+            2.834,
+            0.093
+          ],
+          "at": [
+            -0.586,
+            0.61,
+            1.4455
+          ]
+        },
+        {
+          "shape": "sphere",
+          "color": "#f5b63d",
+          "size": [
+            0.144,
+            0.144,
+            0.144
+          ],
+          "at": [
+            -0.203,
+            1.846,
+            1.5285
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "cylinder",
+          "color": "#284737",
+          "size": [
+            1.259,
+            2.649,
+            1.259
+          ],
+          "at": [
+            -3.45,
+            0.1475,
+            5.3465
+          ],
+          "taper": 0.08
+        },
+        {
+          "shape": "cylinder",
+          "color": "#cead83",
+          "size": [
+            0.758,
+            0.623,
+            0.758
+          ],
+          "at": [
+            -3.45,
+            0.0255,
+            5.3465
+          ],
+          "taper": 1.326
+        },
+        {
+          "shape": "box",
+          "color": "#fae2b7",
+          "size": [
+            4.6,
+            7.66,
+            7.86
+          ],
+          "at": [
+            5.927,
+            0.027,
+            -1.4935
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#cead83",
+          "size": [
+            4.868,
+            0.268,
+            8.128
+          ],
+          "at": [
+            5.927,
+            0.283,
+            -1.4935
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            4.868,
+            0.268,
+            8.128
+          ],
+          "at": [
+            5.927,
+            3.723,
+            -1.4935
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            4.868,
+            0.268,
+            8.128
+          ],
+          "at": [
+            5.927,
+            7.553,
+            -1.4935
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            4.94663,
+            0.39,
+            7.98327
+          ],
+          "at": [
+            5.927,
+            8.311,
+            -1.4935
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            4.47527,
+            0.39,
+            7.22254
+          ],
+          "at": [
+            5.927,
+            8.661,
+            -1.4935
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            4.0039,
+            0.39,
+            6.46182
+          ],
+          "at": [
+            5.927,
+            9.011,
+            -1.4935
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            3.53254,
+            0.39,
+            5.70109
+          ],
+          "at": [
+            5.927,
+            9.361,
+            -1.4935
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            5.418,
+            0.68952,
+            8.744
+          ],
+          "at": [
+            5.927,
+            7.81124,
+            -1.4935
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            1.418,
+            2.408,
+            0.21
+          ],
+          "at": [
+            4.8966,
+            0.977,
+            2.4365
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#324665",
+          "size": [
+            1.196,
+            2.14,
+            0.114
+          ],
+          "at": [
+            4.8966,
+            1.111,
+            2.5585
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#ffb955",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            4.62511,
+            1.23298,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffdd99",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            4.62511,
+            2.22166,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffdd99",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            5.16809,
+            1.23298,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffb955",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            5.16809,
+            2.22166,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#cead83",
+          "size": [
+            1.622,
+            0.121,
+            0.426
+          ],
+          "at": [
+            4.8966,
+            0.9425,
+            2.5035
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            1.418,
+            2.408,
+            0.21
+          ],
+          "at": [
+            4.8966,
+            4.463,
+            2.4365
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#324665",
+          "size": [
+            1.196,
+            2.14,
+            0.114
+          ],
+          "at": [
+            4.8966,
+            4.597,
+            2.5585
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#ffb955",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            4.62511,
+            4.71898,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffdd99",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            4.62511,
+            5.70766,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffdd99",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            5.16809,
+            4.71898,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffb955",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            5.16809,
+            5.70766,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#cead83",
+          "size": [
+            1.622,
+            0.121,
+            0.426
+          ],
+          "at": [
+            4.8966,
+            4.4285,
+            2.5035
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            1.418,
+            2.408,
+            0.21
+          ],
+          "at": [
+            6.9574,
+            0.977,
+            2.4365
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#324665",
+          "size": [
+            1.196,
+            2.14,
+            0.114
+          ],
+          "at": [
+            6.9574,
+            1.111,
+            2.5585
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#ffb955",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            6.68591,
+            1.23298,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffdd99",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            6.68591,
+            2.22166,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffdd99",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            7.22889,
+            1.23298,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffb955",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            7.22889,
+            2.22166,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#cead83",
+          "size": [
+            1.622,
+            0.121,
+            0.426
+          ],
+          "at": [
+            6.9574,
+            0.9425,
+            2.5035
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            1.418,
+            2.408,
+            0.21
+          ],
+          "at": [
+            6.9574,
+            4.463,
+            2.4365
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#324665",
+          "size": [
+            1.196,
+            2.14,
+            0.114
+          ],
+          "at": [
+            6.9574,
+            4.597,
+            2.5585
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#ffb955",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            6.68591,
+            4.71898,
+            2.6215
+          ],
+          "finish": "glow"
+        }
+      ]
+    },
+    {
+      "id": "mansion_160",
+      "location": "laurel_drive",
+      "at": [
+        0,
+        0,
+        -14.28
+      ],
+      "facing": 0,
+      "parts": [
+        {
+          "shape": "box",
+          "color": "#ffdd99",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            6.68591,
+            5.70766,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffdd99",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            7.22889,
+            4.71898,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffb955",
+          "size": [
+            0.47122,
+            0.90736,
+            0.032
+          ],
+          "at": [
+            7.22889,
+            5.70766,
+            2.6215
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#cead83",
+          "size": [
+            1.622,
+            0.121,
+            0.426
+          ],
+          "at": [
+            6.9574,
+            4.4285,
+            2.5035
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#cead83",
+          "size": [
+            0.78,
+            2.162,
+            0.92
+          ],
+          "at": [
+            6.38,
+            8.016,
+            -2.8135
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fae2b7",
+          "size": [
+            0.99,
+            0.225,
+            1.12
+          ],
+          "at": [
+            6.38,
+            10.0325,
+            -2.8135
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            1.65,
+            2.406,
+            0.17
+          ],
+          "at": [
+            8.227,
+            1.014,
+            -4.2835
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#324665",
+          "size": [
+            1.427,
+            2.131,
+            0.112
+          ],
+          "at": [
+            8.337,
+            1.1515,
+            -4.2835
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fac680",
+          "size": [
+            1.19,
+            1.912,
+            0.028
+          ],
+          "at": [
+            8.407,
+            1.261,
+            -4.2835
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            0.089,
+            1.912,
+            0.042
+          ],
+          "at": [
+            8.437,
+            1.261,
+            -4.2835
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            1.19,
+            0.098,
+            0.042
+          ],
+          "at": [
+            8.437,
+            2.168,
+            -4.2835
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            1.65,
+            2.406,
+            0.17
+          ],
+          "at": [
+            8.227,
+            4.464,
+            -4.2835
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#324665",
+          "size": [
+            1.427,
+            2.131,
+            0.112
+          ],
+          "at": [
+            8.337,
+            4.6015,
+            -4.2835
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fac680",
+          "size": [
+            1.19,
+            1.912,
+            0.028
+          ],
+          "at": [
+            8.407,
+            4.711,
+            -4.2835
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            0.089,
+            1.912,
+            0.042
+          ],
+          "at": [
+            8.437,
+            4.711,
+            -4.2835
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            1.19,
+            0.098,
+            0.042
+          ],
+          "at": [
+            8.437,
+            5.618,
+            -4.2835
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            1.65,
+            2.406,
+            0.17
+          ],
+          "at": [
+            8.227,
+            1.014,
+            -1.6125
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#324665",
+          "size": [
+            1.427,
+            2.131,
+            0.112
+          ],
+          "at": [
+            8.337,
+            1.1515,
+            -1.6125
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fac680",
+          "size": [
+            1.19,
+            1.912,
+            0.028
+          ],
+          "at": [
+            8.407,
+            1.261,
+            -1.6125
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            0.089,
+            1.912,
+            0.042
+          ],
+          "at": [
+            8.437,
+            1.261,
+            -1.6125
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            1.19,
+            0.098,
+            0.042
+          ],
+          "at": [
+            8.437,
+            2.168,
+            -1.6125
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            1.65,
+            2.406,
+            0.17
+          ],
+          "at": [
+            8.227,
+            4.464,
+            -1.6125
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#324665",
+          "size": [
+            1.427,
+            2.131,
+            0.112
+          ],
+          "at": [
+            8.337,
+            4.6015,
+            -1.6125
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fac680",
+          "size": [
+            1.19,
+            1.912,
+            0.028
+          ],
+          "at": [
+            8.407,
+            4.711,
+            -1.6125
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            0.089,
+            1.912,
+            0.042
+          ],
+          "at": [
+            8.437,
+            4.711,
+            -1.6125
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            1.19,
+            0.098,
+            0.042
+          ],
+          "at": [
+            8.437,
+            5.618,
+            -1.6125
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            1.65,
+            2.406,
+            0.17
+          ],
+          "at": [
+            8.227,
+            1.014,
+            1.0585
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#324665",
+          "size": [
+            1.427,
+            2.131,
+            0.112
+          ],
+          "at": [
+            8.337,
+            1.1515,
+            1.0585
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fac680",
+          "size": [
+            1.19,
+            1.912,
+            0.028
+          ],
+          "at": [
+            8.407,
+            1.261,
+            1.0585
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            0.089,
+            1.912,
+            0.042
+          ],
+          "at": [
+            8.437,
+            1.261,
+            1.0585
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            1.19,
+            0.098,
+            0.042
+          ],
+          "at": [
+            8.437,
+            2.168,
+            1.0585
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            1.65,
+            2.406,
+            0.17
+          ],
+          "at": [
+            8.227,
+            4.464,
+            1.0585
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#324665",
+          "size": [
+            1.427,
+            2.131,
+            0.112
+          ],
+          "at": [
+            8.337,
+            4.6015,
+            1.0585
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fac680",
+          "size": [
+            1.19,
+            1.912,
+            0.028
+          ],
+          "at": [
+            8.407,
+            4.711,
+            1.0585
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            0.089,
+            1.912,
+            0.042
+          ],
+          "at": [
+            8.437,
+            4.711,
+            1.0585
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#263551",
+          "size": [
+            1.19,
+            0.098,
+            0.042
+          ],
+          "at": [
+            8.437,
+            5.618,
+            1.0585
+          ],
+          "turn": [
+            0,
+            90,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#38694c",
+          "size": [
+            4.245,
+            1.05,
+            1.49
+          ],
+          "at": [
+            6.26,
+            0,
+            3.6715
+          ],
+          "round": 0.17
+        },
+        {
+          "shape": "sphere",
+          "color": "#438350",
+          "size": [
+            1.05,
+            0.94,
+            0.953
+          ],
+          "at": [
+            4.69,
+            0.557,
+            3.6215
+          ]
+        },
+        {
+          "shape": "sphere",
+          "color": "#60964f",
+          "size": [
+            1.05,
+            0.94,
+            0.953
+          ],
+          "at": [
+            5.472,
+            0.557,
+            3.6215
+          ]
+        },
+        {
+          "shape": "sphere",
+          "color": "#438350",
+          "size": [
+            1.05,
+            0.94,
+            0.953
+          ],
+          "at": [
+            6.254,
+            0.557,
+            3.6215
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mansion_200",
+      "location": "laurel_drive",
+      "at": [
+        0,
+        0,
+        -14.28
+      ],
+      "facing": 0,
+      "parts": [
+        {
+          "shape": "sphere",
+          "color": "#60964f",
+          "size": [
+            1.05,
+            0.94,
+            0.953
+          ],
+          "at": [
+            7.036,
+            0.557,
+            3.6215
+          ]
+        },
+        {
+          "shape": "sphere",
+          "color": "#438350",
+          "size": [
+            1.05,
+            0.94,
+            0.953
+          ],
+          "at": [
+            7.818,
+            0.557,
+            3.6215
+          ]
+        },
+        {
+          "shape": "cylinder",
+          "color": "#fff1cf",
+          "size": [
+            0.534,
+            6.67,
+            0.534
+          ],
+          "at": [
+            1.72,
+            0.489,
+            3.4855
+          ],
+          "taper": 0.826
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            0.82,
+            0.381,
+            0.82
+          ],
+          "at": [
+            1.72,
+            0.4915,
+            3.4855
+          ]
+        },
+        {
+          "shape": "cylinder",
+          "color": "#cead83",
+          "size": [
+            0.684,
+            0.164,
+            0.684
+          ],
+          "at": [
+            1.72,
+            0.841,
+            3.4855
+          ],
+          "taper": 1
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            0.82,
+            0.381,
+            0.82
+          ],
+          "at": [
+            1.72,
+            6.7795,
+            3.4855
+          ]
+        },
+        {
+          "shape": "cylinder",
+          "color": "#cead83",
+          "size": [
+            0.684,
+            0.164,
+            0.684
+          ],
+          "at": [
+            1.72,
+            6.647,
+            3.4855
+          ],
+          "taper": 1
+        },
+        {
+          "shape": "cylinder",
+          "color": "#fff1cf",
+          "size": [
+            0.534,
+            6.67,
+            0.534
+          ],
+          "at": [
+            2.8,
+            0.489,
+            3.4855
+          ],
+          "taper": 0.826
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            0.82,
+            0.381,
+            0.82
+          ],
+          "at": [
+            2.8,
+            0.4915,
+            3.4855
+          ]
+        },
+        {
+          "shape": "cylinder",
+          "color": "#cead83",
+          "size": [
+            0.684,
+            0.164,
+            0.684
+          ],
+          "at": [
+            2.8,
+            0.841,
+            3.4855
+          ],
+          "taper": 1
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            0.82,
+            0.381,
+            0.82
+          ],
+          "at": [
+            2.8,
+            6.7795,
+            3.4855
+          ]
+        },
+        {
+          "shape": "cylinder",
+          "color": "#cead83",
+          "size": [
+            0.684,
+            0.164,
+            0.684
+          ],
+          "at": [
+            2.8,
+            6.647,
+            3.4855
+          ],
+          "taper": 1
+        },
+        {
+          "shape": "box",
+          "color": "#332438",
+          "size": [
+            1.162,
+            3.26,
+            0.171
+          ],
+          "at": [
+            0.586,
+            0.307,
+            1.3495
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#724937",
+          "size": [
+            0.87,
+            2.834,
+            0.093
+          ],
+          "at": [
+            0.586,
+            0.61,
+            1.4455
+          ]
+        },
+        {
+          "shape": "sphere",
+          "color": "#f5b63d",
+          "size": [
+            0.144,
+            0.144,
+            0.144
+          ],
+          "at": [
+            0.203,
+            1.846,
+            1.5285
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "cylinder",
+          "color": "#284737",
+          "size": [
+            1.259,
+            2.649,
+            1.259
+          ],
+          "at": [
+            3.45,
+            0.1475,
+            5.3465
+          ],
+          "taper": 0.08
+        },
+        {
+          "shape": "cylinder",
+          "color": "#cead83",
+          "size": [
+            0.758,
+            0.623,
+            0.758
+          ],
+          "at": [
+            3.45,
+            0.0255,
+            5.3465
+          ],
+          "taper": 1.326
+        },
+        {
+          "shape": "box",
+          "color": "#cead83",
+          "size": [
+            6.633,
+            0.144,
+            4.996
+          ],
+          "at": [
+            0,
+            0.023,
+            3.7175
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            6.485,
+            0.144,
+            4.263
+          ],
+          "at": [
+            0,
+            0.163,
+            3.7175
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#cead83",
+          "size": [
+            6.337,
+            0.144,
+            3.53
+          ],
+          "at": [
+            0,
+            0.303,
+            3.7175
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            6.189,
+            0.144,
+            2.797
+          ],
+          "at": [
+            0,
+            0.443,
+            3.7175
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            7.385,
+            0.51,
+            3.512
+          ],
+          "at": [
+            0,
+            7.074,
+            2.5975
+          ]
+        },
+        {
+          "shape": "box",
+          "size": [
+            7.59,
+            0.21433,
+            2.17
+          ],
+          "at": [
+            0,
+            7.517,
+            3.2955
+          ],
+          "color": "#fff1cf"
+        },
+        {
+          "shape": "box",
+          "size": [
+            6.7551,
+            0.21433,
+            2.17
+          ],
+          "at": [
+            0,
+            7.73033,
+            3.2955
+          ],
+          "color": "#fff1cf"
+        },
+        {
+          "shape": "box",
+          "size": [
+            5.9202,
+            0.21433,
+            2.17
+          ],
+          "at": [
+            0,
+            7.94367,
+            3.2955
+          ],
+          "color": "#fff1cf"
+        },
+        {
+          "shape": "box",
+          "size": [
+            5.0853,
+            0.21433,
+            2.17
+          ],
+          "at": [
+            0,
+            8.157,
+            3.2955
+          ],
+          "color": "#fff1cf"
+        },
+        {
+          "shape": "box",
+          "size": [
+            4.2504,
+            0.21433,
+            2.17
+          ],
+          "at": [
+            0,
+            8.37033,
+            3.2955
+          ],
+          "color": "#fff1cf"
+        },
+        {
+          "shape": "box",
+          "size": [
+            3.4155,
+            0.21433,
+            2.17
+          ],
+          "at": [
+            0,
+            8.58367,
+            3.2955
+          ],
+          "color": "#fff1cf"
+        },
+        {
+          "shape": "box",
+          "size": [
+            2.5806,
+            0.21433,
+            2.17
+          ],
+          "at": [
+            0,
+            8.797,
+            3.2955
+          ],
+          "color": "#fff1cf"
+        },
+        {
+          "shape": "box",
+          "size": [
+            1.7457,
+            0.21433,
+            2.17
+          ],
+          "at": [
+            0,
+            9.01033,
+            3.2955
+          ],
+          "color": "#fff1cf"
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.9108,
+            0.21433,
+            2.17
+          ],
+          "at": [
+            0,
+            9.22367,
+            3.2955
+          ],
+          "color": "#fff1cf"
+        },
+        {
+          "shape": "box",
+          "size": [
+            6.14,
+            0.17044,
+            0.046
+          ],
+          "at": [
+            0,
+            7.697,
+            4.4015
+          ],
+          "color": "#cead83"
+        },
+        {
+          "shape": "box",
+          "size": [
+            5.4646,
+            0.17044,
+            0.046
+          ],
+          "at": [
+            0,
+            7.86644,
+            4.4015
+          ],
+          "color": "#cead83"
+        },
+        {
+          "shape": "box",
+          "size": [
+            4.7892,
+            0.17044,
+            0.046
+          ],
+          "at": [
+            0,
+            8.03589,
+            4.4015
+          ],
+          "color": "#cead83"
+        },
+        {
+          "shape": "box",
+          "size": [
+            4.1138,
+            0.17044,
+            0.046
+          ],
+          "at": [
+            0,
+            8.20533,
+            4.4015
+          ],
+          "color": "#cead83"
+        },
+        {
+          "shape": "box",
+          "size": [
+            3.4384,
+            0.17044,
+            0.046
+          ],
+          "at": [
+            0,
+            8.37478,
+            4.4015
+          ],
+          "color": "#cead83"
+        },
+        {
+          "shape": "box",
+          "size": [
+            2.763,
+            0.17044,
+            0.046
+          ],
+          "at": [
+            0,
+            8.54422,
+            4.4015
+          ],
+          "color": "#cead83"
+        },
+        {
+          "shape": "box",
+          "size": [
+            2.0876,
+            0.17044,
+            0.046
+          ],
+          "at": [
+            0,
+            8.71367,
+            4.4015
+          ],
+          "color": "#cead83"
+        },
+        {
+          "shape": "box",
+          "size": [
+            1.4122,
+            0.17044,
+            0.046
+          ],
+          "at": [
+            0,
+            8.88311,
+            4.4015
+          ],
+          "color": "#cead83"
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.7368,
+            0.17044,
+            0.046
+          ],
+          "at": [
+            0,
+            9.05256,
+            4.4015
+          ],
+          "color": "#cead83"
+        }
+      ]
+    },
+    {
+      "id": "mansion_240",
+      "location": "laurel_drive",
+      "at": [
+        0,
+        0,
+        -14.28
+      ],
+      "facing": 0,
+      "parts": [
+        {
+          "shape": "cylinder",
+          "color": "#263551",
+          "size": [
+            0.87,
+            0.112,
+            0.87
+          ],
+          "at": [
+            0,
+            8.287,
+            4.4585
+          ],
+          "taper": 1,
+          "turn": [
+            90,
+            0,
+            0
+          ]
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.895,
+            0.09398,
+            0.895
+          ],
+          "at": [
+            0,
+            8.29601,
+            4.5255
+          ],
+          "turn": [
+            -90,
+            0,
+            0
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "box",
+          "color": "#f5b63d",
+          "size": [
+            0.397,
+            0.397,
+            0.03
+          ],
+          "at": [
+            0,
+            8.1445,
+            4.5585
+          ],
+          "round": 0.04,
+          "turn": [
+            0,
+            0,
+            45
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "box",
+          "color": "#fff1cf",
+          "size": [
+            1.562,
+            2.612,
+            0.21
+          ],
+          "at": [
+            0,
+            4.335,
+            1.2185
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#324665",
+          "size": [
+            1.34,
+            2.344,
+            0.114
+          ],
+          "at": [
+            0,
+            4.469,
+            1.3405
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#ffb955",
+          "size": [
+            0.52796,
+            0.99386,
+            0.032
+          ],
+          "at": [
+            -0.30418,
+            4.60261,
+            1.4035
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffdd99",
+          "size": [
+            0.52796,
+            0.99386,
+            0.032
+          ],
+          "at": [
+            -0.30418,
+            5.68554,
+            1.4035
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffdd99",
+          "size": [
+            0.52796,
+            0.99386,
+            0.032
+          ],
+          "at": [
+            0.30418,
+            4.60261,
+            1.4035
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#ffb955",
+          "size": [
+            0.52796,
+            0.99386,
+            0.032
+          ],
+          "at": [
+            0.30418,
+            5.68554,
+            1.4035
+          ],
+          "finish": "glow"
+        },
+        {
+          "shape": "box",
+          "color": "#cead83",
+          "size": [
+            1.766,
+            0.121,
+            0.426
+          ],
+          "at": [
+            0,
+            4.3005,
+            1.2855
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jewelry_0",
+      "location": "manor_dining",
+      "at": [
+        0,
+        1.41,
+        -4.45
+      ],
+      "facing": 0,
+      "parts": [
+        {
+          "shape": "torus",
+          "color": "#ffe18a",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0,
+            0.22222,
+            0.33508
+          ],
+          "turn": [
+            -107.6471,
+            0,
+            0
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.06824,
+            0.22491,
+            0.32958
+          ],
+          "turn": [
+            -39.40622,
+            5.41367,
+            9.18463
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.13441,
+            0.23289,
+            0.31325
+          ],
+          "turn": [
+            -104.4579,
+            -12.5154,
+            17.27929
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#ffe18a",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.1965,
+            0.24593,
+            0.28659
+          ],
+          "turn": [
+            -40.51392,
+            16.623,
+            27.33026
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.25262,
+            0.26363,
+            0.25039
+          ],
+          "turn": [
+            -95.4229,
+            -21.5213,
+            36.84359
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.30106,
+            0.28544,
+            0.20577
+          ],
+          "turn": [
+            -43.84096,
+            28.62098,
+            45.32798
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#ffe18a",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.34035,
+            0.31072,
+            0.15408
+          ],
+          "turn": [
+            -83.16784,
+            -24.36918,
+            58.60299
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.3693,
+            0.33868,
+            0.0969
+          ],
+          "turn": [
+            -51.86377,
+            40.80164,
+            64.86272
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.38703,
+            0.36848,
+            0.03595
+          ],
+          "turn": [
+            -72.43781,
+            -20.94788,
+            79.99525
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#ffe18a",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.393,
+            0.39922,
+            -0.02692
+          ],
+          "turn": [
+            -68.80056,
+            50.70676,
+            90
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.38703,
+            0.42995,
+            -0.08978
+          ],
+          "turn": [
+            -66.50352,
+            -13.86158,
+            99.62007
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.3693,
+            0.45976,
+            -0.15073
+          ],
+          "turn": [
+            -95.93834,
+            53.22973,
+            122.49127
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#ffe18a",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.34035,
+            0.48772,
+            -0.20792
+          ],
+          "turn": [
+            -65.53462,
+            -6.45729,
+            118.52746
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.30106,
+            0.51299,
+            -0.2596
+          ],
+          "turn": [
+            -120.75411,
+            44.9665,
+            150.72217
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.25262,
+            0.53481,
+            -0.30422
+          ],
+          "turn": [
+            -67.87434,
+            -1.31101,
+            138.13129
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#ffe18a",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.1965,
+            0.5525,
+            -0.34042
+          ],
+          "turn": [
+            -134.51272,
+            29.19884,
+            167.20259
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.13441,
+            0.56554,
+            -0.36708
+          ],
+          "turn": [
+            -70.97261,
+            0.53475,
+            158.7834
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.06824,
+            0.57353,
+            -0.38342
+          ],
+          "turn": [
+            -140.07215,
+            10.0456,
+            176.44624
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#ffe18a",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0,
+            0.57622,
+            -0.38892
+          ],
+          "turn": [
+            -72.3529,
+            0,
+            180
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.06824,
+            0.57353,
+            -0.38342
+          ],
+          "turn": [
+            -140.07215,
+            -10.0456,
+            -176.44624
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.13441,
+            0.56554,
+            -0.36708
+          ],
+          "turn": [
+            -70.97261,
+            -0.53475,
+            -158.7834
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#ffe18a",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.1965,
+            0.5525,
+            -0.34042
+          ],
+          "turn": [
+            -134.51272,
+            -29.19884,
+            -167.20259
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.25262,
+            0.53481,
+            -0.30422
+          ],
+          "turn": [
+            -67.87434,
+            1.31101,
+            -138.13129
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.30106,
+            0.51299,
+            -0.2596
+          ],
+          "turn": [
+            -120.75411,
+            -44.9665,
+            -150.72217
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#ffe18a",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.34035,
+            0.48772,
+            -0.20792
+          ],
+          "turn": [
+            -65.53462,
+            6.45729,
+            -118.52746
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.3693,
+            0.45976,
+            -0.15073
+          ],
+          "turn": [
+            -95.93834,
+            -53.22973,
+            -122.49127
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.38703,
+            0.42995,
+            -0.08978
+          ],
+          "turn": [
+            -66.50352,
+            13.86158,
+            -99.62007
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#ffe18a",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.393,
+            0.39922,
+            -0.02692
+          ],
+          "turn": [
+            -68.80056,
+            -50.70676,
+            -90
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.38703,
+            0.36848,
+            0.03595
+          ],
+          "turn": [
+            -72.43781,
+            20.94788,
+            -79.99525
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.3693,
+            0.33868,
+            0.0969
+          ],
+          "turn": [
+            -51.86377,
+            -40.80164,
+            -64.86272
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#ffe18a",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.34035,
+            0.31072,
+            0.15408
+          ],
+          "turn": [
+            -83.16784,
+            24.36918,
+            -58.60299
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.30106,
+            0.28544,
+            0.20577
+          ],
+          "turn": [
+            -43.84096,
+            -28.62098,
+            -45.32798
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.25262,
+            0.26363,
+            0.25039
+          ],
+          "turn": [
+            -95.4229,
+            21.5213,
+            -36.84359
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#ffe18a",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.1965,
+            0.24593,
+            0.28659
+          ],
+          "turn": [
+            -40.51392,
+            -16.623,
+            -27.33026
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.13441,
+            0.23289,
+            0.31325
+          ],
+          "turn": [
+            -104.4579,
+            12.5154,
+            -17.27929
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.06824,
+            0.22491,
+            0.32958
+          ],
+          "turn": [
+            -39.40622,
+            -5.41367,
+            -9.18463
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.068,
+            0.01564,
+            0.1
+          ],
+          "at": [
+            0,
+            0.19368,
+            0.36408
+          ],
+          "turn": [
+            -90,
+            0,
+            0
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "cylinder",
+          "color": "#f5b63d",
+          "size": [
+            0.213,
+            0.041,
+            0.213
+          ],
+          "at": [
+            0,
+            0.086,
+            0.36208
+          ],
+          "taper": 1,
+          "turn": [
+            90,
+            0,
+            0
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#ffe18a",
+          "size": [
+            0.199,
+            0.02567,
+            0.199
+          ],
+          "at": [
+            0,
+            0.09366,
+            0.39408
+          ],
+          "turn": [
+            -90,
+            0,
+            0
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "box",
+          "color": "#097265",
+          "size": [
+            0.087,
+            0.087,
+            0.03
+          ],
+          "at": [
+            0,
+            0.061,
+            0.40308
+          ],
+          "round": 0.04,
+          "turn": [
+            0,
+            0,
+            45
+          ],
+          "finish": "metal"
+        }
+      ]
+    },
+    {
+      "id": "links_0",
+      "location": "manor_dining",
+      "at": [
+        -2.338,
+        1.41,
+        -4.47
+      ],
+      "facing": 0,
+      "parts": [
+        {
+          "shape": "torus",
+          "color": "#ffe18a",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0,
+            0.02341,
+            0.36185
+          ],
+          "turn": [
+            -107.6471,
+            0,
+            0
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.06824,
+            0.0261,
+            0.35635
+          ],
+          "turn": [
+            -39.40622,
+            5.41367,
+            9.18463
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.13441,
+            0.03408,
+            0.34002
+          ],
+          "turn": [
+            -104.4579,
+            -12.5154,
+            17.27929
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#ffe18a",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.1965,
+            0.04712,
+            0.31335
+          ],
+          "turn": [
+            -40.51392,
+            16.623,
+            27.33026
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.25262,
+            0.06482,
+            0.27716
+          ],
+          "turn": [
+            -95.4229,
+            -21.5213,
+            36.84359
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.30106,
+            0.08663,
+            0.23254
+          ],
+          "turn": [
+            -43.84096,
+            28.62098,
+            45.32798
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#ffe18a",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.34035,
+            0.11191,
+            0.18085
+          ],
+          "turn": [
+            -83.16784,
+            -24.36918,
+            58.60299
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.3693,
+            0.13987,
+            0.12366
+          ],
+          "turn": [
+            -51.86377,
+            40.80164,
+            64.86272
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.38703,
+            0.16967,
+            0.06271
+          ],
+          "turn": [
+            -72.43781,
+            -20.94788,
+            79.99525
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#ffe18a",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.393,
+            0.20041,
+            -0.00015
+          ],
+          "turn": [
+            -68.80056,
+            50.70676,
+            90
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.38703,
+            0.23114,
+            -0.06301
+          ],
+          "turn": [
+            -66.50352,
+            -13.86158,
+            99.62007
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.3693,
+            0.26094,
+            -0.12396
+          ],
+          "turn": [
+            -95.93834,
+            53.22973,
+            122.49127
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#ffe18a",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.34035,
+            0.28891,
+            -0.18115
+          ],
+          "turn": [
+            -65.53462,
+            -6.45729,
+            118.52746
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.30106,
+            0.31418,
+            -0.23284
+          ],
+          "turn": [
+            -120.75411,
+            44.9665,
+            150.72217
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.25262,
+            0.336,
+            -0.27745
+          ],
+          "turn": [
+            -67.87434,
+            -1.31101,
+            138.13129
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#ffe18a",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.1965,
+            0.35369,
+            -0.31365
+          ],
+          "turn": [
+            -134.51272,
+            29.19884,
+            167.20259
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.13441,
+            0.36673,
+            -0.34032
+          ],
+          "turn": [
+            -70.97261,
+            0.53475,
+            158.7834
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0.06824,
+            0.37472,
+            -0.35665
+          ],
+          "turn": [
+            -140.07215,
+            10.0456,
+            176.44624
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#ffe18a",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            0,
+            0.37741,
+            -0.36215
+          ],
+          "turn": [
+            -72.3529,
+            0,
+            180
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.06824,
+            0.37472,
+            -0.35665
+          ],
+          "turn": [
+            -140.07215,
+            -10.0456,
+            -176.44624
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.13441,
+            0.36673,
+            -0.34032
+          ],
+          "turn": [
+            -70.97261,
+            -0.53475,
+            -158.7834
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#ffe18a",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.1965,
+            0.35369,
+            -0.31365
+          ],
+          "turn": [
+            -134.51272,
+            -29.19884,
+            -167.20259
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.25262,
+            0.336,
+            -0.27745
+          ],
+          "turn": [
+            -67.87434,
+            1.31101,
+            -138.13129
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.30106,
+            0.31418,
+            -0.23284
+          ],
+          "turn": [
+            -120.75411,
+            -44.9665,
+            -150.72217
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#ffe18a",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.34035,
+            0.28891,
+            -0.18115
+          ],
+          "turn": [
+            -65.53462,
+            6.45729,
+            -118.52746
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.3693,
+            0.26094,
+            -0.12396
+          ],
+          "turn": [
+            -95.93834,
+            -53.22973,
+            -122.49127
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.38703,
+            0.23114,
+            -0.06301
+          ],
+          "turn": [
+            -66.50352,
+            13.86158,
+            -99.62007
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#ffe18a",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.393,
+            0.20041,
+            -0.00015
+          ],
+          "turn": [
+            -68.80056,
+            -50.70676,
+            -90
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.38703,
+            0.16967,
+            0.06271
+          ],
+          "turn": [
+            -72.43781,
+            20.94788,
+            -79.99525
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.3693,
+            0.13987,
+            0.12366
+          ],
+          "turn": [
+            -51.86377,
+            -40.80164,
+            -64.86272
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#ffe18a",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.34035,
+            0.11191,
+            0.18085
+          ],
+          "turn": [
+            -83.16784,
+            24.36918,
+            -58.60299
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.30106,
+            0.08663,
+            0.23254
+          ],
+          "turn": [
+            -43.84096,
+            -28.62098,
+            -45.32798
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.25262,
+            0.06482,
+            0.27716
+          ],
+          "turn": [
+            -95.4229,
+            21.5213,
+            -36.84359
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#ffe18a",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.1965,
+            0.04712,
+            0.31335
+          ],
+          "turn": [
+            -40.51392,
+            -16.623,
+            -27.33026
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.13441,
+            0.03408,
+            0.34002
+          ],
+          "turn": [
+            -104.4579,
+            12.5154,
+            -17.27929
+          ],
+          "finish": "metal"
+        },
+        {
+          "shape": "torus",
+          "color": "#f5b63d",
+          "size": [
+            0.116,
+            0.02656,
+            0.077
+          ],
+          "at": [
+            -0.06824,
+            0.0261,
+            0.35635
+          ],
+          "turn": [
+            -39.40622,
+            -5.41367,
+            -9.18463
+          ],
+          "finish": "metal"
+        }
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "location": "laurel_drive",
+      "characters": [],
+      "frames": 90,
+      "camera": {
+        "type": "wide"
+      }
+    },
+    {
+      "location": "manor_dining",
+      "characters": [
+        {
+          "id": "dad",
+          "at": [
+            -1.28,
+            0,
+            0
+          ],
+          "facing": 0
+        },
+        {
+          "id": "dino",
+          "at": [
+            1.28,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "frames": 90,
+      "camera": {
+        "type": "wide"
+      }
+    }
+  ]
+}

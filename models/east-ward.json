@@ -1,0 +1,1405 @@
+{
+  "version": 2,
+  "title": "East Ward",
+  "characterStyle": "town",
+  "audio": {
+    "narrator": "off",
+    "captions": "off",
+    "effects": false
+  },
+  "library": [],
+  "places": [
+    {
+      "id": "iron_row",
+      "place": {
+        "id": "iron_row",
+        "name": "Iron Row • East Ward",
+        "about": "Weathered factory neighborhood with a closed arcade, boarded flats, faded brick shops and a vacant lot.",
+        "mood": "overcast",
+        "indoor": false,
+        "haze": 2.2,
+        "parts": [
+          {
+            "part": "floor",
+            "at": [
+              0,
+              -0.27,
+              0
+            ],
+            "size": [
+              160,
+              150
+            ],
+            "surface": "concrete",
+            "color": "#888683"
+          },
+          {
+            "part": "road",
+            "at": [
+              0,
+              0,
+              -6.34
+            ],
+            "width": 7,
+            "pavement": 3.5,
+            "length": 110
+          },
+          {
+            "part": "crossing",
+            "at": [
+              2.77,
+              0,
+              -6.34
+            ],
+            "across": 7,
+            "width": 3.17
+          },
+          {
+            "part": "floor",
+            "at": [
+              0,
+              -0.024,
+              5.14
+            ],
+            "size": [
+              96,
+              10
+            ],
+            "surface": "concrete",
+            "color": "#a49a8d"
+          },
+          {
+            "part": "shop",
+            "at": [
+              -25.35,
+              0,
+              -17.44
+            ],
+            "name": "LATE LAUNDRY",
+            "width": 8.338,
+            "depth": 8,
+            "wall": "brick",
+            "color": "#864638",
+            "front": "#604337",
+            "trim": "#988678",
+            "roof": "#413d46",
+            "floors": 2,
+            "goods": "boxes",
+            "lit": 0.28
+          },
+          {
+            "part": "shop",
+            "at": [
+              -16.9,
+              0,
+              -17.44
+            ],
+            "name": "REPAIRS",
+            "width": 8.338,
+            "depth": 8,
+            "wall": "brick",
+            "color": "#836861",
+            "front": "#2c5152",
+            "trim": "#988678",
+            "roof": "#413d46",
+            "floors": 3,
+            "goods": "boxes",
+            "lit": 0.1
+          },
+          {
+            "part": "wall",
+            "at": [
+              -17.83,
+              0,
+              -13.016
+            ],
+            "height": 3.57,
+            "length": 5.3,
+            "finish": "boards",
+            "color": "#795f46",
+            "skirting": "#433c36"
+          },
+          {
+            "part": "sign",
+            "at": [
+              -17.83,
+              2.1,
+              -12.84
+            ],
+            "text": "CLOSED",
+            "detail": "SPACE FOR LEASE",
+            "paper": "#802f23",
+            "size": [
+              2.46,
+              1.339
+            ]
+          },
+          {
+            "part": "shop",
+            "at": [
+              -8.45,
+              0,
+              -17.44
+            ],
+            "name": "99 DELI",
+            "width": 8.338,
+            "depth": 8,
+            "wall": "brick",
+            "color": "#ad7654",
+            "front": "#87322c",
+            "trim": "#988678",
+            "roof": "#413d46",
+            "floors": 4,
+            "goods": "boxes",
+            "lit": 0.28
+          },
+          {
+            "part": "shop",
+            "at": [
+              0,
+              0,
+              -17.44
+            ],
+            "name": "ARCADE",
+            "width": 8.338,
+            "depth": 8,
+            "wall": "brick",
+            "color": "#864638",
+            "front": "#604337",
+            "trim": "#988678",
+            "roof": "#413d46",
+            "floors": 2,
+            "goods": "boxes",
+            "lit": 0.1
+          },
+          {
+            "part": "wall",
+            "at": [
+              -0.93,
+              0,
+              -13.016
+            ],
+            "height": 3.57,
+            "length": 5.3,
+            "finish": "boards",
+            "color": "#795f46",
+            "skirting": "#433c36"
+          },
+          {
+            "part": "sign",
+            "at": [
+              -0.93,
+              2.1,
+              -12.84
+            ],
+            "text": "CLOSED",
+            "detail": "SPACE FOR LEASE",
+            "paper": "#802f23",
+            "size": [
+              2.46,
+              1.339
+            ]
+          },
+          {
+            "part": "fence",
+            "at": [
+              8.45,
+              0,
+              -13.48
+            ],
+            "style": "iron",
+            "length": 8.51,
+            "height": 2.59,
+            "color": "#504b45"
+          },
+          {
+            "part": "tree",
+            "at": [
+              10.15,
+              0,
+              -16.54
+            ],
+            "kind": "bare",
+            "height": 8.86
+          },
+          {
+            "part": "shop",
+            "at": [
+              16.9,
+              0,
+              -17.44
+            ],
+            "name": "CUTS",
+            "width": 8.338,
+            "depth": 8,
+            "wall": "brick",
+            "color": "#ad7654",
+            "front": "#87322c",
+            "trim": "#988678",
+            "roof": "#413d46",
+            "floors": 4,
+            "goods": "boxes",
+            "lit": 0.1
+          },
+          {
+            "part": "shop",
+            "at": [
+              25.35,
+              0,
+              -17.44
+            ],
+            "name": "MART",
+            "width": 8.338,
+            "depth": 8,
+            "wall": "brick",
+            "color": "#864638",
+            "front": "#604337",
+            "trim": "#988678",
+            "roof": "#413d46",
+            "floors": 2,
+            "goods": "boxes",
+            "lit": 0.28
+          },
+          {
+            "part": "house",
+            "at": [
+              -43.75,
+              0,
+              -28.58
+            ],
+            "width": 8.6,
+            "depth": 9,
+            "wall": "brick",
+            "floors": 4,
+            "roofHeight": 0.76,
+            "roof": "#3d3b42",
+            "color": "#6c4940",
+            "trim": "#998377",
+            "chimneys": 2,
+            "lit": 0.12
+          },
+          {
+            "part": "house",
+            "at": [
+              -43.75,
+              0,
+              -44.6
+            ],
+            "width": 8.45,
+            "wall": "brick",
+            "floors": 4,
+            "scale": 1,
+            "roofHeight": 1.33,
+            "roof": "#433b37",
+            "color": "#745e55",
+            "trim": "#988c84",
+            "lit": 0.071
+          },
+          {
+            "part": "house",
+            "at": [
+              -35,
+              0,
+              -28.58
+            ],
+            "width": 8.6,
+            "depth": 9,
+            "wall": "brick",
+            "floors": 3,
+            "roofHeight": 0.76,
+            "roof": "#3d3b42",
+            "color": "#856458",
+            "trim": "#998377",
+            "chimneys": 2,
+            "lit": 0.12
+          },
+          {
+            "part": "house",
+            "at": [
+              -35,
+              0,
+              -44.6
+            ],
+            "width": 8.45,
+            "wall": "brick",
+            "floors": 4,
+            "scale": 1,
+            "roofHeight": 1.33,
+            "roof": "#433b37",
+            "color": "#745e55",
+            "trim": "#988c84",
+            "lit": 0.071
+          },
+          {
+            "part": "house",
+            "at": [
+              -26.25,
+              0,
+              -28.58
+            ],
+            "width": 8.6,
+            "depth": 9,
+            "wall": "brick",
+            "floors": 4,
+            "roofHeight": 0.76,
+            "roof": "#3d3b42",
+            "color": "#6c4940",
+            "trim": "#998377",
+            "chimneys": 2,
+            "lit": 0.12
+          },
+          {
+            "part": "house",
+            "at": [
+              -26.25,
+              0,
+              -44.6
+            ],
+            "width": 8.45,
+            "wall": "brick",
+            "floors": 4,
+            "scale": 1,
+            "roofHeight": 1.33,
+            "roof": "#433b37",
+            "color": "#745e55",
+            "trim": "#988c84",
+            "lit": 0.071
+          },
+          {
+            "part": "house",
+            "at": [
+              -17.5,
+              0,
+              -28.58
+            ],
+            "width": 8.6,
+            "depth": 9,
+            "wall": "brick",
+            "floors": 3,
+            "roofHeight": 0.76,
+            "roof": "#3d3b42",
+            "color": "#856458",
+            "trim": "#998377",
+            "chimneys": 2,
+            "lit": 0.12
+          },
+          {
+            "part": "house",
+            "at": [
+              -17.5,
+              0,
+              -44.6
+            ],
+            "width": 8.45,
+            "wall": "brick",
+            "floors": 4,
+            "scale": 1,
+            "roofHeight": 1.33,
+            "roof": "#433b37",
+            "color": "#745e55",
+            "trim": "#988c84",
+            "lit": 0.071
+          },
+          {
+            "part": "house",
+            "at": [
+              -8.75,
+              0,
+              -28.58
+            ],
+            "width": 8.6,
+            "depth": 9,
+            "wall": "brick",
+            "floors": 4,
+            "roofHeight": 0.76,
+            "roof": "#3d3b42",
+            "color": "#6c4940",
+            "trim": "#998377",
+            "chimneys": 2,
+            "lit": 0.12
+          },
+          {
+            "part": "house",
+            "at": [
+              -8.75,
+              0,
+              -44.6
+            ],
+            "width": 8.45,
+            "wall": "brick",
+            "floors": 4,
+            "scale": 1,
+            "roofHeight": 1.33,
+            "roof": "#433b37",
+            "color": "#745e55",
+            "trim": "#988c84",
+            "lit": 0.071
+          },
+          {
+            "part": "house",
+            "at": [
+              0,
+              0,
+              -28.58
+            ],
+            "width": 8.6,
+            "depth": 9,
+            "wall": "brick",
+            "floors": 3,
+            "roofHeight": 0.76,
+            "roof": "#3d3b42",
+            "color": "#856458",
+            "trim": "#998377",
+            "chimneys": 2,
+            "lit": 0.12
+          },
+          {
+            "part": "house",
+            "at": [
+              0,
+              0,
+              -44.6
+            ],
+            "width": 8.45,
+            "wall": "brick",
+            "floors": 4,
+            "scale": 1,
+            "roofHeight": 1.33,
+            "roof": "#433b37",
+            "color": "#745e55",
+            "trim": "#988c84",
+            "lit": 0.071
+          },
+          {
+            "part": "house",
+            "at": [
+              8.75,
+              0,
+              -28.58
+            ],
+            "width": 8.6,
+            "depth": 9,
+            "wall": "brick",
+            "floors": 4,
+            "roofHeight": 0.76,
+            "roof": "#3d3b42",
+            "color": "#6c4940",
+            "trim": "#998377",
+            "chimneys": 2,
+            "lit": 0.12
+          },
+          {
+            "part": "house",
+            "at": [
+              8.75,
+              0,
+              -44.6
+            ],
+            "width": 8.45,
+            "wall": "brick",
+            "floors": 4,
+            "scale": 1,
+            "roofHeight": 1.33,
+            "roof": "#433b37",
+            "color": "#745e55",
+            "trim": "#988c84",
+            "lit": 0.071
+          },
+          {
+            "part": "house",
+            "at": [
+              17.5,
+              0,
+              -28.58
+            ],
+            "width": 8.6,
+            "depth": 9,
+            "wall": "brick",
+            "floors": 3,
+            "roofHeight": 0.76,
+            "roof": "#3d3b42",
+            "color": "#856458",
+            "trim": "#998377",
+            "chimneys": 2,
+            "lit": 0.12
+          },
+          {
+            "part": "house",
+            "at": [
+              17.5,
+              0,
+              -44.6
+            ],
+            "width": 8.45,
+            "wall": "brick",
+            "floors": 4,
+            "scale": 1,
+            "roofHeight": 1.33,
+            "roof": "#433b37",
+            "color": "#745e55",
+            "trim": "#988c84",
+            "lit": 0.071
+          },
+          {
+            "part": "house",
+            "at": [
+              26.25,
+              0,
+              -28.58
+            ],
+            "width": 8.6,
+            "depth": 9,
+            "wall": "brick",
+            "floors": 4,
+            "roofHeight": 0.76,
+            "roof": "#3d3b42",
+            "color": "#6c4940",
+            "trim": "#998377",
+            "chimneys": 2,
+            "lit": 0.12
+          },
+          {
+            "part": "house",
+            "at": [
+              26.25,
+              0,
+              -44.6
+            ],
+            "width": 8.45,
+            "wall": "brick",
+            "floors": 4,
+            "scale": 1,
+            "roofHeight": 1.33,
+            "roof": "#433b37",
+            "color": "#745e55",
+            "trim": "#988c84",
+            "lit": 0.071
+          },
+          {
+            "part": "house",
+            "at": [
+              35,
+              0,
+              -28.58
+            ],
+            "width": 8.6,
+            "depth": 9,
+            "wall": "brick",
+            "floors": 3,
+            "roofHeight": 0.76,
+            "roof": "#3d3b42",
+            "color": "#856458",
+            "trim": "#998377",
+            "chimneys": 2,
+            "lit": 0.12
+          },
+          {
+            "part": "house",
+            "at": [
+              35,
+              0,
+              -44.6
+            ],
+            "width": 8.45,
+            "wall": "brick",
+            "floors": 4,
+            "scale": 1,
+            "roofHeight": 1.33,
+            "roof": "#433b37",
+            "color": "#745e55",
+            "trim": "#988c84",
+            "lit": 0.071
+          },
+          {
+            "part": "house",
+            "at": [
+              43.75,
+              0,
+              -28.58
+            ],
+            "width": 8.6,
+            "depth": 9,
+            "wall": "brick",
+            "floors": 4,
+            "roofHeight": 0.76,
+            "roof": "#3d3b42",
+            "color": "#6c4940",
+            "trim": "#998377",
+            "chimneys": 2,
+            "lit": 0.12
+          },
+          {
+            "part": "house",
+            "at": [
+              43.75,
+              0,
+              -44.6
+            ],
+            "width": 8.45,
+            "wall": "brick",
+            "floors": 4,
+            "scale": 1,
+            "roofHeight": 1.33,
+            "roof": "#433b37",
+            "color": "#745e55",
+            "trim": "#988c84",
+            "lit": 0.071
+          },
+          {
+            "part": "tree",
+            "at": [
+              -9,
+              0,
+              1.78
+            ],
+            "kind": "bare",
+            "height": 8.6
+          },
+          {
+            "part": "fence",
+            "at": [
+              -11,
+              0,
+              2.86
+            ],
+            "length": 13.16,
+            "style": "iron",
+            "color": "#503d31"
+          },
+          {
+            "part": "street_lamp",
+            "at": [
+              -5.6,
+              0,
+              -2.23
+            ],
+            "height": 6.55,
+            "color": "#52453d"
+          },
+          {
+            "part": "bin",
+            "at": [
+              -5.14,
+              0,
+              -1.57
+            ],
+            "color": "#423c38"
+          },
+          {
+            "part": "scatter",
+            "at": [
+              -6,
+              0,
+              0
+            ],
+            "size": [
+              6,
+              4
+            ],
+            "kind": "leaves",
+            "density": 2
+          },
+          {
+            "part": "car",
+            "at": [
+              -9.688,
+              0,
+              -8.51
+            ],
+            "style": "saloon",
+            "color": "#683735",
+            "turn": 180
+          },
+          {
+            "part": "house",
+            "at": [
+              -24,
+              0,
+              6.6
+            ],
+            "wall": "brick",
+            "floors": 3,
+            "trim": "#756e64",
+            "width": 8.6,
+            "color": "#994f39",
+            "turn": 90
+          },
+          {
+            "part": "house",
+            "at": [
+              -24,
+              0,
+              15.82
+            ],
+            "wall": "brick",
+            "floors": 3,
+            "trim": "#756e64",
+            "width": 8.6,
+            "color": "#994f39",
+            "turn": 90
+          },
+          {
+            "part": "house",
+            "at": [
+              -24,
+              0,
+              25.04
+            ],
+            "wall": "brick",
+            "floors": 3,
+            "trim": "#756e64",
+            "width": 8.6,
+            "color": "#994f39",
+            "turn": 90
+          },
+          {
+            "part": "tree",
+            "at": [
+              9,
+              0,
+              1.78
+            ],
+            "kind": "bare",
+            "height": 8.6
+          },
+          {
+            "part": "fence",
+            "at": [
+              11,
+              0,
+              2.86
+            ],
+            "length": 13.16,
+            "style": "iron",
+            "color": "#503d31"
+          },
+          {
+            "part": "street_lamp",
+            "at": [
+              5.6,
+              0,
+              -2.23
+            ],
+            "height": 6.55,
+            "color": "#52453d"
+          },
+          {
+            "part": "bin",
+            "at": [
+              5.14,
+              0,
+              -1.57
+            ],
+            "color": "#423c38"
+          },
+          {
+            "part": "scatter",
+            "at": [
+              6,
+              0,
+              0
+            ],
+            "size": [
+              6,
+              4
+            ],
+            "kind": "leaves",
+            "density": 2
+          },
+          {
+            "part": "car",
+            "at": [
+              9.688,
+              0,
+              -8.51
+            ],
+            "style": "van",
+            "color": "#ada294"
+          },
+          {
+            "part": "house",
+            "at": [
+              24,
+              0,
+              6.6
+            ],
+            "wall": "brick",
+            "floors": 3,
+            "trim": "#756e64",
+            "width": 8.6,
+            "color": "#994f39",
+            "turn": -90
+          },
+          {
+            "part": "house",
+            "at": [
+              24,
+              0,
+              15.82
+            ],
+            "wall": "brick",
+            "floors": 3,
+            "trim": "#756e64",
+            "width": 8.6,
+            "color": "#994f39",
+            "turn": -90
+          },
+          {
+            "part": "house",
+            "at": [
+              24,
+              0,
+              25.04
+            ],
+            "wall": "brick",
+            "floors": 3,
+            "trim": "#756e64",
+            "width": 8.6,
+            "color": "#994f39",
+            "turn": -90
+          },
+          {
+            "part": "post_sign",
+            "at": [
+              -3.92,
+              0,
+              -2.3
+            ],
+            "text": "IRON ROW",
+            "shape": "name",
+            "color": "#3f7362",
+            "height": 3.98
+          },
+          {
+            "part": "bench",
+            "at": [
+              -6.4,
+              0,
+              0.319
+            ],
+            "color": "#705646",
+            "turn": 43
+          },
+          {
+            "part": "bag",
+            "at": [
+              4.67,
+              0,
+              -0.91
+            ]
+          },
+          {
+            "part": "bollard",
+            "at": [
+              -1.97,
+              0,
+              -2.93
+            ],
+            "repeat": {
+              "step": [
+                -2.12,
+                0,
+                0
+              ],
+              "count": 3
+            }
+          }
+        ],
+        "spots": [
+          {
+            "name": "crosswalk",
+            "at": [
+              2.79,
+              0,
+              -1.566
+            ],
+            "facing": 0
+          },
+          {
+            "name": "arcade",
+            "at": [
+              -0.932,
+              0,
+              -11.693
+            ],
+            "facing": 0
+          }
+        ]
+      }
+    }
+  ],
+  "cast": [],
+  "objects": [
+    {
+      "id": "crawling_0",
+      "location": "iron_row",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "facing": -28,
+      "parts": [
+        {
+          "shape": "box",
+          "color": "#edb53a",
+          "size": [
+            0.86,
+            0.532,
+            1.053
+          ],
+          "at": [
+            0,
+            0.3785,
+            0.007
+          ],
+          "round": 0.18
+        },
+        {
+          "shape": "box",
+          "color": "#233451",
+          "size": [
+            0.84,
+            0.493,
+            0.31
+          ],
+          "at": [
+            0,
+            0.388,
+            -0.518
+          ],
+          "round": 0.14
+        },
+        {
+          "shape": "box",
+          "color": "#bf7854",
+          "size": [
+            0.838,
+            0.785,
+            0.81
+          ],
+          "at": [
+            0,
+            0.632,
+            0.779
+          ],
+          "round": 0.31
+        },
+        {
+          "shape": "box",
+          "color": "#331e2a",
+          "size": [
+            0.897,
+            0.432,
+            0.89
+          ],
+          "at": [
+            0,
+            1.0695,
+            0.738
+          ],
+          "round": 0.31
+        },
+        {
+          "shape": "box",
+          "color": "#331e2a",
+          "size": [
+            0.218,
+            0.255,
+            0.185
+          ],
+          "at": [
+            -0.32,
+            1.007,
+            1.121
+          ],
+          "round": 0.31,
+          "turn": [
+            0,
+            0,
+            -25.7831
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#331e2a",
+          "size": [
+            0.218,
+            0.255,
+            0.185
+          ],
+          "at": [
+            -0.16,
+            1.042,
+            1.121
+          ],
+          "round": 0.31,
+          "turn": [
+            0,
+            0,
+            -25.7831
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#331e2a",
+          "size": [
+            0.218,
+            0.255,
+            0.185
+          ],
+          "at": [
+            0,
+            1.077,
+            1.121
+          ],
+          "round": 0.31,
+          "turn": [
+            0,
+            0,
+            -25.7831
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#331e2a",
+          "size": [
+            0.218,
+            0.255,
+            0.185
+          ],
+          "at": [
+            0.16,
+            1.112,
+            1.121
+          ],
+          "round": 0.31,
+          "turn": [
+            0,
+            0,
+            -25.7831
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#331e2a",
+          "size": [
+            0.218,
+            0.255,
+            0.185
+          ],
+          "at": [
+            0.32,
+            1.147,
+            1.121
+          ],
+          "round": 0.31,
+          "turn": [
+            0,
+            0,
+            -25.7831
+          ]
+        },
+        {
+          "shape": "sphere",
+          "color": "#101727",
+          "size": [
+            0.076,
+            0.118,
+            0.04
+          ],
+          "at": [
+            -0.171,
+            0.9235,
+            1.183
+          ]
+        },
+        {
+          "shape": "sphere",
+          "color": "#fef4de",
+          "size": [
+            0.027,
+            0.027,
+            0.027
+          ],
+          "at": [
+            -0.183,
+            0.993,
+            1.207
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#331e2a",
+          "size": [
+            0.138,
+            0.036,
+            0.022
+          ],
+          "at": [
+            -0.18,
+            1.0625,
+            1.189
+          ],
+          "round": 0.23,
+          "turn": [
+            0,
+            0,
+            -12.03211
+          ]
+        },
+        {
+          "shape": "sphere",
+          "color": "#101727",
+          "size": [
+            0.076,
+            0.118,
+            0.04
+          ],
+          "at": [
+            0.171,
+            0.9235,
+            1.183
+          ]
+        },
+        {
+          "shape": "sphere",
+          "color": "#fef4de",
+          "size": [
+            0.027,
+            0.027,
+            0.027
+          ],
+          "at": [
+            0.159,
+            0.993,
+            1.207
+          ]
+        },
+        {
+          "shape": "box",
+          "color": "#331e2a",
+          "size": [
+            0.138,
+            0.036,
+            0.022
+          ],
+          "at": [
+            0.18,
+            1.0625,
+            1.189
+          ],
+          "round": 0.23,
+          "turn": [
+            0,
+            0,
+            12.03211
+          ]
+        },
+        {
+          "shape": "sphere",
+          "color": "#562735",
+          "size": [
+            0.119,
+            0.057,
+            0.025
+          ],
+          "at": [
+            0,
+            0.81,
+            1.183
+          ]
+        },
+        {
+          "shape": "sphere",
+          "color": "#ecac28",
+          "size": [
+            0.97,
+            0.442,
+            0.991
+          ],
+          "at": [
+            0,
+            1.1735,
+            0.726
+          ]
+        },
+        {
+          "shape": "cylinder",
+          "color": "#ffdc73",
+          "size": [
+            0.965,
+            0.145,
+            0.988
+          ],
+          "at": [
+            0,
+            1.291,
+            0.72
+          ],
+          "taper": 1
+        },
+        {
+          "shape": "box",
+          "color": "#ec9e2f",
+          "size": [
+            0.269,
+            0.579,
+            0.325
+          ],
+          "at": [
+            -0.491,
+            0.089,
+            0.363
+          ],
+          "round": 0.198
+        },
+        {
+          "shape": "box",
+          "color": "#bf7854",
+          "size": [
+            0.283,
+            0.183,
+            0.351
+          ],
+          "at": [
+            -0.491,
+            0,
+            0.431
+          ],
+          "round": 0.28
+        },
+        {
+          "shape": "box",
+          "color": "#31496d",
+          "size": [
+            0.379,
+            0.588,
+            0.391
+          ],
+          "at": [
+            -0.231,
+            0.0945,
+            -0.536
+          ],
+          "round": 0.186
+        },
+        {
+          "shape": "box",
+          "color": "#263e5f",
+          "size": [
+            0.356,
+            0.305,
+            0.66
+          ],
+          "at": [
+            -0.231,
+            0.013,
+            -0.719
+          ],
+          "round": 0.21
+        },
+        {
+          "shape": "box",
+          "color": "#fef4de",
+          "size": [
+            0.37,
+            0.462,
+            0.239
+          ],
+          "at": [
+            -0.231,
+            0.0355,
+            -1.102
+          ],
+          "round": 0.2
+        },
+        {
+          "shape": "box",
+          "color": "#ec9e2f",
+          "size": [
+            0.269,
+            0.579,
+            0.325
+          ],
+          "at": [
+            0.491,
+            0.089,
+            0.363
+          ],
+          "round": 0.198
+        },
+        {
+          "shape": "box",
+          "color": "#bf7854",
+          "size": [
+            0.283,
+            0.183,
+            0.351
+          ],
+          "at": [
+            0.491,
+            0,
+            0.431
+          ],
+          "round": 0.28
+        },
+        {
+          "shape": "box",
+          "color": "#31496d",
+          "size": [
+            0.379,
+            0.588,
+            0.391
+          ],
+          "at": [
+            0.231,
+            0.0945,
+            -0.536
+          ],
+          "round": 0.186
+        },
+        {
+          "shape": "box",
+          "color": "#263e5f",
+          "size": [
+            0.356,
+            0.305,
+            0.66
+          ],
+          "at": [
+            0.231,
+            0.013,
+            -0.719
+          ],
+          "round": 0.21
+        },
+        {
+          "shape": "box",
+          "color": "#fef4de",
+          "size": [
+            0.37,
+            0.462,
+            0.239
+          ],
+          "at": [
+            0.231,
+            0.0355,
+            -1.102
+          ],
+          "round": 0.2
+        }
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "location": "iron_row",
+      "characters": [],
+      "frames": 90,
+      "camera": {
+        "type": "wide"
+      }
+    }
+  ]
+}
