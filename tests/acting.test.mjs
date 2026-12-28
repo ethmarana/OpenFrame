@@ -163,16 +163,14 @@ test('an action can be picked up in the middle after a cut', () => {
 
 // The same, through the scene runtime.
 const cube = [{ shape: 'box', size: [1, 0.6, 1], color: '#ffffff' }];
-const make = (shots, objects = []) =>
-  compile(
-    checkScene({
-      version: 2,
-      title: 'T',
-      cast: [{ id: 'a', model: 'kit' }, { id: 'b', model: 'luna' }],
-      objects,
-      shots: shots.map((s) => ({ location: 'square', frames: 120, characters: [{ id: 'a', at: [-2, 0, 0] }, { id: 'b', at: [2, 0, 0] }], ...s })),
-    }),
-  );
+const draft = (shots, objects = []) => ({
+  version: 2,
+  title: 'T',
+  cast: [{ id: 'a', model: 'kit' }, { id: 'b', model: 'luna' }],
+  objects,
+  shots: shots.map((s) => ({ location: 'square', frames: 120, characters: [{ id: 'a', at: [-2, 0, 0] }, { id: 'b', at: [2, 0, 0] }], ...s })),
+});
+const make = (...args) => compile(checkScene(draft(...args)));
 const who = (snap, id) => snap.actors.find((a) => a.id === id);
 const world = ({ position, facing, scale }, [x, y, z]) => [
   position[0] + scale * (x * Math.cos(facing) + z * Math.sin(facing)),
@@ -372,7 +370,7 @@ test('any mix of actions, moves and cuts can be drawn after repair', () => {
         { do: 'set', target: w, at, scale: pick([0.4, 1, 2.5]) },
       ]);
     };
-    const draft = {
+    const mix = {
       version: 2, title: 'T', voice: null, characterStyle: pick(['town', 'classic']),
       cast: [{ id: 'a', model: 'kit' }, { id: 'b', model: 'luna' }, { id: 'k', model: 'poppy' }],
       objects: [ball, { id: 'crate', parts: cube, at: [1, 0, -1], location: 'square' }],
@@ -382,7 +380,7 @@ test('any mix of actions, moves and cuts can be drawn after repair', () => {
         camera: { type: 'wide' }, label: '', labelStyle: 'plain', lighting: 'natural',
       })),
     };
-    const project = checkScene(repair(sceneSchema.parse(draft)).project);
+    const project = checkScene(repair(sceneSchema.parse(mix)).project);
     const s = compile(project);
     const total = project.shots.reduce((n, shot) => n + shot.frames, 0);
     for (let f = 0; f < total; f++)
@@ -413,7 +411,7 @@ test('growing on a seat keeps the character on it', () => {
 
 test('Classic characters stay on their feet', () => {
   for (const action of ['sit', 'lie', 'sleep', 'fall', 'kneel']) {
-    const data = make([{ characters: [{ id: 'a', at: [0, 0, 0] }], events: [{ do: 'act', who: 'a', action }] }]).project;
+    const data = draft([{ characters: [{ id: 'a', at: [0, 0, 0] }], events: [{ do: 'act', who: 'a', action }] }]);
     const s = compile(checkScene({ ...data, characterStyle: 'classic' }));
     for (const f of [15, 40, 119]) assert.ok(Math.abs(who(evaluate(s, f), 'a').m.hip[1]) < 0.05, action);
   }

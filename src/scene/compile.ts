@@ -4,6 +4,7 @@ import { findCharacter, findProp, projectLibrary, statureOf } from '../library/r
 import type { CharacterItem, PropItem } from '../library/schema.ts';
 import { actors as originals, FPS, smooth } from '../timeline.ts';
 import type { Word } from '../audio/captions.ts';
+import { findPlaces, type PlacedProject, type PlacedShot } from './places.ts';
 import type { Anchor, Expression, SceneEvent, SceneProject, SceneShot } from './schema.ts';
 
 export type Vec = [number, number, number];
@@ -36,7 +37,7 @@ export type ActorTrack = {
 export type ObjectTrack = { holds: Hold[]; scale: Track<number>; visible: Track<boolean> };
 export type TimedEvent = { event: SceneEvent; start: number; end: number; key?: number }; // `key`: contact or landing
 export type CompiledShot = {
-  shot: SceneShot;
+  shot: PlacedShot;
   // Whoever this sentence left behind at a cut. They are not drawn, but an action
   // that runs on may still be aimed at them.
   gone: { actors: Map<string, ActorTrack>; objects: Map<string, ObjectTrack> };
@@ -49,7 +50,7 @@ export type CompiledShot = {
   wants: number; // frames needed to finish every action at its natural pace
 };
 export type CompiledScene = {
-  project: SceneProject;
+  project: PlacedProject;
   models: Map<string, CharacterItem>; // library characters by cast id; the original models have none
   props: Map<string, PropItem>; // library props by object id
   shots: CompiledShot[];
@@ -108,8 +109,8 @@ function spoken(shot: SceneShot, words: Word[], word: number | string) {
 
 // Turn a project into per-shot tracks. State flows from shot to shot here, once,
 // so any frame can later be evaluated alone and in any order.
-export function compile(project: SceneProject, words: Word[] = []): CompiledScene {
-  const issues: string[] = [];
+export function compile(source: SceneProject, words: Word[] = []): CompiledScene {
+  const { project, issues } = findPlaces(source);
   const failed: Failure[] = [];
   const absent: CompiledScene['absent'] = []; // speakers and camera targets that are not there
   const cast = new Set(project.cast.map((c) => c.id));

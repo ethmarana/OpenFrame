@@ -243,6 +243,7 @@ import {
   duration,
   actions,
   splitFrames,
+  locations,
 } from '../src/timeline.ts';
 import { pose } from '../src/animation/Movement.ts';
 import { film, long } from './fixtures.mjs';
@@ -292,7 +293,7 @@ test('the two-minute sample covers every frame, actor, action, scene and camera'
     for (const key of Object.keys(sets)) sets[key].add(shot[key]);
   }
   assert.equal(sets.actor.size, actors.length);
-  assert.equal(sets.scene.size, 6);
+  assert.equal(sets.scene.size, locations.length);
   assert.equal(sets.action.size, Math.min(actions.length, film.shots.length));
   assert.equal(sets.camera.size, 5);
 });

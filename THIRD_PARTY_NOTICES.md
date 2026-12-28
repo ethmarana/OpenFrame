@@ -155,3 +155,13 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
+
+## Fonts on signs and boards
+
+Places use two more fonts from [Google Fonts](https://github.com/google/fonts), unmodified and embedded in `src/places/fonts/`: Patrick Hand for handwriting and chalkboards, and Alfa Slab One for shop signs. Both are under the SIL Open Font License, Version 1.1, printed in full above under Caption font, with these copyright notices:
+
+```
+Copyright (c) 2010-2012 Patrick Wagesreiter (mail@patrickwagesreiter.at)
+
+Copyright 2016 The Alfa Slab One Project Authors (http://www.jmsole.cl | info@jmsole.cl), with Reserved Font Name "Alfa Slab".
+```
