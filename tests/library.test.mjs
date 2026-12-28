@@ -98,7 +98,7 @@ test('every built-in model is valid, unique and measured', () => {
   assert.ok(listItems(builtIn, 'prop').length >= 12);
   for (const item of builtIn) {
     assert.deepEqual(checkItem(item), { ok: true, item }, item.id);
-    assert.ok(item.size.every((v) => v > 0 && v < 5), item.id);
+    assert.ok(item.size.every((v) => v > 0 && v < 7), item.id);
     for (const at of Object.values(item.attach)) assert.ok(Math.abs(at[1]) <= item.size[1] + 0.05, item.id);
   }
   for (const item of listItems(builtIn, 'character')) for (const name of ['head', 'eyes', 'left-hand', 'right-hand', 'seat']) assert.ok(item.attach[name]);

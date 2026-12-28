@@ -181,7 +181,8 @@ export function BuiltTorso({ look, cloth, stride, lap = 0, rise = 0 }: { look: L
           <Bow color={top.neckColor} />
         </group>
       )}
-      {parts.skirt && (
+      {/* On a seat the thighs carry the cloth, so the hanging part goes. */}
+      {parts.skirt && lap < 1.1 && (
         <mesh castShadow receiveShadow geometry={parts.skirt} position={[0, (open ? -0.96 : -0.86) + (rise - 0.08) * over90, 0]} rotation={[-lap, 0, 0]} scale={[1, 1, 1 + 0.62 * stride]}>
           <meshStandardMaterial map={cloth.bottom} roughness={0.92} side={2} />
         </mesh>
@@ -388,12 +389,14 @@ export function BuiltLeg({ look, cloth, length, part = 'leg', lap = 0 }: { look:
         {part !== 'thigh' && <B at={[0, -length / 2 + 0.17, 0]} size={[0.997, 0.08, 0.995]} color={shade(bottoms.color, 0.8)} radius={0.02} />}
       </>
     );
-  const cut = Math.min(length, bottoms.style === 'shorts' ? 1.08 : 0.4 + 0.65 * Math.min(1, lap)); // a skirt covers the thighs when sitting
+  const cut = Math.min(length, bottoms.style === 'shorts' ? 1.08 : 0.4 + 1.5 * Math.min(1, lap)); // a skirt covers the thighs when sitting
   const sock = shoes.socks && part !== 'thigh' ? (bottoms.style === 'skirt' ? 0.92 : 0.5) : 0;
   return (
     <>
       <Limb at={[0, -0.02, 0]} size={[0.945, 1.95, 0.943]} scale={k} radius={0.06} color={skin} />
       {part !== 'shin' && <Limb at={[0, length / 2 - cut / 2, 0]} size={[0.99, cut, 0.988]} map={cloth.bottom} />}
+      {/* Sitting, the hem of a skirt falls over the knees. */}
+      {bottoms.style === 'skirt' && part === 'shin' && lap > 0.5 && <Limb at={[0, length / 2 - 0.26, 0]} size={[1.0, 0.54, 1.0]} map={cloth.bottom} />}
       {bottoms.style === 'shorts' && part !== 'shin' && (
         <B at={[0, length / 2 - cut + 0.04, 0]} size={[1.0, 0.07, 0.998]} color={shade(bottoms.color, 0.78)} radius={0.02} />
       )}

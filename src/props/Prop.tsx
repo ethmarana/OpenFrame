@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useLayoutEffect, useMemo } from 'react';
 import {
   Box3,
   CanvasTexture,
@@ -13,7 +13,8 @@ import {
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { useModel } from '../library/useModel';
-import type { Part, PropItem } from '../library/schema';
+import type { Part, PropItem, ScreenKind } from '../library/schema';
+import { drawScreen, type Tile } from './screens';
 
 type Vec = [number, number, number];
 const radians = (turn: Vec = [0, 0, 0]) => turn.map((d) => (d * Math.PI) / 180) as Vec;
@@ -37,7 +38,22 @@ function outlineOf(shape: 'wedge' | 'heart' | 'star', w: number, h: number) {
   s.closePath();
   return s;
 }
-function shapeOf({ shape, size: [w, h, d], round, taper }: Part): BufferGeometry {
+// Any outline, with softened edges that stay inside the stated size.
+function profileOf(points: [number, number][], [w, h, d]: Vec, round: number, taper: number) {
+  const edge = Math.min(w, h, d) * Math.min(0.3, round);
+  const s = new Shape();
+  points.forEach(([x, y], i) => s[i ? 'lineTo' : 'moveTo']((x - 0.5) * (w - 2 * edge), (y - 0.5) * (h - 2 * edge)));
+  s.closePath();
+  const g = new ExtrudeGeometry(s, { depth: d - 2 * edge, bevelEnabled: edge > 0, bevelSize: edge, bevelThickness: edge, bevelSegments: 3 }).translate(0, 0, edge - d / 2);
+  if (taper !== 1) {
+    const p = g.getAttribute('position');
+    for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * (1 + (taper - 1) * Math.min(1, Math.max(0, p.getY(i) / h + 0.5))));
+    g.computeVertexNormals();
+  }
+  return g;
+}
+function shapeOf({ shape, size: [w, h, d], round, taper, points }: Part): BufferGeometry {
+  if (shape === 'profile') return profileOf(points ?? [[0, 0], [1, 0], [1, 1], [0, 1]], [w, h, d], round, taper);
   if (shape === 'box') return new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * round);
   // Small round parts need fewer triangles.
   if (shape === 'sphere') return new SphereGeometry(0.5, ...(Math.max(w, h, d) > 0.3 ? [32, 20] : [18, 12])).scale(w, h, d);
@@ -83,7 +99,47 @@ function useText(text: string | undefined, ink: string, [w, h]: Vec) {
   useEffect(() => () => map?.dispose(), [map]);
   return map;
 }
-function Piece({ part }: { part: Part }) {
+// What an object's screens show. `kind` and `text` belong to the main one, its first.
+export type Showing = {
+  frame: number;
+  kind?: ScreenKind;
+  text?: string;
+  tiles?: Tile[];
+  talking?: { id?: string; open: number };
+  grown?: number; // 0 to 1, for knitting
+};
+function Screen({ size: [w, h, d], kind, main, seed, showing }: { size: Vec; kind: ScreenKind; main: boolean; seed: number; showing: Showing }) {
+  const texture = useMemo(() => {
+    const c = document.createElement('canvas');
+    const long = main ? 1024 : 512;
+    c.width = Math.round(long * Math.min(1, w / h));
+    c.height = Math.round(long * Math.min(1, h / w));
+    const map = new CanvasTexture(c);
+    map.colorSpace = SRGBColorSpace;
+    map.anisotropy = 8;
+    return map;
+  }, [w, h, main]);
+  useEffect(() => () => texture.dispose(), [texture]);
+  const { frame, text, tiles, talking } = showing;
+  useLayoutEffect(() => {
+    const c = texture.image as HTMLCanvasElement;
+    drawScreen(c.getContext('2d')!, c.width, c.height, { kind, seed, frame, text: main ? (text ?? '') : '', ...(main ? { tiles, talking } : {}) });
+    texture.needsUpdate = true;
+  }, [texture, kind, seed, frame, text, main, JSON.stringify(tiles), talking?.id, talking?.open]);
+  return (
+    <mesh position={[0, 0, d / 2 + 0.004]}>
+      <planeGeometry args={[w * 0.985, h * 0.975]} />
+      {/* A little over white, so it reads as a light in a dark room. */}
+      <meshBasicMaterial map={texture} fog={false} color={[1.25, 1.25, 1.25]} />
+    </mesh>
+  );
+}
+function Piece({ part: given, index, main, showing }: { part: Part; index: number; main: boolean; showing: Showing }) {
+  const grown = 0.25 + 0.75 * (showing.grown ?? 1);
+  // Its top edge stays where it is.
+  const part: Part = given.grows
+    ? { ...given, size: [given.size[0], given.size[1] * grown, given.size[2]], at: [given.at[0], given.at[1] + given.size[1] * (1 - grown), given.at[2]] }
+    : given;
   const { size, at, color, finish, turn } = part;
   const geometry = useMemo(() => shapeOf(part), [JSON.stringify(part)]);
   useEffect(() => () => geometry.dispose(), [geometry]);
@@ -102,6 +158,9 @@ function Piece({ part }: { part: Part }) {
           opacity={glass ? 0.35 : 1}
         />
       </mesh>
+      {part.screen && part.shape === 'box' && (
+        <Screen size={size} main={main} seed={index * 7 + 3} kind={main ? (showing.kind ?? part.screen) : part.screen} showing={showing} />
+      )}
       {map && (
         <mesh position={[0, 0, size[2] / 2 + 0.002]}>
           <planeGeometry args={[size[0], size[1]]} />
@@ -112,8 +171,13 @@ function Piece({ part }: { part: Part }) {
   );
 }
 
-export const Parts = ({ parts, text }: { parts: Part[]; text?: string }) =>
-  parts.map((p, i) => <Piece key={i} part={text !== undefined && p.text !== undefined ? { ...p, text } : p} />);
+const still: Showing = { frame: 0 };
+export function Parts({ parts, text, showing = still }: { parts: Part[]; text?: string; showing?: Showing }) {
+  const main = parts.findIndex((p) => p.screen);
+  return parts.map((p, i) => (
+    <Piece key={i} index={i} main={i === main} showing={showing} part={text !== undefined && p.text !== undefined ? { ...p, text } : p} />
+  ));
+}
 
 function File({ url, item }: { url: string; item: PropItem }) {
   const model = useModel(url);
@@ -134,7 +198,7 @@ function File({ url, item }: { url: string; item: PropItem }) {
 // A library prop standing on its base, or hung from its grip when `held`.
 // `url` is where a GLB or GLTF entry's file can be loaded from. `text` replaces
 // the writing on props that have some.
-export function Prop({ item, url, held = false, text }: { item: PropItem; url?: string; held?: boolean; text?: string }) {
+export function Prop({ item, url, held = false, text, showing }: { item: PropItem; url?: string; held?: boolean; text?: string; showing?: Showing }) {
   const [x, y, z] = (held && item.attach.grip) || [0, 0, 0];
   const { model } = item;
   if (model.type === 'gltf' && !url) throw Error('No file was given for ' + item.name);
@@ -143,7 +207,7 @@ export function Prop({ item, url, held = false, text }: { item: PropItem; url?: 
       {model.type === 'gltf' ? (
         <File url={url!} item={item} />
       ) : (
-        <Parts parts={model.parts} text={text} />
+        <Parts parts={model.parts} text={text} showing={showing} />
       )}
     </group>
   );

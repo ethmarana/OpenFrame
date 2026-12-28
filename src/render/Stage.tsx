@@ -11,12 +11,14 @@ import type { Snapshot } from '../scene/evaluate';
 // Imported model files are served beside the bundle.
 const fileOf = (item?: LibraryItem) =>
   item?.model.type === 'gltf' ? staticFile('library/' + item.model.file) : undefined;
-type Shown = Pick<Snapshot['objects'][number], 'parts' | 'item' | 'text'>;
-function SceneThing({ parts, item, text, held }: Shown & { held?: boolean }) {
-  if (!item) return parts ? <Thing parts={parts} /> : null;
+type Shown = Pick<Snapshot['objects'][number], 'parts' | 'item' | 'text' | 'screen' | 'tiles' | 'grown'>;
+type Live = { clock: number; talking: { id?: string; open: number } }; // what moves on a screen
+function SceneThing({ parts, item, text, screen, tiles, grown, held, live }: Shown & { held?: boolean; live: Live }) {
+  const showing = { frame: live.clock, kind: screen, text, tiles, grown, talking: live.talking };
+  if (!item) return parts ? <Thing parts={parts} showing={showing} /> : null;
   return (
     <ModelGuard key={item.id} size={item.size}>
-      <Prop item={item} url={fileOf(item)} held={held} text={text} />
+      <Prop item={item} url={fileOf(item)} held={held} text={text} showing={showing} />
     </ModelGuard>
   );
 }
@@ -25,11 +27,12 @@ function SceneThing({ parts, item, text, held }: Shown & { held?: boolean }) {
 export function Stage({ snapshot, open }: { snapshot: Snapshot; open: number }) {
   const { actors, objects, beat } = snapshot;
   const { shot, local } = beat;
+  const live: Live = { clock: snapshot.frame, talking: { id: shot.speaker, open } };
   return (
     <>
       {objects.map((o) => (
-        <group key={o.id} position={o.at} rotation={[0, o.facing, 0]} scale={o.scale}>
-          <SceneThing {...o} />
+        <group key={o.id} position={o.at} rotation={[o.tip, o.facing, 0, 'YXZ']} scale={o.scale}>
+          <SceneThing {...o} live={live} />
         </group>
       ))}
       {actors.map((a) => {
@@ -45,7 +48,7 @@ export function Stage({ snapshot, open }: { snapshot: Snapshot; open: number }) 
             <group scale={1 / a.scale}>
               {a.held.map((o) => (
                 <group key={o.id} scale={o.scale}>
-                  <SceneThing {...o} held />
+                  <SceneThing {...o} live={live} held />
                 </group>
               ))}
             </group>
