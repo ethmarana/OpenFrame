@@ -3,6 +3,8 @@
 // `tile` is how many world units one texture covers. `grain` follows the longest
 // side of a piece instead of standing upright.
 export type Surface = {
+  cut?: boolean; // the clear part of the picture is cut away
+  shade?: false; // light passes through, so other things cast no shadow on it
   both?: boolean; // seen from both sides, shaded the same
   texture?: string;
   tile?: number;
@@ -37,6 +39,8 @@ export const surfaces = surface({
   cobble: { texture: 'cobble', tile: 3, bump: 1.8, rough: 0.88 },
   grass: { texture: 'grass', tile: 6, bump: 1, rough: 1 },
   leaf: { texture: 'leaf', tile: 1.1, bump: 0.35, rough: 0.9 },
+  petals: { texture: 'petals', rough: 0.9, both: true, cut: true, shade: false },
+  foliage: { texture: 'foliage', rough: 0.85, both: true, cut: true, shade: false },
   blade: { rough: 0.85, both: true },
   bark: { texture: 'bark', tile: 1.6, bump: 2, rough: 1 },
   print: { kind: 'print', rough: 0.8, shadow: false },

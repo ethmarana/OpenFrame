@@ -2,6 +2,7 @@ import { memo, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { BufferAttribute, BufferGeometry, Vector3, type Group } from 'three';
 import { layers, type Bucket, type Layer } from './builder.ts';
+import { useSignFonts } from './fonts/ready';
 import { material } from './materials.ts';
 import { printed } from './paint.ts';
 import { resolve, stageOf } from './registry.ts';
@@ -24,7 +25,11 @@ function geometry(b: Bucket) {
 // A complete place by id, or from generated data. It adds no lights: pass
 // practicalsOf(place) to Light.
 export const Place = memo(function Place({ id, place }: { id?: string; place?: PlaceData }) {
-  const staged = useMemo(() => stageOf(resolve(place ?? id!)), [id, place]);
+  const chosen = useMemo(() => resolve(place ?? id!), [id, place]);
+  return useSignFonts() ? <Built place={chosen} /> : null;
+});
+function Built({ place }: { place: PlaceData }) {
+  const staged = useMemo(() => stageOf(place), [place]);
   const built = useMemo(() => {
     const prints = staged.prints.length ? printed(staged.prints) : null;
     return { prints, meshes: staged.buckets.map((b) => ({ b, geometry: geometry(b), material: material(b.surface, prints) })) };
@@ -66,7 +71,7 @@ export const Place = memo(function Place({ id, place }: { id?: string; place?: P
                 geometry={geometry}
                 material={material}
                 castShadow={!b.shell && surfaces[b.surface].shadow !== false}
-                receiveShadow
+                receiveShadow={surfaces[b.surface].shade !== false}
                 renderOrder={surfaces[b.surface].kind === 'glass' ? 2 : surfaces[b.surface].kind === 'decal' ? 1 : 0}
               />
             ))}
@@ -74,4 +79,4 @@ export const Place = memo(function Place({ id, place }: { id?: string; place?: P
       ))}
     </>
   );
-});
+}

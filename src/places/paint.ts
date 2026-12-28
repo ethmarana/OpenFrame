@@ -51,6 +51,24 @@ function blocks(c: C, r: Random, cols: number, rows: number, joint: number, low:
     }
   }
 }
+// Five round petals around a deeper heart.
+function flower(c: C, x: number, y: number, size: number, turn: number, v: number) {
+  for (let k = 0; k < 5; k++) {
+    const a = turn + k * 1.2566,
+      [px, py] = [x + Math.cos(a) * size * 0.56, y + Math.sin(a) * size * 0.56];
+    c.fillStyle = `rgb(${v},${v - 6},${v - 2})`;
+    c.beginPath();
+    c.ellipse(px, py, size * 0.5, size * 0.38, a, 0, 7);
+    c.fill();
+    c.strokeStyle = 'rgba(190,120,165,0.35)';
+    c.lineWidth = 2;
+    c.stroke();
+  }
+  c.fillStyle = '#d9789f';
+  c.beginPath();
+  c.arc(x, y, size * 0.17, 0, 7);
+  c.fill();
+}
 const surfaces: Record<string, (c: C, r: Random) => void> = {
   plaster(c, r) {
     c.fillStyle = gray(240);
@@ -312,6 +330,43 @@ const surfaces: Record<string, (c: C, r: Random) => void> = {
     c.lineTo(-120, N);
     c.fill();
   },
+  // Clusters on a clear background: blossom, and leaves for other trees.
+  petals(c, r) {
+    c.fillStyle = 'rgba(255,255,255,0.02)';
+    c.fillRect(0, 0, N, N);
+    for (let i = 0; i < 46; i++) {
+      // Fuller in the middle, ragged at the rim.
+      const d = Math.sqrt(r()) * 200,
+        a = r() * 6.3,
+        size = r.between(24, 40);
+      flower(c, N / 2 + Math.cos(a) * d, N / 2 + Math.sin(a) * d, size, r() * 6.3, r.int(226, 255));
+    }
+  },
+  foliage(c, r) {
+    c.fillStyle = 'rgba(255,255,255,0.02)';
+    c.fillRect(0, 0, N, N);
+    for (let i = 0; i < 110; i++) {
+      const d = Math.sqrt(r()) * 200,
+        a = r() * 6.3,
+        [x, y, s, turn] = [N / 2 + Math.cos(a) * d, N / 2 + Math.sin(a) * d, r.between(24, 42), r() * 6.3];
+      c.save();
+      c.translate(x, y);
+      c.rotate(turn);
+      c.fillStyle = gray(r.int(178, 255));
+      c.beginPath();
+      c.moveTo(-s, 0);
+      c.quadraticCurveTo(0, -s * 0.75, s, 0);
+      c.quadraticCurveTo(0, s * 0.75, -s, 0);
+      c.fill();
+      c.strokeStyle = gray(130, 0.6);
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(-s, 0);
+      c.lineTo(s * 0.8, 0);
+      c.stroke();
+      c.restore();
+    }
+  },
   contact(c) {
     const g = c.createRadialGradient(N / 2, N / 2, N * 0.12, N / 2, N / 2, N / 2);
     g.addColorStop(0, gray(255));
@@ -350,12 +405,13 @@ export function texture(name: string) {
   return map;
 }
 
+// Fonts travel with OpenFrame, so a sign looks the same on every computer.
 const fonts = {
-  bold: '900 %px "Arial Black", Arial, sans-serif',
-  serif: '700 %px Georgia, serif',
-  hand: '700 %px "Marker Felt", "Comic Sans MS", cursive',
-  neat: '700 %px "Trebuchet MS", Arial, sans-serif',
-  chalk: '400 %px "Chalkduster", "Marker Felt", cursive',
+  bold: '800 %px "OpenFrame Display"',
+  neat: '800 %px "OpenFrame Display"',
+  serif: '400 %px "OpenFrame Sign"',
+  hand: '400 %px "OpenFrame Hand"',
+  chalk: '400 %px "OpenFrame Hand"',
 };
 // The largest size at which the text fits the box, broken into lines if allowed.
 function fit(c: C, text: string, font: keyof typeof fonts, w: number, h: number, wrap = false) {

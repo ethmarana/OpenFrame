@@ -367,6 +367,21 @@ export class Builder {
     }
     if (p.length) this.add('blade', (i) => tones[i], p, n, t, index);
   }
+  // A flat picture of a cluster facing roughly along `out`, lit as if from above.
+  card(surface: SurfaceName, color: string, size: number, at: Vec, out: Vec, spin: number) {
+    const jitter = () => this.rand.between(-0.7, 0.7);
+    const face = new Vector3(out[0] + jitter(), out[1] + jitter(), out[2] + jitter()).normalize();
+    const side = new Vector3(0.31, 0.77, 0.55).cross(face).normalize().applyAxisAngle(face, spin * rad),
+      over = face.clone().cross(side);
+    const p = [-1, -1, 1, -1, 1, 1, -1, 1],
+      points: number[] = [],
+      normals: number[] = [];
+    for (let i = 0; i < 8; i += 2) {
+      for (const k of ['x', 'y', 'z'] as const) points.push(side[k] * p[i] * size + over[k] * p[i + 1] * size);
+      normals.push(out[0] * 0.55, out[1] * 0.4 + 0.75, out[2] * 0.55 + 0.25);
+    }
+    this.add(surface, color, points, normals, [0, 0, 1, 0, 1, 1, 0, 1], [0, 1, 2, 0, 2, 3], this.local(at));
+  }
   // Something printed, drawn or shown: signs, posters, boards, clocks, screens.
   print(art: Print, size: [number, number], at: Vec, rot?: Vec, on: 'print' | 'screen' = 'print') {
     this.sheet(on, '#ffffff', size, at, rot, this.atlas.add(art, size));

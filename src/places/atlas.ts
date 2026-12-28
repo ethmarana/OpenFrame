@@ -32,7 +32,8 @@ export class Atlas {
       scale *= 0.7;
       spot = this.find(w * scale, h * scale);
     }
-    if (!spot) throw Error('Too many signs in one place');
+    // A place may hold more signs than fit. The rest stay blank rather than fail.
+    if (!spot) return [0, 0, 0, 0];
     this.slots.push({ art, ...spot });
     const area = [
       (spot.x + 0.5) / SHEET,

@@ -6,7 +6,7 @@ const palettes = {
   green: ['#5d9f45', '#4c8a3f', '#7bb654'],
   fresh: ['#6fb58a', '#58a07a', '#93cba0'],
   dark: ['#3d7348', '#33633f', '#518a55'],
-  blossom: ['#ec96d4', '#da7fc6', '#f5b4e0'],
+  blossom: ['#fbb9dd', '#f4a3d2', '#ffd3ea'],
   autumn: ['#e0902f', '#c96a28', '#efb23f'],
 };
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
@@ -59,41 +59,31 @@ export const nature = {
       }
       if (p.kind === 'bare') return;
       if (!wide || b.low) tips.push([lean, h * 0.88, 0], [lean, h * 0.68, 0]);
-      const size = h * (wide ? 0.085 : tall ? 0.115 : 0.12) * (b.low ? 1.75 : 1);
-      const clumps: { at: Vec; r: Vec; tone: number }[] = [];
+      const size = h * (wide ? 0.085 : tall ? 0.115 : 0.12) * (b.low ? 1.75 : 1),
+        cards = p.leaves === 'blossom' ? 'petals' : 'foliage';
       for (const [i, tip] of tips.entries())
         for (const k of seq(b.low ? 1 : wide ? 3 : 2)) {
           const s = size * r.between(0.78, 1.2) * (k ? 0.72 : 1),
             jump = () => r.between(-1, 1) * size * 1.25;
           const at: Vec = k ? [tip[0] + jump(), tip[1] + r.between(-0.45, 0.9) * size, tip[2] + jump()] : tip,
-            radius: Vec = [s * 1.12, s * 0.86, s * 1.12];
-          clumps.push({ at, r: radius, tone: (i + k) % 3 });
-          b.ball('leaf', tints[(i + k) % 3], radius, at, { detail: b.far ? 0 : b.low ? 1 : 2, dent: 0.07, dark: 0.22 });
+            tint = tints[(i + k) % 3];
+          if (b.low) {
+            b.ball('leaf', tint, [s * 1.12, s * 0.86, s * 1.12], at, { detail: 1, dent: 0.07, dark: 0.22 });
+            continue;
+          }
+          // Clusters of leaves or blossom around a small dark heart. They lean up
+          // toward the light, so the canopy stays bright from below.
+          b.ball('leaf', shade(tint, 0.8), [s * 0.72, s * 0.5, s * 0.72], at, { detail: 1, dent: 0.16, dark: 0.1 });
+          for (const _ of seq(wide ? 24 : 30)) {
+            const y = r.between(-0.9, 1),
+              a = r() * Math.PI * 2,
+              q = Math.sqrt(1 - y * y),
+              out = r.between(0.55, 1.15);
+            const n: Vec = [Math.sin(a) * q, y, Math.cos(a) * q];
+            const spot: Vec = [at[0] + n[0] * s * 1.2 * out, at[1] + n[1] * s * 0.85 * out, at[2] + n[2] * s * 1.2 * out];
+            b.card(cards, shade(tint, 0.74 + 0.13 * (y + 1) * out + r() * 0.08), s * r.between(0.62, 1), spot, n, r() * 360);
+          }
         }
-      if (b.low) return;
-      // Loose leaves break up the outline.
-      const list = [],
-        leaf = wide ? h * 0.009 : h * 0.012,
-        d = () => r.between(-1, 1) * leaf;
-      for (const c of clumps)
-        for (const i of seq(wide ? 95 : 60)) {
-          const y = r.between(-0.85, 1),
-            a = r() * Math.PI * 2,
-            q = Math.sqrt(1 - y * y);
-          const n: Vec = [Math.sin(a) * q, y, Math.cos(a) * q],
-            o = n.map((v, k) => c.at[k] + v * c.r[k] * 1.06);
-          list.push({
-            points: [
-              [o[0] - n[2] * leaf * 1.5 + d(), o[1], o[2] + n[0] * leaf * 1.5],
-              [o[0] + n[0] * leaf, o[1] + n[1] * leaf - leaf, o[2] + n[2] * leaf + d()],
-              [o[0] + n[2] * leaf * 1.5, o[1] + d(), o[2] - n[0] * leaf * 1.5],
-              [o[0] + n[0] * leaf * 0.7, o[1] + n[1] * leaf + leaf, o[2] + n[2] * leaf * 0.7 + d()],
-            ] as Vec[],
-            normal: [n[0] * 0.7, n[1] * 0.7 + 0.4, n[2] * 0.7] as Vec,
-            color: shade(tints[c.tone], 0.84 + 0.07 * (y + 1) + r() * 0.12),
-          });
-        }
-      b.shards(list);
     },
   ),
   bush: part('A round garden bush, optionally flowering', { size: length(1.4, 0.3, 6), color: color('#4c8a3f'), flowers: hex.optional() }, (b, p) => {

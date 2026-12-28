@@ -63,7 +63,7 @@ export function material(name: SurfaceName, prints: Texture | null): Material {
     m.onBeforeCompile = drained;
     m.customProgramCacheKey = () => 'place';
   } else {
-    m = new MeshStandardMaterial({ vertexColors: true, map, bumpMap: s.bump ? map : null, bumpScale: s.bump ?? 1, ...(s.both && { side: DoubleSide }), roughness: s.rough, metalness: s.metal ?? 0 });
+    m = new MeshStandardMaterial({ vertexColors: true, map, bumpMap: s.bump ? map : null, bumpScale: s.bump ?? 1, ...(s.both && { side: DoubleSide }), ...(s.cut && { alphaTest: 0.4 }), roughness: s.rough, metalness: s.metal ?? 0 });
     m.onBeforeCompile = s.kind === 'lit' ? litWindow : drained;
     m.customProgramCacheKey = () => (s.kind === 'lit' ? 'place-lit' : 'place');
   }
