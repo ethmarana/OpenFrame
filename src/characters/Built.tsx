@@ -458,7 +458,7 @@ export function BuiltArm({ look, cloth, side }: { look: Look; cloth: Cloth; side
 
 // `length` reaches from the hip to the ankle and changes a little with each step.
 type LegPart = 'leg' | 'thigh' | 'shin'; // a bent knee draws the leg in two
-export function BuiltLeg({ look, cloth, length, part = 'leg', lap = 0 }: { look: Look; cloth: Cloth; length: number; part?: LegPart; lap?: number }) {
+export function BuiltLeg({ look, cloth, length, part = 'leg', lap = 0, bend = 0 }: { look: Look; cloth: Cloth; length: number; part?: LegPart; lap?: number; bend?: number }) {
   const { bottoms, skin, shoes } = look;
   const k: Vec = [1, length / 2, 1];
   if (bottoms.style === 'trousers' || bottoms.style === 'overalls')
@@ -470,12 +470,15 @@ export function BuiltLeg({ look, cloth, length, part = 'leg', lap = 0 }: { look:
     );
   // A skirt covers the thighs when sitting. A tiered one also has a lining.
   const lining = !bottoms.ruffles ? 0.4 : part === 'thigh' ? length : 0.92;
-  const cut = Math.min(length, bottoms.style === 'shorts' ? 1.08 : lining + 1.5 * Math.min(1, lap));
+  const cut = Math.min(length, bottoms.style === 'shorts' ? 1.08 : lining + (bottoms.ruffles ? 0 : 1.5 * Math.min(1, lap)));
+  // Over a sharply bent knee the lining comes down the front of the shin.
+  const fall = bottoms.ruffles && part === 'shin' ? 0.62 * Math.min(1, Math.max(0, (bend - 0.5) / 0.8)) : 0;
   const sock = shoes.socks && part !== 'thigh' ? (bottoms.style === 'skirt' ? 0.92 : 0.5) : 0;
   return (
     <>
-      <Limb at={[0, -0.02, 0]} size={[0.945, 1.95, 0.943]} scale={k} radius={0.06} color={skin} />
+      {(part !== 'thigh' || cut < length) && <Limb at={[0, -0.02, 0]} size={[0.945, 1.95, 0.943]} scale={k} radius={0.06} color={skin} />}
       {part !== 'shin' && <Limb at={[0, length / 2 - cut / 2, 0]} size={[0.99, cut, 0.988]} map={cloth.bottom} />}
+      {fall > 0.02 && <Limb at={[0, length / 2 - fall / 2, 0]} size={[0.995, fall, 0.993]} map={cloth.bottom} />}
       {/* Sitting, the hem of a skirt falls over the knees. */}
       {bottoms.style === 'skirt' && !bottoms.ruffles && part === 'shin' && lap > 0.5 && <Limb at={[0, length / 2 - 0.26, 0]} size={[1.0, 0.54, 1.0]} map={cloth.bottom} />}
       {bottoms.style === 'shorts' && part !== 'shin' && (

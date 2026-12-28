@@ -24,7 +24,7 @@ export const cast: Entry[] = [
     look: {
       skin: '#f6c6a6', height: 0.96, head: 1.16, body: 'waist',
       face: { eyes: 'round', iris: '#7f9c82', lashes: true, brows: 'thin', browColor: '#704127', blush: true, lips: '#813f40' },
-      hair: { style: 'ringlets', color: '#ffd289', roots: '#a9743f' },
+      hair: { style: 'ringlets', color: '#ffcb86', roots: '#a96f3f', volume: 1.35 },
       top: { style: 'sundress', color: '#fde6c4', trim: '#fff0d8', sleeves: 'none', pattern: 'crinkle' },
       bottoms: { style: 'skirt', color: '#fde6c4', ruffles: true, pattern: 'crinkle' },
       shoes: { style: 'slippers', color: '#f0dcb8', sole: '#b98352', accent: '#f0dcb8' },

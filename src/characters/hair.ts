@@ -359,8 +359,8 @@ function ringlets(length: number, v: number, clear: { front: number; back: numbe
       list.push(ringlet({ over: over.map(([x, y, w]) => [d * x, y, w]), r: 0.055, width: 0.105 - 0.012 * i, slim: 0.65, front: 0.75, pitch: 0.24, start: 0.66, hand: d, seed: s, shade: 0.98 + 0.2 * wild(s + 2), clear }));
     }
     // Swept from the parting across the corners of the forehead, in overlapping
-    // pieces. Each ends in a small curl beside the cheek; the last are only wisps.
-    for (const [i, [far, low, wide, up]] of ([[0.98, -0.62, 0.115, 0.13], [0.9, -0.52, 0.11, 0.06], [0.84, -0.4, 0.085, 0.01], [0.79, -0.42, 0.03, -0.03]] as const).entries()) {
+    // pieces that end in a point under the curls; the last ones are curled wisps.
+    for (const [i, [far, low, wide, up]] of ([[1.02, -0.3, 0.115, 0.1], [0.94, -0.26, 0.115, 0.02], [0.86, -0.22, 0.1, -0.05], [0.74, -0.42, 0.035, -0.09]] as const).entries()) {
       const s = 4900 + i * 7 + d;
       const over = ([[0.02, 0.5, 0], [0.23, 0.42, 0.035], [0.5, 0.26, 0.05], [far - 0.06, 0.06, 0.045], [far + 0.09, low / 2, 0.06], [far + 0.05, low, 0.07]] as const).map(
         ([a, y, o], j) => {
@@ -368,7 +368,7 @@ function ringlets(length: number, v: number, clear: { front: number; back: numbe
           return add(p, outward(p), o + 0.01 * i);
         },
       );
-      list.push(ringlet({ over: [onScalp([d * 0.01, 0.6, 0.4]), ...over], r: 0.035 + 0.2 * wide, width: wide, slim: wide > 0.08 ? 0.5 : 0.8, pitch: 0.2 + 0.3 * wide, start: 0.9 + 0.08 * (i % 3), hand: d, seed: s, clear, shade: 1.02 + 0.24 * wild(s) }));
+      list.push(ringlet({ over: [onScalp([d * 0.01, 0.6, 0.4]), ...over], r: 0.035 + 0.2 * wide, width: wide, slim: wide > 0.08 ? 0.5 : 0.8, pitch: 0.2 + 0.3 * wide, start: i < 3 ? 1.6 : 0.95, hand: d, seed: s, clear, shade: 1.02 + 0.24 * wild(s) }));
     }
   }
   // One down the middle of the back, over the parting.

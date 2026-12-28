@@ -187,7 +187,8 @@ function Body({
       {legs.map(({ top, knee, ankle, foot, pitch }, n) => {
         // How far a bent leg runs past the knee, so that no notch opens at the corner.
         const lean = (a: Vec, b: Vec) => Math.atan2(b[2] - a[2], a[1] - b[1]);
-        const corner = knee ? 0.13 + 0.35 * (1 - Math.cos(lean(top, knee) - lean(knee, ankle))) : 0;
+        const bend = knee ? lean(top, knee) - lean(knee, ankle) : 0;
+        const corner = knee ? 0.13 + 0.35 * (1 - Math.cos(bend)) : 0;
         const spans = knee ? ([[top, knee, 'thigh'], [knee, ankle, 'shin']] as const) : ([[top, ankle, 'leg']] as const);
         return (
           <group key={n}>
@@ -201,7 +202,7 @@ function Body({
                 <group key={part} position={from.map((v, i) => (v + to[i]) / 2 / unit) as Vec} rotation={turn}>
                   <group position={[0, slip, 0]}>
                     {look && cloth ? (
-                      <BuiltLeg look={look} cloth={cloth} length={length} part={part} lap={lap} />
+                      <BuiltLeg look={look} cloth={cloth} length={length} part={part} lap={lap} bend={bend} />
                     ) : (
                       <B at={[0, 0, 0]} size={[0.985, length, 0.983]} color={pant} radius={0.027} />
                     )}
