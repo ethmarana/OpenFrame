@@ -112,7 +112,7 @@ export function evaluate({ project, shots }: CompiledScene, frame: number) {
       scale,
       m,
       treadmill,
-      town: project.characterStyle !== 'classic' || model === 'chef' || treadmill !== null,
+      town: project.characterStyle !== 'classic' || model === 'chef' || model === 'dino' || treadmill !== null,
       held: held(id),
       speaking: shot.speaker === id,
     };

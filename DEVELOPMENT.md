@@ -204,6 +204,12 @@ Reordered on 2026-12-28 around the owner's pipeline and the visual target. It re
 - Samples comparing them are in `output/voices/` (local only). On hold at the owner's request.
 - The target's narrator is unidentified. The clip mixes music and several voices, so a pitch comparison was inconclusive, and web searches found nothing.
 
+## Main character
+
+`dino`, in `src/characters/Dino.tsx`: a teenage boy with messy black hair, a green shirt and a green dinosaur hat. First version built 2026-12-28; **waiting for the owner's approval**, and he has no name yet. The hat follows `references/main_hat_reference.png` and the face follows `references/face_reference.jpeg` (both local only). It is modeled from scratch in code, with no outside files or textures.
+
+He uses the Town rig, so every existing action works, and the director casts him as the lead unless the script describes someone else. Package E should keep his look when it moves characters into the library.
+
 ## Parallel work plan
 
 How the roadmap splits between subagents. Rules for the lead and the agents are in CLAUDE.md under SUBAGENTS. Nothing here has started.

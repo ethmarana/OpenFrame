@@ -7,7 +7,7 @@ export const MAX_SECONDS = 120;
 export const MAX_FRAMES = MAX_SECONDS * FPS;
 export const MAX_SHOTS = 60;
 export const MIN_SHOT = 15;
-export const actors = ['avi', 'echo', 'luna', 'kit', 'milo', 'chef'] as const;
+export const actors = ['avi', 'echo', 'luna', 'kit', 'milo', 'chef', 'dino'] as const;
 export const locations = ['harbor', 'pines', 'roof', 'square', 'sunset', 'bakery'] as const;
 export const actions = [
   'idle',

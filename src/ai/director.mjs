@@ -6,6 +6,7 @@ import { pieceText, wording } from './script.mjs';
 
 export const MAX_SCRIPT = 12000;
 const cast = {
+  dino: 'the main character, a teenage boy with messy black hair, a green dinosaur hat and a green shirt',
   avi: 'pilot with a red scarf',
   echo: 'robot',
   luna: 'girl in a cat hood',
@@ -111,7 +112,7 @@ export const instructions = () =>
       MAX_SHOTS +
       ' scenes.',
     '`speaker` is empty for the narrator. Set it to a character id only when the script says that character speaks those words aloud. Never mix narrator and character pieces in one scene.',
-    'Models: ' + list(cast) + '. If the script names one of these, use it. Otherwise pick the closest and list the character in `missing`. Give each character one id and keep it throughout.',
+    'Models: ' + list(cast) + '. If the script names one of these, use it. Use dino for the lead, and for a narrator who says "I", unless the script clearly describes someone else. Otherwise pick the closest and list the character in `missing`. Give each character one id and keep it throughout.',
     'Locations: ' + list(sets) + '. Pick the closest. In `missing`, briefly name every place, character or effect the script asks for that has no good match.',
     'Build props in `objects` from 1 to 12 colored parts. Colors are hex like #e23b34. Units are about a third of a character: characters are 2.9 tall and 1.9 wide, an apple is 0.4. Part x, y, z offset the center of its base from the center of the object base. An object starts in the hand of `holder`, or on the ground at x, z in `location` if `holder` is empty.',
     'Stage: x runs left to right from -3 to 3, z from -3 (far) to 1 (near), and the camera looks from the front. Keep characters 2 or more apart in x. `facing` is degrees: 0 faces the camera, 90 faces right, -90 left. Set `stay` true to keep a character where they last stood in this location. Put only characters who should be visible in `cast`.',

@@ -1,6 +1,7 @@
 import { Vector2 } from 'three';
 import { Block as B } from '../Blocks';
 import { EchoHead } from './Echo';
+import { DinoHat } from './Dino';
 import { Toque } from './Chef';
 import { looks } from './wardrobe';
 import { TownFace } from './TownFace';
@@ -106,6 +107,17 @@ export function TownHead({
 }) {
   const { skin, hair } = looks[who];
   if (who === 'echo') return <EchoHead m={m} frame={frame} />;
+  if (who === 'dino')
+    return (
+      <>
+        <mesh castShadow receiveShadow>
+          <latheGeometry args={[profile, 64]} />
+          <meshStandardMaterial color={skin} roughness={0.87} />
+        </mesh>
+        <TownFace who={who} m={m} frame={frame} open={open} />
+        <DinoHat />
+      </>
+    );
   return (
     <>
       <mesh castShadow receiveShadow>

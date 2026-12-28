@@ -62,6 +62,36 @@ export function TownFace({
       c.strokeStyle = color;
       c.stroke();
     }
+    // The main character follows the face reference: solid oval eyes, a thin smile.
+    if (who === 'dino') {
+      const look = 9 * m.headYaw;
+      for (const d of [-1, 1]) {
+        const x = d * 45 + look;
+        if (m.blink) line(x - 17, 12, x, 21, x + 17, 12, 6.5);
+        else {
+          oval(x, 13 - 4 * s, 13.5 + 3 * s, 25 + 4 * s, ink);
+          oval(x + 3.5, 3 - 5 * s, 4, 6, '#ffffff');
+        }
+        line(x - 19, -28 - 9 * s + 3 * d, x, -37 - 10 * s, x + 19, -28 - 9 * s - 3 * d, 7);
+      }
+      const talk = Math.max(open, 0.7 * m.dance);
+      if (s > 0.5) oval(look * 0.6, 72, 13, 17, ink);
+      else if (talk > 0.12) {
+        const h = 9 + 24 * talk;
+        c.beginPath();
+        c.moveTo(-27, 60);
+        c.quadraticCurveTo(0, 68, 27, 60);
+        c.bezierCurveTo(24, 62 + h, -24, 62 + h, -27, 60);
+        c.fillStyle = ink;
+        c.fill();
+        c.save();
+        c.clip();
+        oval(0, 64 + h, 17, 10, '#e8676a');
+        c.restore();
+      } else line(-29, 60, 0, 84, 29, 60, 6.5);
+      texture.needsUpdate = true;
+      return;
+    }
     const gaze = Math.sin(frame * 0.075) * 1.6 + 12 * m.headYaw;
     for (const d of [-1, 1]) {
       const x = d * (51 + s * 3),

@@ -3,6 +3,7 @@ import type { Shot } from '../timeline';
 import { Block as B } from '../Blocks';
 import { looks, palette } from './wardrobe';
 import { ChefJacket } from './Chef';
+import { DinoShirt } from './Dino';
 import { TownHead } from './TownHead';
 import { Palm } from './Palm';
 import { sides, type Cast, type Motion } from './shared';
@@ -16,6 +17,8 @@ function Jacket({ who, coat, label }: { who: Cast; coat: string; label: string }
       <B at={[0, 0, 0]} size={[1.985, 1.997, 1]} radius={0.038} color={coat} />
       {who === 'chef' ? (
         <ChefJacket />
+      ) : who === 'dino' ? (
+        <DinoShirt />
       ) : (
         <>
           <B at={[0, 0, 0.506]} size={[0.035, 1.92, 0.016]} color="#303341" />
