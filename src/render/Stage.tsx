@@ -11,9 +11,18 @@ import type { Snapshot } from '../scene/evaluate';
 // Imported model files are served beside the bundle.
 const fileOf = (item?: LibraryItem) =>
   item?.model.type === 'gltf' ? staticFile('library/' + item.model.file) : undefined;
-type Shown = Pick<Snapshot['objects'][number], 'parts' | 'item' | 'text' | 'screen' | 'tiles' | 'grown'>;
+type Shown = Pick<Snapshot['objects'][number], 'parts' | 'item' | 'text' | 'screen' | 'tiles' | 'grown' | 'lay'>;
 type Live = { clock: number; talking: { id?: string; open: number } }; // what moves on a screen
-function SceneThing({ parts, item, text, screen, tiles, grown, held, live }: Shown & { held?: boolean; live: Live }) {
+type Showing = Shown & { held?: boolean; live: Live };
+function SceneThing({ lay, ...thing }: Showing) {
+  if (!lay) return <Standing {...thing} />;
+  return (
+    <group position={lay} rotation={[-Math.PI / 2, 0, 0]}>
+      <Standing {...thing} />
+    </group>
+  );
+}
+function Standing({ parts, item, text, screen, tiles, grown, held, live }: Omit<Showing, 'lay'>) {
   const showing = { frame: live.clock, kind: screen, text, tiles, grown, talking: live.talking };
   if (!item) return parts ? <Thing parts={parts} showing={showing} /> : null;
   return (
@@ -37,12 +46,21 @@ export function Stage({ snapshot, open }: { snapshot: Snapshot; open: number }) 
       ))}
       {actors.map((a) => {
         const running = a.treadmill !== null;
+        const wornOn = (bone: 'torso' | 'head') =>
+          a.worn
+            .filter((o) => o.bone === bone)
+            .map((o) => (
+              <group key={o.id} position={o.at} scale={o.scale}>
+                <SceneThing {...o} live={live} />
+              </group>
+            ));
         const rig = {
           m: a.m,
           frame: local,
           label: shot.label,
           actor: a.model,
           color: a.color,
+          worn: a.worn.length ? { torso: wornOn('torso'), head: wornOn('head') } : undefined,
           held: a.held.length ? (
             // Objects keep their own size in a larger or smaller hand.
             <group scale={1 / a.scale}>

@@ -46,6 +46,7 @@ export function stage(place: Place, set?: PlaceSet, limit = Infinity) {
   };
   const view = place.view;
   const b = new Builder(view && viewMatrix(view));
+  if (place.cleared) b.cleared = new Set(place.cleared);
   const levels = (x: number, z: number, detail: number, reach: number, scale: number) => (at: [number, number, number], wide: number) => {
     const d = Math.max(0, Math.hypot(at[0] - x, at[2] - z) - wide);
     return d > reach ? null : d > detail * 2 + 4 / scale ? 'far' : d > detail ? 'low' : 'full';
@@ -99,15 +100,22 @@ export function hiddenLayers({ walls, depths }: Pick<Staged, 'walls' | 'depths'>
     else hidden.add(beyond);
     if (nearest < (depths[by] ?? 0) + 0.35) hidden.add(by);
   }
+  for (const a of ['north', 'south'] as const)
+    for (const b of ['east', 'west'] as const) {
+      const [p, q] = [hidden.has(a), hidden.has(b)];
+      if (!p || q) hidden.add(`beyond_${a}_${b}`);
+      if (!q || p) hidden.add(`beyond_${b}_${a}`);
+      if (!p || !q) hidden.add(`corner_${a}_${b}`);
+    }
   return hidden;
 }
+export const raisedBy = (height: number, tallest: number) => Math.max(0, Math.ceil((tallest * 3.1 + 0.9 - height) * 2) / 2);
 // The room as it is around someone taller than it was built for: walls and
 // ceiling go up, and what hangs from the ceiling goes with it.
 export function raise<T extends { parts: Placed[] }>(place: T, tallest: number): T {
   const rooms = place.parts.filter((p) => p.part === 'room'),
-    height = Math.max(0, ...rooms.map((p) => p.size[1])),
-    up = rooms.length ? Math.ceil((tallest * 3.1 + 0.9 - height) * 2) / 2 : 0;
-  if (up <= 0) return place;
+    up = rooms.length ? raisedBy(Math.max(0, ...rooms.map((p) => p.size[1])), tallest) : 0;
+  if (!up) return place;
   const parts = place.parts.map((p): Placed =>
     p.part === 'room' ? { ...p, size: [p.size[0], p.size[1] + up, p.size[2]] } : p.on === 'top' ? { ...p, at: [p.at[0], p.at[1] + up, p.at[2]] } : p,
   );

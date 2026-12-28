@@ -215,7 +215,8 @@ test('heads follow a jump and an insert finds a held object', () => {
   assert.ok(subject.at[1] > 1 && subject.at[0] < -2);
   const raised = [{ ...cube[0], at: [0, 1.1, 0] }];
   const shelf = scene([{ camera: { type: 'insert', target: 'box' } }], {
-    objects: [{ id: 'box', at: [1, 0, 0], parts: raised }],
+    objects: [{ id: 'box', at: [0, 0, 2], parts: raised }],
   });
-  assert.deepEqual(evaluate(shelf, 0).subjects[0].at, [1, 1.1, 0]);
+  // Its parts were drawn above its origin, and it still stands on the ground.
+  assert.deepEqual(evaluate(shelf, 0).subjects[0].at, [0, 0, 2]);
 });

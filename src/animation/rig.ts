@@ -28,12 +28,12 @@ export function turnX([x, y, z]: Vec, a: number): Vec {
     s = Math.sin(a);
   return [x, y * c - z * s, y * s + z * c];
 }
-function turnY([x, y, z]: Vec, a: number): Vec {
+export function turnY([x, y, z]: Vec, a: number): Vec {
   const c = Math.cos(a),
     s = Math.sin(a);
   return [x * c + z * s, y, z * c - x * s];
 }
-function turnZ([x, y, z]: Vec, a: number): Vec {
+export function turnZ([x, y, z]: Vec, a: number): Vec {
   const c = Math.cos(a),
     s = Math.sin(a);
   return [x * c - y * s, x * s + y * c, z];
@@ -69,6 +69,37 @@ export function reach(to: Vec, side: number): Arm {
     spread: Math.asin(clamp(x, -1, 1)) + SPLAY * side,
     shift: [x * give, y * give, z * give],
   };
+}
+// How far up its own axis something has to be moved to stand on a hand instead of in
+// it. `base` is its room around the point it is held by, `turn` its pitch and yaw.
+export function clearOf(arm: Arm, side: number, at: Vec, [pitch, yaw]: number[], { min, max }: { min: Vec; max: Vec }) {
+  const spin = (v: Vec) => turnX(turnY(v, yaw), pitch);
+  const swung = (v: Vec) => turnX(turnZ(v, arm.spread - SPLAY * side), arm.swing);
+  const units: Vec[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  const [mine, theirs] = [units.map(spin), units.map(swung)];
+  // Only the lower end matters: the rest is above the hand already.
+  const top = Math.min(max[1], min[1] + 0.3);
+  const half: Vec = [(max[0] - min[0]) / 2, (top - min[1]) / 2, (max[2] - min[2]) / 2];
+  const middle = spin([(min[0] + max[0]) / 2, (min[1] + top) / 2, (min[2] + max[2]) / 2]);
+  const end = handOf(arm, side),
+    back = swung([0, 0.45, 0]);
+  const block: Vec = [HALF - 0.01, 0.45, HALF - 0.01];
+  const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a: Vec, b: Vec): Vec => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const axes = [...mine, ...theirs, ...mine.flatMap((a) => theirs.map((b) => cross(a, b)))].filter((v) => Math.hypot(...v) > 0.05);
+  // Apart as soon as one axis separates them; find the nearest place where one does.
+  let least = Infinity;
+  for (const raw of axes) {
+    const far = Math.hypot(...raw),
+      axis = raw.map((v) => v / far) as Vec;
+    const span = mine.reduce((n, v, k) => n + Math.abs(dot(v, axis)) * half[k], 0) + theirs.reduce((n, v, k) => n + Math.abs(dot(v, axis)) * block[k], 0) - 0.015;
+    const gap = dot([at[0] + middle[0] - end[0] - back[0], at[1] + middle[1] - end[1] - back[1], at[2] + middle[2] - end[2] - back[2]], axis);
+    if (Math.abs(gap) >= span) return 0;
+    const speed = dot(mine[1], axis);
+    if (Math.abs(speed) < 1e-3) continue;
+    least = Math.min(least, (Math.sign(speed) * span - gap) / speed);
+  }
+  return least === Infinity ? 0 : Math.max(0, least);
 }
 // How far to bend at the waist so that a hand gets to a point in character space.
 export function lean(to: Vec, side: number, hip: Vec = [0, HIP, 0]) {
