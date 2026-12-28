@@ -1,4 +1,4 @@
-import { BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, RepeatWrapping, Shape, SRGBColorSpace } from 'three';
+import { BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Matrix4, RepeatWrapping, Shape, SRGBColorSpace, Vector3 } from 'three';
 import { rnd } from './shared.ts';
 import type { Look } from './look.ts';
 
@@ -359,6 +359,11 @@ export function slab(w: number, h: number, d: number, radius: number, wide: (v: 
   return g;
 }
 
+const pleat = [0, 0.7, 1, 0.55];
+// How far each row of a tiered skirt stands out: two gathered tiers, one over the other.
+const tiers = [0, 0, 0, 0, 0.015, 0.05, 0.09, 0.14, 0, 0, 0, 0, 0.015, 0.045, 0.08, 0.11, 0.14];
+const scallops = (a: number) => 0.23 * Math.cos(18 * a) - 0.36;
+
 // Pleated cloth hanging from the waist. The hem is wider than the waist.
 export function skirtMesh(length: number, flare: number, ruffles = false) {
   const p: number[] = [],
@@ -374,10 +379,10 @@ export function skirtMesh(length: number, flare: number, ruffles = false) {
       const [s, c] = [Math.sin(a), Math.cos(a)];
       // A rounded rectangle that fits around the hips.
       const box = Math.pow(Math.pow(Math.abs(s), 7) + Math.pow(Math.abs(c), 7), -1 / 7);
-      const fold = [0, 0.7, 1, 0.55][i % 4] * 0.05 * (0.25 + 0.75 * u);
+      const fold = pleat[i % 4] * 0.05 * (0.25 + 0.75 * u);
       const inside = j > rows ? -0.07 : 0; // turn the hem under
-      const tier = ruffles ? [0, 0, 0, 0, 0.015, 0.05, 0.09, 0.14, 0, 0, 0, 0, 0.015, 0.045, 0.08, 0.11, 0.14][Math.min(j, rows)] : 0;
-      const scallop = tier * (0.23 * Math.cos(18 * a) - 0.36);
+      const tier = ruffles ? tiers[Math.min(j, rows)] : 0;
+      const scallop = tier * scallops(a);
       const out = 1 + flare * u + tier;
       p.push(s * box * (1.015 + inside) * (1 + flare * 0.42 * u + tier * 0.46) + s * fold, -length * u + scallop, c * box * (0.52 + inside) * out + c * fold);
       uv.push((i / around) * 6, -length * u);
@@ -440,40 +445,84 @@ export function layOver(g: BufferGeometry, rest: Float32Array, deep: number, leg
   g.computeVertexNormals();
 }
 
-// The same skirt on a seat: over the lap, and down over the knees. The thighs run
-// from `hip` to `knee` along -y in the skirt's space, with the shins toward -z.
-export function overLap(g: BufferGeometry, rest: Float32Array, deep: number, hip: [y: number, z: number], knee: [y: number, z: number], k: number) {
+// Points of the torso, as [y, z], in the space of its skirt.
+export const inSkirt = (lap: number, hem: number) => (y: number, z: number): [y: number, z: number] => [
+  Math.cos(lap) * (y - hem) - Math.sin(lap) * z,
+  Math.sin(lap) * (y - hem) + Math.cos(lap) * z,
+];
+
+// The same skirt on a seat. It lies flat on the thighs, from where they meet the belly,
+// turns with the knees and falls in front of the shins. `legs` run from hip over knee to
+// ankle in the skirt's space, `at` brings points of the torso there, and `k` is how
+// far she has sat down. `slim` is how much narrower the waist is than the hips.
+export function overLap(g: BufferGeometry, deep: number, own: [number, number, number][][], at: ReturnType<typeof inSkirt>, k: number, slim = 0) {
   const p = g.attributes.position.array as Float32Array;
-  const row = 3 * (g.userData.around as number);
-  const ease = (a: number, b: number, x: number) => {
-    const u = Math.min(1, Math.max(0, (x - a) / (b - a)));
-    return u * u * (3 - 2 * u);
-  };
-  const front = 0.53 - knee[0], // the front of the shins
-    fall = 0.42, // how far the hem hangs below the lap
-    whole = -rest[rest.length - 2]; // length of the cloth
-  let reach = 0;
-  for (let i = 0; i < p.length; i += 3) {
-    if (i % row === 0) {
-      reach = 0;
-      for (let j = i + 2; j < i + row; j += 3) reach = Math.max(reach, rest[j]);
+  const around = g.userData.around as number,
+    rows = tiers.length - 1;
+  // Everything is worked out square to the hips, because the body can turn over them.
+  const [one, two] = own[0][0][0] > own[1][0][0] ? own : [own[1], own[0]];
+  const across = new Vector3(...one[0]).sub(new Vector3(...two[0])).normalize();
+  const down = new Vector3(0, 1, 0).addScaledVector(across, -across.y).normalize();
+  const square = new Matrix4().makeBasis(across, down, across.clone().cross(down)),
+    into = square.clone().transpose();
+  const turned = (x: number, y: number, z: number) => new Vector3(x, y, z).applyMatrix4(into).toArray();
+  const legs = [one, two].map((leg) => leg.map((q) => turned(...q)));
+  const center = (legs[0][0][0] + legs[1][0][0]) / 2;
+  const [belly, back, foot] = [at(0, 0.45), at(0, -0.53), at(-1, -0.53)].map(([y, z]) => turned(0, y, z).slice(1) as [number, number]);
+  const [dy, dz] = [back[0] - foot[0], back[1] - foot[1]]; // up the torso
+  const sides = legs.map(([hip, knee, ankle]) => {
+    const [thigh, shin] = [Math.hypot(knee[1] - hip[1], knee[2] - hip[2]), Math.hypot(ankle[1] - knee[1], ankle[2] - knee[2])];
+    const a = [(knee[1] - hip[1]) / thigh, (knee[2] - hip[2]) / thigh], // along the thigh
+      b = [(ankle[1] - knee[1]) / shin, (ankle[2] - knee[2]) / shin]; // and down the shin
+    const n = [a[1], -a[0]];
+    // How far along the thigh, at a height over its middle, a plane of the torso crosses it.
+    const cross = ([y, z]: [number, number], high: number) =>
+      ((y - hip[1] - n[0] * high) * dz - (z - hip[2] - n[1] * high) * dy) / Math.min(-0.35, a[0] * dz - a[1] * dy);
+    // The corner of the knee: the outsides of thigh and shin meet on this line.
+    const half = 1 + a[0] * b[0] + a[1] * b[1];
+    const corner = [(a[1] + b[1]) / Math.max(0.4, half), -(a[0] + b[0]) / Math.max(0.4, half)];
+    return (t: number, turn: number, high: number) => {
+      // From the belly, or at the sides from behind the hips,
+      const [front, rear] = [Math.min(0.7 * thigh, Math.max(-0.2, cross(belly, high))), Math.max(-0.9, Math.min(0, cross(back, high)))];
+      const from = rear + (front - rear) * Math.min(1, Math.max(0, (turn - 0.85) / 0.1));
+      const s = [0, 1].map((i) => hip[i + 1] + a[i] * from + n[i] * high);
+      // over the lap to the knee,
+      const m = [0, 1].map((i) => knee[i + 1] + corner[i] * high);
+      const lap = (m[0] - s[0]) * a[0] + (m[1] - s[1]) * a[1],
+        // Behind a sharply bent knee there is no room for the hem.
+        fall = Math.max(Math.min(0.5, 0.48 * shin) * (0.88 + 0.12 * turn), (m[0] - knee[1]) * b[0] + (m[1] - knee[2]) * b[1] + 0.02);
+      const e = [0, 1].map((i) => knee[i + 1] + b[i] * fall + (i ? -b[0] : b[1]) * high);
+      const down = Math.hypot(e[0] - m[0], e[1] - m[1]);
+      // and down to the hem, with a small round at the knee.
+      const way = t * (lap + down) - lap,
+        r = 0.07;
+      const bend = Math.abs(way) < r ? (way + r) ** 2 / (4 * r) : Math.max(0, way);
+      const [u, v] = [(bend - way) / Math.max(0.1, lap), bend / Math.max(0.1, down)];
+      return [0, 1].map((i) => m[i] + (s[i] - m[i]) * u + (e[i] - m[i]) * v);
+    };
+  });
+  const spot = new Vector3();
+  for (let j = 0; j <= rows + 1; j++)
+    for (let i = 0; i < around; i++) {
+      const q = 3 * (j * around + i);
+      const angle = (i / (around - 1)) * Math.PI * 2;
+      const [s, c] = [Math.sin(angle), Math.cos(angle)];
+      // A snug round the two legs, with the pleats and the tiers pressed flat.
+      const box = Math.pow(Math.pow(Math.abs(s), 12) + Math.pow(Math.abs(c), 12), -1 / 12);
+      const turn = c * box; // 1 on the lap, -1 on the seat
+      const tier = tiers[Math.min(j, rows)];
+      const out = j > rows ? 0.02 : 0.045 + 0.022 * pleat[i % 4] * (0.55 + 0.45 * c * c) + 0.42 * tier;
+      const x = s * box * (0.995 + out - slim * Math.max(0, 1 - j / 4) * (0.5 + turn / 2)),
+        high = turn * (turn > 0 ? 0.497 + out : 0.505);
+      const t = Math.min(1, j / rows) - 0.7 * tier * (0.55 * scallops(angle) - 0.2);
+      const [left, right] = sides.map((side) => side(t, turn, high));
+      const share = Math.min(1, Math.max(0, 0.5 + x / 0.3));
+      const [y, z] = [0, 1].map((n) => right[n] + (left[n] - right[n]) * share);
+      spot.set(center + x, y, z).applyMatrix4(square);
+      p[q] += (spot.x - p[q]) * k;
+      p[q + 1] += (spot.y - p[q + 1]) * k;
+      p[q + 2] += (spot.z / deep - p[q + 2]) * k;
     }
-    const turn = rest[i + 2] / (reach || 1); // 1 on the lap, -1 on the seat
-    // Underneath, the cloth ends behind the knees. Only the front hangs past them.
-    const edge = front - 1.1 * ease(0.25, -0.5, turn),
-      hang = ease(0.1, 0.75, turn);
-    const s = (-rest[i + 1] / whole) * (edge + fall * hang);
-    const along = Math.min(s, edge);
-    const u = Math.min(1, along / front);
-    const middle = hip[1] + (knee[1] - hip[1]) * u;
-    const puff = Math.max(0, reach - 0.53 - 0.146 * (-rest[i + 1] / whole)); // of the tiers
-    const over = Math.max(0, s - edge);
-    const y = -along - hang * Math.min(1, over * 6) * (0.08 + puff * 0.35),
-      z = middle + turn * (turn > 0 ? 0.55 + puff * 0.45 : 0.52) - over;
-    p[i] += (rest[i] * (1 - 0.06 * u) - p[i]) * k;
-    p[i + 1] += (y - p[i + 1]) * k;
-    p[i + 2] += (z / deep - p[i + 2]) * k;
-  }
   g.attributes.position.needsUpdate = true;
   g.computeVertexNormals();
 }
