@@ -1074,7 +1074,24 @@ function fisheye(shot: Shot, f: number, shake: number): View {
           }));
         }),
       );
-    const yaw = Math.atan2(straight[0], straight[2]);
+    let yaw = Math.atan2(straight[0], straight[2]);
+    // So near, little can stand in between: film a single face nearly from the front.
+    if (alone) {
+      const middle = find(shot.stage(shot.frames >> 1), first.id) ?? first;
+      const { center } = headOf(middle);
+      const front = middle.face ?? middle.facing;
+      const off = wrap(yaw - front);
+      const { people, objects } = shot.stage(shot.frames >> 1);
+      const full = [...(shot.scenery?.() ?? nothing), ...people.filter((s) => s.id !== first.id).map((s) => bodyBox(s, 0.6)), ...objects.filter((s) => s.object!.holder !== first.id).map(boxOf)];
+      const clear = (way: number) => {
+        const spot = add(center, axes({ yaw: way, pitch: 10 * deg }).back, 1.3 * first.scale);
+        return !full.some((b) => inside(b, spot, 0.15) || blocks(b, spot, center));
+      };
+      // Someone right in front leaves room only a little to the side, on either side.
+      const side = off < 0 ? -1 : 1;
+      const turns = [8, 16, 24, 32].flatMap((t) => [side * t * deg, -side * t * deg]).filter((t) => Math.abs(t) < Math.abs(off));
+      yaw = [...(Math.abs(off) <= 8 * deg ? [yaw] : []), ...turns.map((t) => front + t)].find(clear) ?? yaw;
+    }
     const pitch = Math.asin(clamp(straight[1] / far, -1, 1));
     const ways = [0, 14, 28, 40].map((up) => {
       const way = axes({ yaw, pitch: Math.min(pitch + up * deg, 48 * deg) }).back;

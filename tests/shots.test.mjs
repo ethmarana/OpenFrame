@@ -307,6 +307,11 @@ test('the fisheye rushes up to a face, bends the picture and sees the whole plac
     const beside = target.map((v, i) => v + [1.5, 0, 0][i]);
     assert.ok(Math.abs(project({ position, target, fov, bend }, beside).x - 0.5) > Math.abs(project({ position, target, fov }, beside).x - 0.5));
   }
+  for (const facing of [-120, -45, 30, 90]) {
+    const { camera } = look({ ...shot, characters: [{ id: 'a', at: [0, 0, 0], facing }, { id: 'b', at: [2.2 * Math.sin((facing * Math.PI) / 180), 0, 2.2 * Math.cos((facing * Math.PI) / 180)] }] }, 44);
+    const off = Math.abs(((Math.atan2(camera.position[0], camera.position[2]) * 180) / Math.PI - facing + 540) % 360 - 180);
+    assert.ok(off < 36, `the face from the front, ${off} degrees off`);
+  }
   // A raised fist never fills the picture.
   const wave = look({ ...shot, events: [{ do: 'act', action: 'gasp', who: 'a' }] }, 44);
   const eye = wave.camera.position;
