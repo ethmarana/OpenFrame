@@ -16,11 +16,12 @@ import {
 import type { CompiledScene } from '../scene/compile';
 import { evaluate, type Snapshot } from '../scene/evaluate';
 import { seq } from '../scenes/shared';
+import { headOf } from './camera';
 import { aimKey, levelAxes, pointsOf } from './light/aim';
 import { Footing } from './light/Footing';
 import { Leaves } from './light/Leaves';
 import { moodOf, setupOf, setups, treeless } from './light/moods';
-import { glowOf, nearest, practicals as builtIn, SHINING, type Practical } from './light/practicals';
+import { gentle, glowOf, nearest, practicals as builtIn, SHINING, type Practical } from './light/practicals';
 import { Pipeline } from './light/Pipeline';
 import { scenery } from './light/scenery';
 import { practicalsOf } from '../places/registry';
@@ -86,7 +87,8 @@ export function Light({ snapshot, scene: story, practicals }: Props) {
 
     const { back, side } = levelAxes(snapshot);
     const screens = snapshot.objects.flatMap((o) => glowOf(o.item?.model.type === 'parts' ? o.item.model.parts : [], o.at, o.facing, o.scale) ?? []);
-    const near = [...screens.slice(0, 2), ...nearest(sources, [middle.x, middle.y, middle.z])].slice(0, SHINING);
+    const faces = snapshot.subjects.filter((s) => !s.object).map((s) => headOf(s).center);
+    const near = [...screens.slice(0, 2), ...nearest(sources, [middle.x, middle.y, middle.z])].slice(0, SHINING).map((p) => gentle(p, faces));
 
     // Shadows follow the subject in whole shadow pixels, so edges never crawl.
     const reach = REACH * (size > 2 ? 2 : 1);

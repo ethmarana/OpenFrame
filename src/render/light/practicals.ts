@@ -19,6 +19,14 @@ export function nearest(all: readonly Practical[], subject: Vec): Practical[] {
   }));
 }
 
+// A lamp or screen lights the face next to it but never burns it out: it dims until
+// the nearest face gets no more than this. Matches the falloff in shaders.ts.
+const FACE = 1.1;
+export function gentle(p: Practical, faces: readonly Vec[]): Practical {
+  const near = Math.min(...faces.map((f) => Math.hypot(...p.at.map((v, i) => v - f[i]))));
+  return near === Infinity ? p : { ...p, power: Math.min(p.power, FACE * (near * near + 1)) };
+}
+
 // Screens light whoever sits in front of them. `list` is the parts of an object
 // standing at `at`; many screens shine as one light, a little in front of them.
 type Panel = { at: Vec; size: Vec; screen?: string };

@@ -3,7 +3,7 @@ import test from 'node:test';
 import { aimKey } from '../src/render/light/aim.ts';
 import { headingOf, keyHeading, towardLamps } from '../src/render/light/direction.ts';
 import { moodOf, setups } from '../src/render/light/moods.ts';
-import { nearest, practicals, SHINING } from '../src/render/light/practicals.ts';
+import { gentle, nearest, practicals, SHINING } from '../src/render/light/practicals.ts';
 import { compile } from '../src/scene/compile.ts';
 import { evaluate } from '../src/scene/evaluate.ts';
 import { lightings, moods, sceneSchema } from '../src/scene/schema.ts';
@@ -96,4 +96,12 @@ test('the key light holds for a whole shot, whatever the camera does', () => {
         assert.deepEqual(aimKey(evaluate(scene, start), setups[mood], practicals.square).toArray(), aim.toArray());
       }
     }
+});
+
+test('a screen or lamp next to a face never burns it out', () => {
+  const lamp = { at: [0, 0, 0], color: '#ffffff', power: 9 };
+  const on = (d) => gentle(lamp, [[d, 0, 0], [9, 0, 0]]).power / (d * d + 1);
+  for (const d of [0.2, 0.5, 1, 2, 4]) assert.ok(on(d) <= 1.1001, `${d}: ${on(d)}`);
+  assert.equal(gentle(lamp, [[4, 0, 0]]).power, 9, 'and lights the room as before');
+  assert.equal(gentle(lamp, []).power, 9);
 });
