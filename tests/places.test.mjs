@@ -127,7 +127,11 @@ test('a shot can use a place made for the project and stand people at its spots'
   assert.deepEqual(issues, []);
   assert.equal(shots[0].shot.place.name, 'Office');
   const seat = spotsOf('park_bench').find((s) => s.name === 'bench_left');
-  assert.deepEqual(shots[1].actors.get('dino').position.initial, seat.at);
+  // Seated: feet on the floor in front, hips at the height of the bench.
+  const [x, y, z] = shots[1].actors.get('dino').position.initial;
+  assert.ok(y === 0 && Math.abs(x - seat.at[0]) < 0.01 && z > seat.at[2] + 0.5);
+  const [act] = shots[1].actors.get('dino').acts;
+  assert.ok(act.action === 'sit' && act.start < -100 && act.seat === seat.at[1]);
   assert.ok(Math.abs(shots[1].actors.get('dino').facing.initial - (seat.facing * Math.PI) / 180) < 1e-9);
   assert.ok(Math.abs(shots[2].actors.get('dino').facing.initial - Math.PI / 2) < 1e-9);
 });
@@ -165,14 +169,22 @@ function meets(b, o, t) {
   }
   return false;
 }
-const someone = (x, scale = 1) => ({ id: 'a' + x, at: [x, 0, 0], scale, town: true, running: false, lift: 0 });
+const someone = (x, scale = 1) => ({
+  id: 'a' + x, at: [x, 0, 0], scale, town: true, running: false, lift: 0, facing: 0, tall: 3,
+  hands: [-1, 1].map((d) => [x + 0.72 * d * scale, scale, 0]),
+});
+// Where the camera goes during a shot of one second.
+const pathOf = (type, people, staged) => {
+  const shot = { type, targets: [], frames: 31, stage: () => ({ people, objects: [] }), scenery: () => staged.solids, round: true };
+  return [0, 7, 15, 23, 30].map((f) => shoot(shot, f).position);
+};
 const casts = { one: [someone(0)], two: [someone(-1.15), someone(1.15)], apart: [someone(-2), someone(2)], child: [someone(0, 0.68)] };
 function blockedShots(place, groups) {
   const found = [];
   for (const [name, people] of Object.entries(groups)) {
     const staged = stageOf(place, Math.max(...people.map((p) => p.scale)));
     for (const camera of ['wide', 'push', 'close', 'orbit', 'pull']) {
-      const eyes = [0, 0.25, 0.5, 0.75, 1].map((u) => shoot(camera, u, false, people, 0, 0).position);
+      const eyes = pathOf(camera, people, staged);
       const hidden = hiddenLayers(staged, eyes);
       const drawn = staged.buckets.filter((b) => !hidden.has(b.layer) && !['decal', 'glass'].includes(surfaces[b.surface].kind));
       for (const eye of eyes)
@@ -191,7 +203,7 @@ test('nothing comes between the ordinary cameras and one, two or small character
 test('walls and the furniture by them stay put for a whole shot', () => {
   const staged = stageOf(placeOf('bedroom'));
   // A close shot drifts toward the plant and cabinet by the south wall.
-  const eyes = [0, 0.5, 1].map((u) => shoot('close', u, false, casts.one, 0, 0).position);
+  const eyes = [[-0.4, 2.1, 5], [-0.2, 2.1, 5], [0, 2.1, 4.9]];
   assert.ok(hiddenLayers(staged, eyes).has('by_south'));
   assert.ok(!hiddenLayers(staged, eyes).has('north'));
   assert.ok(!hiddenLayers(staged, [[0, 2, -4]]).has('by_south'), 'seen from the bed they are there');
