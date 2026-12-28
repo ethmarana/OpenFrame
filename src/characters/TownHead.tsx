@@ -1,4 +1,6 @@
+import { useEffect, useMemo } from 'react';
 import { Vector2 } from 'three';
+import { hairline, hairMesh, styleLocks } from './hair';
 import { Block as B } from '../Blocks';
 import { EchoHead } from './Echo';
 import { Toque } from './Chef';
@@ -93,6 +95,16 @@ function Headwear({ who }: { who: Cast }) {
     </>
   );
 }
+// Short hair that follows the head and comes out from under a cap.
+function CapHair({ color }: { color: string }) {
+  const hair = useMemo(() => hairMesh(styleLocks('short', 1, 1, 0.34), hairline('short'), color), [color]);
+  useEffect(() => () => hair.dispose(), [hair]);
+  return (
+    <mesh castShadow receiveShadow geometry={hair}>
+      <meshStandardMaterial vertexColors roughness={0.6} />
+    </mesh>
+  );
+}
 export function TownHead({
   who,
   m,
@@ -112,35 +124,41 @@ export function TownHead({
         <latheGeometry args={[profile, 64]} />
         <meshStandardMaterial color={skin} roughness={0.87} />
       </mesh>
-      <B at={[0, 0.131, -0.247]} size={[1.308, 0.761, 0.839]} color={hair} radius={0.141} />
-      {sides.map((d) => (
-        <group key={d}>
-          <B
-            at={[d * 0.545, 0.195, 0.148]}
-            size={[0.215, 0.565, 0.419]}
-            turn={[0, -0.205 * d, 0.16 * d]}
-            color={hair}
-            radius={0.058}
-          />
+      {who === 'milo' || who === 'kit' ? (
+        <CapHair color={hair} />
+      ) : (
+        <>
+          <B at={[0, 0.131, -0.247]} size={[1.308, 0.761, 0.839]} color={hair} radius={0.141} />
+          {sides.map((d) => (
+            <group key={d}>
+              <B
+                at={[d * 0.545, 0.195, 0.148]}
+                size={[0.215, 0.565, 0.419]}
+                turn={[0, -0.205 * d, 0.16 * d]}
+                color={hair}
+                radius={0.058}
+              />
+              {who === 'luna' && (
+                <B
+                  at={[d * 0.6, -0.092, 0.265]}
+                  size={[0.205, 0.908, 0.283]}
+                  turn={[0, 0, d * 0.082]}
+                  color={hair}
+                  radius={0.074}
+                />
+              )}
+            </group>
+          ))}
           {who === 'luna' && (
             <B
-              at={[d * 0.6, -0.092, 0.265]}
-              size={[0.205, 0.908, 0.283]}
-              turn={[0, 0, d * 0.082]}
+              at={[-0.28, 0.302, 0.503]}
+              size={[0.365, 0.19, 0.125]}
+              turn={[0, -0.37, 0.203]}
               color={hair}
-              radius={0.074}
+              radius={0.047}
             />
           )}
-        </group>
-      ))}
-      {who !== 'chef' && who !== 'avi' && (
-        <B
-          at={[-0.28, 0.302, 0.503]}
-          size={[0.365, 0.19, 0.125]}
-          turn={[0, -0.37, 0.203]}
-          color={hair}
-          radius={0.047}
-        />
+        </>
       )}
       <TownFace who={who} m={m} frame={frame} open={open} />
       <Headwear who={who} />

@@ -20,15 +20,19 @@ export const cast: Entry[] = [
   {
     id: 'sophie',
     name: 'Sophie',
-    description: 'Default female lead and romantic interest. Long blonde ringlets, green eyes, frilly cream sundress and gold pendant.',
+    description: 'Default female lead and romantic interest. Long blonde corkscrew curls with a center parting, large gray-green eyes, tiered cream sundress with a bow, gold pendant and bracelet.',
     look: {
       skin: '#f6c6a6', height: 0.96, head: 1.16, body: 'waist',
-      face: { eyes: 'round', iris: '#43865a', lashes: true, brows: 'thin', browColor: '#704127', blush: true, lips: '#813f40' },
-      hair: { style: 'ringlets', color: '#efbf71' },
-      top: { style: 'sundress', color: '#ffeaca', trim: '#fff8e8', sleeves: 'none' },
-      bottoms: { style: 'skirt', color: '#ffedcf', ruffles: true },
-      shoes: { style: 'formal', color: '#f5deb8' },
-      accessories: [{ kind: 'necklace', color: '#fff5dc', trim: '#d59837' }],
+      face: { eyes: 'round', iris: '#7f9c82', lashes: true, brows: 'thin', browColor: '#704127', blush: true, lips: '#813f40' },
+      hair: { style: 'ringlets', color: '#ffce91', roots: '#d89b62', volume: 1.35 },
+      top: { style: 'sundress', color: '#fde6c4', trim: '#fff0d8', sleeves: 'none', pattern: 'crinkle' },
+      bottoms: { style: 'skirt', color: '#fde6c4', ruffles: true, pattern: 'crinkle' },
+      shoes: { style: 'slippers', color: '#f0dcb8', sole: '#b98352', accent: '#f0dcb8' },
+      accessories: [
+        { kind: 'pendant', color: '#f4f1ff', trim: '#dba544' },
+        { kind: 'drops', color: '#f7f2ea', trim: '#dba544' },
+        { kind: 'bracelet', trim: '#dba544' },
+      ],
     },
   },
   {
