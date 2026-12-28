@@ -25,6 +25,7 @@ Render a project with `npm run scene -- episodes/handover.json` (add `--full` fo
 **Persists across shots:** character scale and expression, position per location, object owner, position, location, scale and visibility. Gestures reset at each cut.
 
 **Decisions to keep**
+- Videos are narrator-only (owner's decision, 2026-12-28). Do not build character dialogue, per-character voices or multiple speakers per shot, even though CLAUDE.md lists them. One narrator voice per project is enough.
 - A file without `version` is version 1. Old files are never rewritten, and their audio still uses the original cue rules.
 - Event times are relative to the shot, in seconds. Late events are pulled inside a shortened shot so their result is not lost.
 - Sound cues come from the same compiled events as the picture.
@@ -32,7 +33,7 @@ Render a project with `npm run scene -- episodes/handover.json` (add `--full` fo
 
 **Limits of this step**
 - The desktop editor and AI director still work in version 1. Opening a v2 file in the editor gives an explanatory error.
-- One caption, and so one speaker, per shot. One narrator voice per project.
+- One caption per shot.
 - An actor can walk, gesture and carry at once, but plays one gesture at a time. Full channels are step 2.
 - Hand-overs switch owner at the midpoint; hands do not reach the exact object. No collision or path avoidance.
 - Wide groups or enlarged characters push the camera back, where the sets' fog washes them out. Raised arms can still leave the frame (step 6).
