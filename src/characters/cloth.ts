@@ -459,6 +459,44 @@ export function layOver(g: BufferGeometry, rest: Float32Array, deep: number, leg
   g.computeVertexNormals();
 }
 
+// The same skirt on a seat: over the lap, and down over the knees. The thighs run
+// from `hip` to `knee` along -y in the skirt's space, with the shins toward -z.
+export function overLap(g: BufferGeometry, rest: Float32Array, deep: number, hip: [y: number, z: number], knee: [y: number, z: number], k: number) {
+  const p = g.attributes.position.array as Float32Array;
+  const row = 3 * (g.userData.around as number);
+  const ease = (a: number, b: number, x: number) => {
+    const u = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return u * u * (3 - 2 * u);
+  };
+  const front = 0.53 - knee[0], // the front of the shins
+    fall = 0.42, // how far the hem hangs below the lap
+    whole = -rest[rest.length - 2]; // length of the cloth
+  let reach = 0;
+  for (let i = 0; i < p.length; i += 3) {
+    if (i % row === 0) {
+      reach = 0;
+      for (let j = i + 2; j < i + row; j += 3) reach = Math.max(reach, rest[j]);
+    }
+    const turn = rest[i + 2] / (reach || 1); // 1 on the lap, -1 on the seat
+    // Underneath, the cloth ends behind the knees. Only the front hangs past them.
+    const edge = front - 1.1 * ease(0.25, -0.5, turn),
+      hang = ease(0.1, 0.75, turn);
+    const s = (-rest[i + 1] / whole) * (edge + fall * hang);
+    const along = Math.min(s, edge);
+    const u = Math.min(1, along / front);
+    const middle = hip[1] + (knee[1] - hip[1]) * u;
+    const puff = Math.max(0, reach - 0.53 - 0.146 * (-rest[i + 1] / whole)); // of the tiers
+    const over = Math.max(0, s - edge);
+    const y = -along - hang * Math.min(1, over * 6) * (0.08 + puff * 0.35),
+      z = middle + turn * (turn > 0 ? 0.55 + puff * 0.45 : 0.52) - over;
+    p[i] += (rest[i] * (1 - 0.06 * u) - p[i]) * k;
+    p[i + 1] += (y - p[i + 1]) * k;
+    p[i + 2] += (z / deep - p[i + 2]) * k;
+  }
+  g.attributes.position.needsUpdate = true;
+  g.computeVertexNormals();
+}
+
 // A gathered strip that stands along the neckline of a sundress, front or back.
 export function frill(z: number) {
   const p: number[] = [],

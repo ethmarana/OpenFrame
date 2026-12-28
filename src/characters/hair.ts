@@ -72,6 +72,7 @@ export type Lock = {
   streak?: boolean;
   color?: string;
   face?: (p: Vec, u: number) => Vec; // which way the flat side looks
+  ball?: boolean; // round instead of tapered
   taper?: (u: number) => number; // of the width along a ribbon
   ribbon?: boolean; // flat with crisp edges and painted light, for curls
 };
@@ -347,6 +348,7 @@ function ringlets(length: number, v: number, clear: { front: number; back: numbe
     // The cloud: shorter curls that stop on the shoulders.
     for (const [i, a] of [1.38, 1.58, 1.8, 2.05].entries())
       curl(d, { a, root: 0.08 - i * 0.07, out: 0.15 + 0.17 * (i % 2), end: -0.42, lift: 0.07 + 0.05 * (i % 2), start: 0.4 });
+    curl(d, { a: 1.66, root: -0.02, out: 0.03, end: -0.42, lift: 0.04, start: 0.35, shade: 0.9, fat: 1.15 });
     // Loose loops on the crown, and broad arcs that rise from the parting.
     for (const [i, a] of [1, 1.4, 1.85, 2.35, 2.85].entries())
       curl(d, { a, root: 0.24 - i * 0.12, out: 0.12, end: -0.42, lift: 0.08, fat: 1.12, start: 0.1 });
@@ -478,7 +480,32 @@ export function styleLocks(style: Look['hair']['style'], length = 1, volume = 1,
       style === 'pigtails' ? [-1, 1].map((d) => [d * 0.6, 0.2, -0.16] as Vec) : [[0, style === 'bun' ? 0.42 : 0.3, style === 'bun' ? -0.42 : -0.6]];
     for (const knot of ties) {
       const d = Math.sign(knot[0]);
-      const line = d ? spread(17, 0.02, Math.PI - 0.02).map((a) => a * d) : spread(34, -Math.PI, Math.PI);
+      if (style === 'bun') {
+        // Swept up in two layers of tiles, each strand lying over the next, so none
+        // cuts through another. They narrow toward the knot.
+        const sweep = (n: number, high: number, over: number, reach: number) =>
+          spread(n, -Math.PI, Math.PI).forEach((a, i) => {
+            const away = Math.abs(a);
+            const low = 0.29 - 0.42 * smooth(0.75, 1.3, away) - 0.2 * smooth(1.6, 2.6, away);
+            const from = at(a, Math.min(0.5, low + high)),
+              to = onScalp(knot);
+            const path = (u: number) => {
+              const p = onScalp(mix(from, to, u));
+              return add(p, outward(p), 0.012 + over * smooth(0, 0.25, u) + 0.03 * v * Math.sin(Math.PI * u));
+            };
+            list.push({
+              path, width: reach, thick: 0.22, root: high ? 0.3 : 0.55, blunt: 0.3, steps: 14, shade: 0.94 + 0.12 * rnd(2600 + i + n),
+              face: (p) => {
+                const n = outward(onScalp(p));
+                const flow = add(to, from, -1);
+                return unit(add(n, unit(cross(n, flow)), a > 0 ? 0.2 : -0.2));
+              },
+            });
+          });
+        sweep(40, 0, 0, 0.1);
+        sweep(26, 0.24, 0.03, 0.125);
+      }
+      const line = style === 'bun' ? [] : d ? spread(17, 0.02, Math.PI - 0.02).map((a) => a * d) : spread(34, -Math.PI, Math.PI);
       line.forEach((a, i) => {
         const away = Math.abs(a);
         const low = 0.29 - 0.42 * smooth(0.75, 1.3, away) - 0.2 * smooth(1.6, 2.6, away);
@@ -486,20 +513,23 @@ export function styleLocks(style: Look['hair']['style'], length = 1, volume = 1,
         // Fill the crown between the hairline and the tie.
         if (away < 2) list.push(comb(a, Math.min(0.45, low + 0.2), onScalp(knot), 0.14, 0.05 * v + 0.012 * (i % 3)));
       });
-      if (style === 'bun')
+      if (style === 'bun') {
+        const r = 0.215 * v,
+          c: Vec = [0, 0.6 + 0.4 * (v - 1), -0.42 + 0.2 * (v - 1)];
+        // A solid ball inside, so no gap opens where the strands meet on top.
+        list.push({ width: r * 0.97, thick: 1, root: 0.45, blunt: 1, steps: 14, shade: 0.9, ball: true, path: (u) => add(c, [0, (u * 2 - 1) * r * 0.8, 0]), face: () => [0, 0, 1] });
         for (let i = 0; i < 14; i++) {
           const t = (i / 14) * Math.PI * 2;
-          const r = 0.215 * v,
-            c: Vec = [0, 0.6 + 0.4 * (v - 1), -0.42 + 0.2 * (v - 1)];
           list.push({
-            width: 0.1, thick: 0.6, blunt: 0.4, steps: 9,
+            width: 0.1, thick: 0.6, blunt: 0.4, steps: 11,
             path: (u) => {
-              const q = t + u * 2.2, e = -0.9 + u * 2.3;
+              const q = t + u * 2.2, e = -0.9 + u * 2.47;
               return add(c, [Math.cos(q) * Math.cos(e) * r, Math.sin(e) * r * 0.84, Math.sin(q) * Math.cos(e) * r]);
             },
             face: (p) => unit(add(p, c, -1)),
           });
         }
+      }
       else {
         const dir: Vec = d ? unit([d, 0.12, -0.35]) : unit([0, 0.25, -0.97]);
         list.push(
@@ -624,7 +654,7 @@ export function hairMesh(locks: Lock[], low: ((a: number) => number) | null, col
       const up = unit(cross(side, t));
       const swell = root + (1 - root) * smooth(0, 0.35, u);
       const taper = Math.pow(1 - u, 0.7);
-      const w = width * swell * (j === steps ? 0.03 + blunt * 0.4 : taper + (1 - taper) * blunt);
+      const w = lock.ball ? width * Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 2)) + 0.001 : width * swell * (j === steps ? 0.03 + blunt * 0.4 : taper + (1 - taper) * blunt);
       if (lock.ribbon) {
         // Tapers only near the ends. The side toward the head lies in shade, and
         // the turns that face out catch the light.

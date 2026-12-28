@@ -4,7 +4,7 @@ import { Block as B } from '../Blocks';
 import { drawFace, flush } from './face';
 import { beardMesh, drape, hairOf } from './hair';
 import { Bow, Headwear } from './Headwear';
-import { extrusion, fabric, frill, layOver, outline, shade, skirtMesh, slab, strands, torsoTexture } from './cloth';
+import { extrusion, fabric, frill, layOver, outline, overLap, shade, skirtMesh, slab, strands, torsoTexture } from './cloth';
 import { sides, type Motion } from './shared';
 import type { FaceExpression, Look } from './look';
 
@@ -114,8 +114,13 @@ export function BuiltTorso({ look, cloth, stride, lap = 0, rise = 0, legs }: { l
   useLayoutEffect(() => {
     if (!skirt || !hanging || !legs) return;
     const [sin, cos] = [Math.sin(lap), Math.cos(lap)];
-    // On a seat it already lies along the thighs.
-    layOver(skirt, hanging, deep, lap >= 1.1 ? [] : legs.map((leg) => leg.map(([x, y, z]) => [x, cos * (y - hem) - sin * z, sin * (y - hem) + cos * z])));
+    const own = legs.map((leg) => leg.map(([x, y, z]): Vec => [x, cos * (y - hem) - sin * z, sin * (y - hem) + cos * z]));
+    // On a seat the cloth lies along the thighs instead.
+    layOver(skirt, hanging, deep, lap >= 1.1 ? [] : own);
+    const seated = Math.min(1, Math.max(0, (lap - 0.6) / 0.5));
+    if (!seated || own.some((leg) => leg.length < 3)) return;
+    const mean = (n: number, i: number) => (own[0][n][i] + own[1][n][i]) / 2;
+    overLap(skirt, hanging, deep, [mean(0, 1), mean(0, 2)], [mean(1, 1), mean(1, 2)], seated);
   });
   const trim = top.trim ?? shade(top.color, 0.72);
   const collared = top.style === 'shirt' || top.style === 'blazer' || (top.style === 'vest' && top.neck !== 'none');
