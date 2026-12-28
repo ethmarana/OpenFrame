@@ -21,6 +21,7 @@ import {
   retime,
   FPS,
   MAX_FRAMES,
+  MIN_CUT,
   MIN_SHOT,
   MAX_SHOTS,
 } from '../src/timeline';
@@ -320,9 +321,10 @@ function Studio() {
     change(true);
   }
   function trim(n) {
-    if (!Number.isFinite(n) || n < MIN_SHOT || n + total - shot.frames > MAX_FRAMES) {
+    const least = shot.continues || shots[index + 1]?.continues ? MIN_CUT : MIN_SHOT;
+    if (!Number.isFinite(n) || n < least || n + total - shot.frames > MAX_FRAMES) {
       setTime(String(decimal(shot.frames)));
-      say('Keep at least 0.5s per shot and 120s or less in total.');
+      say('Keep at least ' + decimal(least) + 's here and 120s or less in total.');
       return;
     }
     setTime(String(decimal(n)));
@@ -333,6 +335,8 @@ function Studio() {
     say('Shot length updated.');
   }
   function fit() {
+    if (staged && audio.narrator !== 'off' && shots.some((s) => s.continues))
+      return say('Scene lengths follow the narration. Change the speech speed in Voice & sound instead.');
     if (!Number.isInteger(+target) || +target < 5 || +target > 120)
       return say('Choose a whole number from 5 to 120.');
     if (+target * FPS < MIN_SHOT * shots.length)
@@ -344,6 +348,8 @@ function Studio() {
   function alter(action) {
     const a = shots.slice();
     let i = index;
+    // A sentence only runs on between the shots it was written for.
+    const before = new Map(shots.map((s, n) => [s, shots[n - 1]]));
     if (action === 'remove') {
       if (a.length < 2) return;
       a.splice(i, 1);
@@ -383,7 +389,10 @@ function Studio() {
       copy.frames = Math.min(copy.frames, MAX_FRAMES - total);
       a.splice(++i, 0, copy);
     }
-    install({ ...ep, shots: a }, i);
+    const joined = a.map((s, n) =>
+      s.continues && (!n || before.get(s) !== a[n - 1]) ? { ...s, continues: undefined } : s,
+    );
+    install({ ...ep, shots: joined }, i);
     say('Storyboard updated.');
   }
   function save() {
@@ -475,6 +484,8 @@ function Studio() {
         min={0.5}
         step={0.5}
         max={120}
+        disabled={staged && audio.narrator !== 'off' && Boolean(shots[index + 1]?.continues)}
+        title={staged && shots[index + 1]?.continues ? 'This cut follows the narration' : undefined}
         value={time}
         onFocus={() => player.current?.pause()}
         onChange={(e) => setTime(e.target.value)}
@@ -638,6 +649,7 @@ function Studio() {
                   edit={edit}
                   pause={() => player.current?.pause()}
                   seconds={secondsField}
+                  first={index === 0}
                 />
               ) : (
                 <>

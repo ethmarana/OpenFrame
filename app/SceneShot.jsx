@@ -39,7 +39,7 @@ function timing(at) {
 }
 
 // Inspector for one version 2 scene. The director stages it; this edits the result.
-export function SceneShot({ shot, cast, edit, pause, seconds }) {
+export function SceneShot({ shot, cast, edit, pause, seconds, first }) {
   const targets = shot.camera.target ? [shot.camera.target].flat() : [];
   const onStage = shot.characters.map((c) => c.id);
   return (
@@ -109,6 +109,16 @@ export function SceneShot({ shot, cast, edit, pause, seconds }) {
           onChange={(e) => edit({ caption: e.target.value.replace(/[\r\n]/g, ' ') })}
         />
       </label>
+      {!first && (
+        <label className="joined">
+          <input
+            type="checkbox"
+            checked={Boolean(shot.continues)}
+            onChange={(e) => edit({ continues: e.target.checked || undefined })}
+          />
+          Same sentence as the scene before
+        </label>
+      )}
       <div className="stage">
         <b>On stage</b>
         <p>

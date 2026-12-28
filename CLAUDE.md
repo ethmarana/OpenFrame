@@ -73,8 +73,9 @@ and briefs are in DEVELOPMENT.md under "Parallel work plan".
 - Finish and commit the foundation before starting any parallel package.
 - Give each agent one package, using the brief template. Agents start with no
   memory of the conversation, so the brief must stand on its own.
-- Run at most three building agents at once, and only on packages whose
-  dependencies are merged. Every agent uses the user's plan limits.
+- Run as many agents as there are packages with separate files and settled
+  contracts, up to six while they render on one Mac. The user approved this on
+  2026-12-28. Every agent uses the user's plan limits.
 - Own all shared files. Decide contract changes; agents only request them.
 - Merge one package at a time. After each merge run the checks and the
   comparison, and look at a rendered preview yourself. An agent's
@@ -83,6 +84,10 @@ and briefs are in DEVELOPMENT.md under "Parallel work plan".
 
 - Answer agents' questions yourself, using this file, DEVELOPMENT.md and the
   style frames. Ask the user only about things only they can decide.
+
+- Send every finished package to the review agent before merging. It only checks:
+  it reads the diff, runs the checks, renders, and compares with the style
+  frames. Still look at the pictures yourself. The final decision is yours.
 
 **Agent** (you were given a package)
 - Read your brief, your package and the contracts in DEVELOPMENT.md. Skip the
@@ -97,6 +102,9 @@ and briefs are in DEVELOPMENT.md under "Parallel work plan".
 - Do not start other agents, push, merge, edit CLAUDE.md or DEVELOPMENT.md, or
   add a dependency. Request these instead.
 - Commit to your worktree's branch, only with checks passing.
+- Rendering takes turns, because the Mac has 16 GB of memory and little free disk.
+  Put `lockf -t 900 /tmp/openframe-render.lock` in front of every command that
+  renders or builds, and delete large files you no longer need.
 - Look at the frames you render. Report honestly what failed or was not tested.
 
 **Branches.** Agent worktrees need temporary branches. This is the only
