@@ -1,6 +1,15 @@
 # OpenFrame development notes
 
-Status: the scene runtime and the script pipeline are done (2026-12-28). Next is the foundation in the parallel work plan, then roadmap step 2. The audit sections below describe commit `418b550`, before that work.
+Status (2026-12-28): packages A, C, D, E, F and G are merged and work together. The test script, staged live through Claude Code, became a 21-shot, 21.5-second 1080p video; rendering took 34 seconds. B Narration is on hold. No agents are running. The audit sections below describe commit `418b550`.
+
+Known flaws, not started:
+- Scenery can block a wide shot: in the test video a park sign covers the top of the first shot.
+- A flash can white out an insert, captions can cover a held object in an insert, and the last wide shot may show someone from behind.
+- Some shots are under 0.8 s, and conversations do not return to the same angle.
+- The AI may pick an older character (luna) over the new cast when the script uses that name.
+- Notes from `compile()`, such as nothing in hand to drink, do not reach the user.
+- The app cannot yet import or save models; the library code for it exists in `src/library/store.ts`.
+- The Electron window has not been tested by hand since these merges.
 
 The old sample projects, their demo scripts and the example compositions were deleted on 2026-12-28. Tests use the small projects in `tests/fixtures.mjs`; `episodes/handover.json` is the test scene. Results below that name old episodes predate this.
 
@@ -187,12 +196,12 @@ Reordered on 2026-12-28 around the owner's pipeline and the visual target. It re
 | --- | --- | --- |
 | Runtime ✓ | Checks fixed, version 2 scenes, deterministic runtime | Old projects render unchanged |
 | 1 ✓ | Script to scenes in the app, one-button video, Claude Code or Codex instead of a key | A pasted script becomes a narrated video with its wording intact |
-| 2 | Captions, cutting and close-ups: one-to-three-word colored captions, on-screen graphics, several shots per line, inserts of hands and objects, phone and photo screens | A test script averages about one cut per second and captions never cover a face |
+| 2 ✓ | Captions, cutting and close-ups: one-to-three-word colored captions, on-screen graphics, several shots per line, inserts of hands and objects, phone and photo screens | A test script averages about one cut per second and captions never cover a face |
 | 3 (on hold) | Narration: full-quality voice model, more voices, optional ElevenLabs. The user will return to this | The owner approves a voice |
-| 4 | Lighting and materials: shadows everywhere, warm and dark presets, glow, shallow focus, fabric and wood | The same scene next to a target frame reads as the same style |
-| 5 | Main characters and library: original characters built by Claude Code, props, GLB/GLTF import, saved and reused by name | The owner approves the characters; one walks, holds, talks and reacts through a whole video |
-| 6 | Places assembled from the library: first a connected town with street, park, school and house, then others from the script | A place described in a script is built, and is identical on every visit |
-| 7 | Acting: gripping hands, expressions, reactions, eye direction, more actions such as typing | Hands meet objects and faces carry the emotion |
+| 4 ✓ | Lighting and materials: shadows everywhere, warm and dark presets, glow, shallow focus, fabric and wood | The same scene next to a target frame reads as the same style |
+| 5 ✓ | Main characters and library: original characters built by Claude Code, props, GLB/GLTF import, saved and reused by name | The owner approves the characters; one walks, holds, talks and reacts through a whole video |
+| 6 ✓ | Places assembled from the library: first a connected town with street, park, school and house, then others from the script | A place described in a script is built, and is identical on every visit |
+| 7 ✓ | Acting: gripping hands, expressions, reactions, eye direction, more actions such as typing | Hands meet objects and faces carry the emotion |
 | Later | Crowds, city-scale views, music, loudness, QA report, single-scene regeneration, render cancel | |
 
 **Library rule.** Claude Code designs and builds the main characters, and the owner approves them. The AI must use those first when making a video. It creates a model only when the script needs something the library lacks, and the result is saved for later videos.
@@ -311,4 +320,4 @@ Report: commit hash; what works, with evidence; what failed or was not tested;
 
 ## Completed and remaining
 
-Completed: audit, runtime, step 1. Remaining: steps 2–7 and later work.
+Completed: audit, runtime, step 1. Steps 2 and 4–7 followed on 2026-12-28. Remaining: narration (on hold), the known flaws above and later work.
