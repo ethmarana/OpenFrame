@@ -1,5 +1,4 @@
 import { bump, keys, ramp, rest, spring } from './curves.ts';
-import type { Gait } from './gaits.ts';
 import { clamp, HALF, HIP, lean, mix, MOUTH, type Foot, type Vec } from './rig.ts';
 
 // What characters can do. Each action is data for the AI and the scene runtime,
@@ -52,7 +51,6 @@ export type Context = {
   load: Vec; // size of what is carried
   partner?: { distance: number; scale: number }; // another character, facing this one
   leads: boolean; // the one who started a two-person action
-  free: boolean; // standing still, so the feet may step
 };
 type Play = (c: Context) => Partial<Body>;
 export type Action = Meta & { play: Play };
@@ -77,15 +75,9 @@ function seated(c: Context, down: number, out: number, back = -0.45): Pick<Body,
   const hip: Vec = [0, (c.seat - HIP) * down, back * ramp(down, 0, 0.8)];
   const raise = HALF * out;
   const y = HIP + hip[1] + raise;
-  // Around the hip: from the planted foot to straight ahead.
-  const angle = mix(Math.atan2(-hip[2], y), Math.PI / 2, out);
-  const far = mix(Math.hypot(hip[2], y), HIP - 0.02, out);
-  return {
-    hip,
-    feet: feet(() =>
-      foot(0, Math.max(0, y - far * Math.cos(angle)), hip[2] + far * Math.sin(angle), (-Math.PI / 2) * out, 1 - out, raise),
-    ),
-  };
+  // The feet leave the floor and swing up to straight ahead.
+  const ahead = (hip[2] + HIP - 0.02) * out;
+  return { hip, feet: feet(() => foot(0, y * out, ahead, (-Math.PI / 2) * out, 1 - out, raise)) };
 }
 const sit: Play = (c) => {
   const { f } = c;
@@ -99,7 +91,7 @@ const sit: Play = (c) => {
     feet: s.feet,
     torso: [0.52 * tip - 0.06 * ramp(f, 14, 26), 0, 0],
     head: [0.03 * Math.sin(c.clock * 2.1) - 0.24 * tip + 0.05, 0.05 * drift(c.clock), 0.03 * drift(c.clock, 0.8)],
-    arms: f < 0 ? undefined : both((d) => ({
+    arms: both((d) => ({
       swing: mix(0.55 * bump(f, 2, 18) - 0.3 * tip, -0.62, ramp(f, 14, 25)),
       spread: d * mix(0.09 + 0.3 * tip, -0.3, ramp(f, 14, 25)),
     })),
@@ -153,7 +145,7 @@ const table = {
   treadmill: {
     about: 'walks on a treadmill',
     layer: 'body', mode: 'loop', length: 45, key: 13, uses: [...legs, ...upper],
-    play: () => ({ torso: [0.05, 0, 0] }),
+    play: () => ({}),
   },
   jump: {
     about: 'crouches, jumps up and lands',
@@ -173,8 +165,8 @@ const table = {
         gaze: [0, 0.6 * tuck],
         feet: feet((d) => foot(0, 0.13 * tuck, -0.12 * tuck * (d === 1 ? 1 : 0.4), 0.55 * tuck, Math.max(clamp(squat), tuck))),
         arms: both((d) => ({
-          swing: keys(k, [[0, 0], [7, 0.8], [13, -0.5], [27, -0.35], [35, 0]]),
-          spread: d * keys(k, [[0, 0.09], [7, 0.25], [14, 2.35], [21, 2.15], [30, 0.6], [35, 0.09]]),
+          swing: keys(k, [[0, 0], [7, 0.8], [15, -0.5], [27, -0.35], [35, 0]]),
+          spread: d * keys(k, [[0, 0.09], [6, 0.2], [17, 2.35], [21, 2.2], [32, 0.6], [35, 0.09]]),
         })),
       };
     },
@@ -207,7 +199,7 @@ const table = {
   },
   stand: {
     about: 'gets up from sitting, kneeling or lying',
-    layer: 'body', mode: 'once', length: 30, key: 16, uses: whole,
+    layer: 'body', mode: 'once', length: 38, key: 20, uses: whole,
     play: ({ f }) => ({ hip: [0, -0.05 * bump(f, 0, 8) + 0.02 * bump(f, 8, 22), 0], feet: feet(() => foot()) }),
   },
   kneel: {
@@ -266,7 +258,7 @@ const table = {
       const bounce = 0.13 * bump(f, 16, 24) + 0.03 * bump(f, 24, 29);
       const back = keys(f, [[2, 0], [6, 0.12], [17, 1]]);
       const kick = keys(f, [[1, 0], [15, 2.3], [20, 2.2], [28, 1.42], [32, 1.62], [36, Math.PI / 2]]);
-      const flail = keys(f, [[0, 0], [7, 2.7], [16, 2.2], [22, 1.35], [27, 1.5], [32, 1.4]]);
+      const flail = keys(f, [[0, 0], [11, 2.4], [16, 2.2], [22, 1.35], [27, 1.5], [32, 1.4]]);
       const hip: Vec = [0, -HIP * drop + HALF * ramp(f, 12, 17) + bounce, -0.12 * back];
       const top = HIP + hip[1];
       return {
@@ -292,13 +284,13 @@ const table = {
     about: 'raises one hand and waves',
     layer: 'upper', mode: 'loop', length: 45, key: 14, uses: ['torso', 'head', 'left arm'], feeling: 'happy',
     play: ({ f, t }) => {
-      const up = spring(f - 3, 2.1, 0.62);
+      const up = spring(f - 3, 1.8, 0.62);
       return {
         torso: [0, 0, 0.05 * up],
         head: [-0.05 * up, 0.08 * up, -0.1 * up],
         arms: one(1, {
           swing: -0.16 * up,
-          spread: 0.09 - 0.25 * bump(f, 0, 7) + 2.5 * up + 0.3 * Math.sin(t * 11) * ramp(f, 8, 16),
+          spread: 0.09 - 0.25 * bump(f, 0, 7) + 2.68 * up + 0.3 * Math.sin(t * 11) * ramp(f, 8, 16),
           shift: [0, 0.07 * up, 0],
         }),
       };
@@ -391,7 +383,7 @@ const table = {
     about: 'jolts back in surprise with arms flung out',
     layer: 'upper', mode: 'hold', length: 40, key: 6, uses: [...whole], feeling: 'surprised',
     play: ({ f, clock }) => {
-      const go = spring(f - 2, 3, 0.5);
+      const go = spring(f - 2, 2.5, 0.5);
       const dip = bump(f, 0, 5);
       const hop = bump(f, 3, 12);
       return {
@@ -402,7 +394,7 @@ const table = {
         face: [0.5 * go, 0, ramp(f, 1, 5)],
         arms: both((d) => ({
           swing: -0.55 * go,
-          spread: d * (0.09 + 1.22 * go - 0.15 * dip + 0.03 * Math.sin(clock * 3)),
+          spread: d * (0.09 + 1.62 * go - 0.15 * dip + 0.03 * Math.sin(clock * 3)),
           shift: [0, 0.07 * go, 0],
         })),
       };
@@ -525,7 +517,7 @@ const table = {
         torso: [0.24 * on - 0.06 * sob, 0, 0.02 * Math.sin(t * 1.5) * on],
         head: [0.36 * on - 0.07 * sob, 0.05 * Math.sin(t * 2.2) * on, 0],
         face: [0.3 * sob, on, 0],
-        arms: both((d) => ({ at: [d * mix(0.6, 0.24, on), mix(0.2, 0.98, on) + 0.03 * sob, mix(0.3, 0.6, on)], })),
+        arms: both((d) => ({ at: [d * mix(0.6, 0.24, on), mix(0.2, 1.04, on) + 0.03 * sob, mix(0.3, 0.6, on)], })),
       };
     },
   },
@@ -564,7 +556,7 @@ const table = {
     },
   },
   clap: {
-    about: 'claps',
+    about: 'claps both hands',
     layer: 'upper', mode: 'loop', length: 54, key: 12, uses: upper, feeling: 'happy',
     play: ({ f, t }) => {
       const on = ramp(f, 0, 8);
@@ -582,13 +574,14 @@ const table = {
   celebrate: {
     about: 'throws both arms up and hops with joy',
     layer: 'upper', mode: 'loop', length: 60, key: 10, uses: whole, feeling: 'happy',
-    play: ({ f, t, free }) => {
+    play: ({ f, t, frames }) => {
       const up = spring(f - 5, 2.5, 0.6),
         dip = bump(f, 0, 9);
       const k = (f + 6) % 18,
-        hop = f > 5 ? clamp((k - 4) / 11) : 0; // four frames to push off, eleven in the air
-      const air = free ? 0.24 * 4 * hop * (1 - hop) : 0;
-      const press = f > 5 && free ? bump(k, 14, 22) + bump(k, -4, 4.5) : 0;
+        lands = f + 15 - k < frames, // no hop that the end would cut off in the air
+        hop = f > 5 && lands ? clamp((k - 4) / 11) : 0; // four frames to push off, eleven in the air
+      const air = 0.24 * 4 * hop * (1 - hop);
+      const press = f > 5 && lands ? bump(k, 14, 22) + bump(k, -4, 4.5) : 0;
       return {
         air,
         hip: [0, -0.1 * dip - 0.09 * press, 0],
@@ -615,7 +608,7 @@ const table = {
         head: [-0.1 * up, (0.16 + 0.1 * rest(t * 0.9)) * up, -0.13 * up],
         gaze: [(0.5 + 0.4 * rest(t * 0.9)) * up, 0.9 * up],
         arms: {
-          left: { at: [mix(0.65, 0.17, up), mix(0.15, 0.82, up) + tap, mix(0.25, 0.5, up)] },
+          left: { at: [mix(0.65, 0.17, up), mix(0.15, 0.77, up) + tap, mix(0.25, 0.5, up)] },
           right: { at: [mix(-0.65, 0.02, up), mix(0.1, 0.34, up), mix(0.25, 0.5, up)] },
         },
       };
@@ -635,7 +628,7 @@ const table = {
         head: [0.06 * on, 0.045 * s + 0.16 * rest(t * 1.8, 3) * on, 0.02 * q],
         gaze: [rest(t * 1.8, 3), 0],
         face: [0.25 * on, 0, 0.45 * on],
-        feet: feet((d) => foot(-0.05 * d * on, 0, 0, 0, 1)),
+        feet: feet(() => foot(0, 0, 0, 0, 1)),
         arms: {
           right: { at: [mix(-0.65, 0.2, on) + 0.012 * s, mix(0.1, 0.62, on), mix(0.25, 0.44, on)] },
           left: { at: [mix(0.65, -0.18, on) + 0.012 * s, mix(0.1, 0.42, on), mix(0.25, 0.62, on)] },
@@ -658,16 +651,20 @@ const table = {
     },
   },
   reach: {
-    about: 'reaches out to touch or press something',
-    layer: 'upper', mode: 'hold', length: 40, key: 14, uses: [...upper, 'eyes', 'root'], target: 'optional',
+    about: 'reaches out to touch or press something, bending down for it',
+    layer: 'upper', mode: 'hold', length: 40, key: 14, uses: [...upper, ...legs, 'eyes'], target: 'optional',
     play: ({ f, target, side }) => {
       const go = keys(f, [[3, 0], [14, 1]]);
       const wind = bump(f, 0, 9);
       const to: Vec = target ?? [side * 0.35, HIP + 0.75, 1.05];
       const [yaw, pitch] = towards(to);
-      const bend = lean(to, side);
+      // Bend at the waist, and crouch as well for something near the floor.
+      const crouch = 0.56 * clamp(0.9 - to[1], 0, 0.8);
+      const back = -0.15 * clamp(to[2]) * clamp(1.2 - to[1]);
+      const bend = lean(to, side, [0, HIP - crouch, back]);
       return {
-        hip: [0, 0, -0.18 * bend * go],
+        hip: [0, -crouch * go, back * go],
+        feet: feet(() => foot(0, 0, 0, 0, 1)),
         torso: [bend * go - 0.06 * wind, 0, 0],
         head: [clamp(pitch - bend * 0.6, -0.6, 0.5) * go, 0.7 * yaw * go, 0],
         gaze: [clamp(yaw, -1, 1), 0],
@@ -732,7 +729,7 @@ const table = {
           },
           left: { swing: keys(f, [[0, 0], [13, -1.35], [22, 0.45], [32, 0.3], [48, 0]]), spread: 0.09 + 0.25 * bump(f, 0, 48) },
         },
-        grip: [0, 0, 0.02, 0.06, 0, 0],
+        grip: [0, 0, -0.06, 0.16, 0, 0],
       };
     },
   },
@@ -748,7 +745,7 @@ const table = {
         torso: [(0.1 - 0.16 * give) * up, 0, 0],
         head: [(-0.12 + 0.3 * give) * up, 0, 0],
         gaze: [0, mix(0.6, -0.5, give) * up],
-        feet: feet((d) => foot(0.06 * d * up, 0, 0, 0, 1)),
+        feet: feet(() => foot(0, 0, 0, 0, 1)),
         arms: both((d) => ({ at: [d * mix(0.7, mix(wide + 0.16, wide, ramp(f, 12, 14)), up), mix(0.15, 0.72 - 0.2 * give, up), mix(0.2, 0.86 - 0.26 * give, up)] })),
         grip: [1, 0, -0.1, 0.04, 0, 0],
       };
@@ -801,7 +798,7 @@ const table = {
   'high-five': {
     about: 'high-fives another character',
     layer: 'upper', mode: 'once', length: 44, key: 15, uses: whole, target: 'partner', distance: 1.3, feeling: 'happy',
-    play: ({ f, partner, free }) => {
+    play: ({ f, partner }) => {
       const gap = partner?.distance ?? 1.3,
         size = partner?.scale ?? 1;
       const up = keys(f, [[0, 0], [9, 1], [30, 1], [42, 0]]);
@@ -812,7 +809,7 @@ const table = {
         torso: [0.06 * hit - 0.08 * bump(f, 2, 14), 0.2 * hit - 0.22 * bump(f, 2, 14), 0],
         head: [-0.12 * up, 0, 0],
         face: [0.6 * bump(f, 8, 36), 0, 0],
-        feet: free ? feet((d) => foot(0, 0, 0, d === -1 ? 0.35 * bump(f, 9, 28) : 0, 0.5)) : undefined,
+        feet: feet((d) => foot(0, 0, 0, d === -1 ? 0.35 * bump(f, 9, 28) : 0, 0.5)),
         // Both right hands meet halfway, straight between the two.
         arms: one(-1, {
           to: [mix(-0.72, mix(-0.5, 0, hit), up), mix(1.0, y, up), mix(0.1, mix(gap / 2 - 0.34, gap / 2, hit), up)],
@@ -898,7 +895,6 @@ export const library: Record<ActionName, Action> = table;
 export const actionNames = Object.keys(table) as [ActionName, ...ActionName[]];
 // Frames an entry takes, so that getting up can play it backwards.
 export const entries = { sit: SIT_IN, kneel: 22, lie: LIE_IN } as const;
-// The first four body actions, and others that carry a character somewhere.
+// These get their legs from gaits.ts.
 export const gaitActions = ['walk', 'run', 'sneak', 'treadmill'] as const;
 export const isGait = (a: string): a is (typeof gaitActions)[number] => (gaitActions as readonly string[]).includes(a);
-export type { Gait };

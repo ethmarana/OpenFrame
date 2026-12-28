@@ -17,13 +17,13 @@ export const ANKLE = 0.245 * UNIT; // sole to where the leg block ends
 export const LEG = HIP - ANKLE;
 export const MOUTH: Vec = [0, 1.1, 0.3]; // torso space, with the head level
 // A shoulder may give this much, as in the blocky style: arms have no elbow.
-const PULL = 0.14;
+const PULL = 0.2;
 const STRETCH = 0.36;
 
 export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const mix = (a: number, b: number, w: number) => a + (b - a) * w;
 
-function turnX([x, y, z]: Vec, a: number): Vec {
+export function turnX([x, y, z]: Vec, a: number): Vec {
   const c = Math.cos(a),
     s = Math.sin(a);
   return [x, y * c - z * s, y * s + z * c];
@@ -74,10 +74,10 @@ export function reach(to: Vec, side: number): Arm {
 export function lean(to: Vec, side: number, hip: Vec = [0, HIP, 0]) {
   const miss = (a: number) => {
     const p = fromTorso(shoulder(side), { hip, torso: [a, 0, 0] });
-    return Math.hypot(to[0] - p[0], to[1] - p[1], to[2] - p[2]) - ARM - 0.2;
+    return Math.hypot(to[0] - p[0], to[1] - p[1], to[2] - p[2]) - ARM - STRETCH + 0.02;
   };
   let bend = 0;
-  while (bend < 1.2 && miss(bend) > 0) bend += 0.02;
+  while (bend < 0.95 && miss(bend) > 0) bend += 0.02;
   return bend;
 }
 

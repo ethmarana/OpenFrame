@@ -4,7 +4,7 @@ import { clamp } from './rig.ts';
 const smooth = (u: number) => u * u * (3 - 2 * u);
 export const ramp = (f: number, a: number, b: number) => smooth(clamp((f - a) / (b - a)));
 // Up and down again between two frames, starting and ending at rest.
-export const bump = (f: number, a: number, b: number) => Math.sin(Math.PI * clamp((f - a) / (b - a))) ** 2;
+export const bump = (f: number, a: number, b: number) => (f <= a || f >= b ? 0 : Math.sin((Math.PI * (f - a)) / (b - a)) ** 2);
 // Arrives fast, overshoots a little and settles: a mass on a spring.
 export function spring(f: number, speed = 2.4, damping = 0.6) {
   const t = Math.max(0, f) / 30,

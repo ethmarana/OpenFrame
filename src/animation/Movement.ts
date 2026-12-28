@@ -1,88 +1,328 @@
-import { smooth, type Beat } from '../timeline.ts';
-import { treadmillGait } from './treadmill.ts';
-import { walk } from './walk.ts';
+import { bump, ramp } from './curves.ts';
+import { beltGait, gaitOf, type Gait } from './gaits.ts';
+import { entries, GRIP, isGait, library, type ActionName, type ArmGoal, type Body, type Context, type Feeling } from './library.ts';
+import { clamp, fromTorso, handOf, HIP, legOf, mix, reach, toTorso, turnX, type Arm, type Foot, type Trunk, type Vec } from './rig.ts';
 
 // Everything is a function of the requested frame so playback, scrubbing and
-// multi-worker export agree. Gestures have a wind-up and settle into a pose.
-type Pose = { shot: Pick<Beat['shot'], 'action' | 'frames'>; local: number };
-type Layers = {
-  gait?: ReturnType<typeof walk>; // replaces the action's own legs
-  clock?: number; // keeps breathing and blinking steady when an action starts mid-shot
-  hold?: number; // 0..1, left arm raised to carry
-  release?: number; // 1..0, lets a gesture settle before it ends
-  expression?: 'neutral' | 'surprised' | 'eyes-closed';
+// multi-worker export agree. Actions stack: a posture or gait for the legs, a
+// gesture for the arms over it, and the head over both.
+export type Act = {
+  action: ActionName;
+  start: number; // may be negative: the action began before this shot
+  end: number; // when it is told to stop, or the end of the shot
+  pace?: number; // plays a one-shot action faster or slower than its natural length
+  target?: Vec; // in the character's own space, at this frame
+  side?: number; // hand to use for the target; decide it once per action
+  seat?: number; // height of the seat or bed
+  partner?: { distance: number; scale: number };
+  leads?: boolean;
 };
-export function pose({ shot: { action, frames }, local }: Pose, layers: Layers = {}) {
-  const f = local;
-  const { clock = f, hold = 0, release = 1, expression = 'neutral' } = layers;
-  const t = clock / 30;
-  const ease = (a: number, b: number) => smooth(Math.max(0, Math.min(1, (f - a) / (b - a))));
-  const phase = Math.min(1, f / Math.min(84, Math.max(1, frames - 1)));
-  const gait =
-    layers.gait ??
-    (action === 'treadmill' ? treadmillGait(f) : walk(action === 'walk' ? phase : 1));
-  const up = release * ease(0, Math.min(9, frames * 0.3));
-  const wave = action === 'wave' ? up : 0;
-  const point = action === 'point' ? up : 0;
-  const dancing = action === 'dance';
-  const dance = dancing ? up : 0;
-  const look = action === 'look' ? up * Math.sin(3.2 * t) : 0;
-  const wish = action === 'wish' ? up : 0;
-  const surprise = action === 'react' ? release * ease(0, 5) : 0;
-  const hop = action === 'jump' ? Math.min(1, f / Math.min(frames - 1, 35)) : 0;
-  const air = Math.min(1, Math.max(0, (hop - 0.17) / 0.64));
-  const lift = 4 * air * (1 - air);
-  const squat =
-    Math.max(0, Math.sin(Math.PI * Math.min(hop / 0.22, 1))) +
-    0.8 * Math.sin(Math.PI * Math.max(0, (hop - 0.79) / 0.21));
-  const pulse = Math.sin(t * 8);
-  const bounce = gait.bounce + 0.09 * dance * Math.abs(pulse) - squat * 0.07;
-  const headYaw =
-    0.07 * gait.swing + 0.56 * look + 0.5 * point + 0.15 * dance * pulse + 0.036 * Math.sin(t * 2);
-  const tilt = 0.05 * Math.sin(t * 2.5) + 0.14 * dance * pulse - 0.09 * wave + 0.085 * look;
-  const blink = expression === 'eyes-closed' || wish > 0.62 || (clock % 98 >= 64 && clock % 98 <= 66);
-  function arm(s: number) {
-    const high = s === 1 ? wave : 0;
-    const signal = s === 1 ? point : 0;
-    const carry = s === -1 ? hold : 0;
-    const swing =
-      -s * gait.swing * 0.49 -
-      wish * 1.23 -
-      0.56 * surprise -
-      0.11 * high -
-      0.25 * signal -
-      0.12 * lift;
-    const spread =
-      s *
-      (0.09 -
-        0.62 * wish +
-        1.08 * surprise +
-        1.9 * lift +
-        high * (1.98 + 0.2 * Math.sin(t * 11)) +
-        signal * 1.56 +
-        dance * (1.1 + s * 0.93 * pulse) +
-        0.04 * Math.sin(3 * t));
+type Layers = {
+  gait?: Gait; // legs of a move, over any act
+  moving?: number; // 0..1, eases gestures that use the legs out of the way of a move
+  turning?: number; // 0..1 through a turn on the spot, so the feet step round
+  clock?: number; // keeps breathing and blinking steady when an action starts mid-shot
+  hold?: number; // 0..1, right arm raised to carry
+  load?: Vec; // size of what is held
+  release?: number; // 1..0, lets a gesture settle before it ends
+  expression?: string;
+};
+const IN = 7,
+  OUT = 9; // frames to blend into an action, and back out of it
+const HEAD: Vec = [0, 1.21, 0]; // middle of the head, in torso space
+const rank = { body: 0, upper: 1, head: 2 };
+
+// A new action ends the ones before it, but leaves the layers beneath it alone:
+// a gesture keeps the posture, and a nod keeps the gesture. Actions that start
+// together combine.
+export function successor(acts: Act[], i: number) {
+  const act = acts[i],
+    mine = rank[library[act.action].layer];
+  return acts.slice(i + 1).find((next) => {
+    const theirs = rank[library[next.action].layer];
+    return next.start > act.start ? mine >= theirs : mine === theirs;
+  });
+}
+
+const step = (y = 0, z = 0, pitch = 0, bend = 0): Foot => ({ x: 0, y, z, pitch, bend, raise: 0 });
+const blendFoot = (a: Foot, b: Foot, w: number): Foot => ({
+  x: mix(a.x, b.x, w),
+  y: mix(a.y, b.y, w),
+  z: mix(a.z, b.z, w),
+  pitch: mix(a.pitch, b.pitch, w),
+  bend: mix(a.bend, b.bend, w),
+  raise: mix(a.raise, b.raise, w),
+});
+const blend = <T extends number[]>(a: T, b: T | undefined, w: number) =>
+  (b ? a.map((v, i) => mix(v, b[i], w)) : a) as T;
+const add = <T extends number[]>(a: T, b: T | undefined, w: number) =>
+  (b ? a.map((v, i) => v + b[i] * w) : a) as T;
+const both = (feet: Body['feet'], other: Body['feet'] | undefined, w: number): Body['feet'] =>
+  other ? [blendFoot(feet[0], other[0], w), blendFoot(feet[1], other[1], w)] : feet;
+
+// How the whole body goes with the feet of a walk, a run or a sneak.
+function going(gait: Gait, t: number): Partial<Body> {
+  const { swing, style, effort = 0 } = gait;
+  const leg = (s: number) => {
+    const { y, z, pitch, bend } = gait.foot(s);
+    return step(y, z, pitch, bend);
+  };
+  const feet: Body['feet'] = [leg(-1), leg(1)];
+  const hip: Vec = [0, gait.bounce, 0];
+  if (style === 'run')
     return {
-      swing: swing + carry * (-1.05 - swing),
-      spread: spread * (1 - carry),
-      elbow: -0.48 * high - 0.25 * dance - 0.17 * Math.abs(gait.swing) - 0.23 * wish,
+      feet,
+      hip,
+      torso: [0.36 * effort, 0.2 * swing, 0],
+      head: [-0.22 * effort, -0.1 * swing, 0],
+      arms: {
+        right: { swing: 1.3 * swing - 0.45 * effort, spread: -0.14 },
+        left: { swing: -1.3 * swing - 0.45 * effort, spread: 0.14 },
+      },
+    };
+  if (style === 'sneak') {
+    const paw = (d: number): ArmGoal => ({
+      swing: -1.12 * effort - 0.22 * d * swing,
+      spread: d * mix(0.09, -0.1, effort),
+      shift: [0, 0.05 * effort, 0],
+    });
+    return {
+      feet,
+      hip: [0, hip[1] - 0.1 * effort, 0],
+      torso: [0.3 * effort, 0.08 * swing, 0],
+      head: [-0.12 * effort, 0.42 * Math.sin(t * 2.3) * effort, 0],
+      gaze: [Math.sin(t * 2.3 + 0.5) * effort, 0],
+      arms: { right: paw(-1), left: paw(1) },
     };
   }
+  const belt = style === 'treadmill' ? 1 : 0;
   return {
-    gait,
-    wish,
-    point,
-    blink,
-    bounce,
-    headYaw,
-    tilt,
-    surprise: expression === 'surprised' ? 1 : surprise,
-    dance,
-    pulse,
-    arm,
-    altitude: lift * 0.65,
-    breath: 0.017 * Math.sin(t * 3.7),
-    pitch: wish * 0.16 - 0.11 * surprise - 0.09 * lift - 0.09 * point + 0.04 * Math.sin(2.6 * t),
-    pop: surprise * Math.sin(Math.PI * Math.min(1, f / 13)),
+    feet,
+    hip,
+    torso: [0.05 * belt, 0.09 * swing, 0.02 * swing],
+    head: [0, 0.05 * Math.sin(t * 2) - 0.05 * swing, 0.05 * Math.sin(t * 2.5)],
+    arms: {
+      right: { swing: 0.56 * swing - 0.185 * belt, spread: -0.09 },
+      left: { swing: -0.56 * swing - 0.185 * belt, spread: 0.09 },
+    },
   };
 }
+// Acts that arrive from behind their mark, in the time they have.
+function gaitAct(action: 'walk' | 'run' | 'sneak' | 'treadmill', f: number, frames: number): Gait {
+  if (action === 'treadmill') return beltGait(f);
+  const span = Math.max(1, Math.min(library[action].length, frames - 1));
+  const u = Math.min(1, f / span);
+  if (action === 'walk') return gaitOf('walk', u, 2.4);
+  return action === 'run' ? gaitOf('run', u, clamp(span * 0.1, 1.2, 4.8)) : gaitOf('sneak', u, clamp(span * 0.025, 0.5, 2.1));
+}
+
+export function perform(acts: Act[], f: number, layers: Layers = {}) {
+  const { clock = f, hold = 0, load = [0.4, 0.3, 0.3], moving = layers.gait ? 1 : 0, release = 1, expression = 'neutral' } = layers;
+  const t = clock / 30;
+  const sway = Math.sin(t * 1.15);
+  let hip: Vec = [0.012 * sway, 0, 0],
+    torso: Vec = [0, 0, 0.008 * sway],
+    head: Vec = [0.04 * Math.sin(2.6 * t), 0.036 * Math.sin(2 * t), 0.05 * Math.sin(2.5 * t)],
+    gaze: Body['gaze'] = [0, 0],
+    face: Body['face'] = [0, 0, 0],
+    grip = GRIP,
+    feet: Body['feet'] = [step(), step()],
+    air = 0,
+    rooted = moving, // how far a posture or a gait has taken the legs
+    pop = 0,
+    belt: Gait | undefined,
+    feeling: Feeling | undefined;
+  const weights: Partial<Record<ActionName, number>> = {};
+  const hang = (d: number): ArmGoal => ({ swing: 0, spread: d * (0.09 + 0.02 * Math.sin(3 * t)) });
+  const arms = { right: [[hang(-1), 1]] as [ArmGoal, number][], left: [[hang(1), 1]] as [ArmGoal, number][] };
+  const want = (part: Partial<Body>, w: number) => {
+    for (const s of ['right', 'left'] as const) {
+      const goal = part.arms?.[s];
+      if (goal) arms[s].push([goal, w]);
+    }
+  };
+
+  const live = acts.flatMap((act, i) => {
+    if (f < act.start) return [];
+    const { layer, mode, length } = library[act.action];
+    const next = successor(acts, i);
+    const end = Math.min(act.end, next?.start ?? Infinity);
+    if (f >= end + OUT) return [];
+    const local = (f - act.start) * (act.pace ?? 1);
+    if (mode === 'once' && local >= length) return [];
+    const finish = mode === 'once' ? 1 - ramp(local, length - OUT, length) : 1;
+    const into = ramp(f - act.start, 0, IN) * finish * release;
+    const context: Context = {
+      f: local,
+      t: local / 30,
+      clock: t,
+      frames: act.end - act.start,
+      target: act.target,
+      side: act.side ?? (act.target && act.target[0] < 0 ? -1 : 1),
+      seat: act.seat ?? 0,
+      load,
+      partner: act.partner,
+      leads: act.leads ?? true,
+    };
+    return [{ act, i, layer, next, end, context, into, out: 1 - ramp(f, end, end + OUT) }];
+  });
+
+  // 1. Legs and posture. The later one takes over from the earlier one, without
+  // dipping towards standing in between.
+  for (const { act, i, layer, next, context, into, out } of live) {
+    if (layer !== 'body') continue;
+    const fade = next && library[next.action].layer === 'body' && f >= next.start ? 1 : out;
+    let part: Partial<Body>,
+      w = into * fade;
+    if (isGait(act.action)) {
+      belt = gaitAct(act.action, context.f, context.frames);
+      part = going(belt, t);
+      w = fade * release; // it starts away from its mark, so it cannot blend in from there
+    } else part = posture(act, acts.slice(0, i), context);
+    hip = blend(hip, part.hip, w);
+    torso = blend(torso, part.torso, w);
+    head = blend(head, part.head, w);
+    gaze = blend(gaze, part.gaze, w);
+    face = blend(face, part.face, w);
+    air = mix(air, part.air ?? 0, w);
+    feet = both(feet, part.feet, w);
+    want(part, w);
+    const { posture: stays, feeling: mood } = library[act.action];
+    if (w > 0.5) feeling = mood;
+    weights[act.action] = Math.max(weights[act.action] ?? 0, w);
+    if (stays || (isGait(act.action) ? belt!.z !== 0 || act.action === 'treadmill' : act.action !== 'stand'))
+      rooted = Math.max(rooted, w);
+  }
+  if (layers.gait) {
+    const part = going(layers.gait, t);
+    hip = add(part.hip!, hip, 1 - moving);
+    torso = blend(torso, part.torso, moving);
+    head = blend(head, part.head, moving);
+    gaze = blend(gaze, part.gaze, moving);
+    feet = part.feet!;
+    want(part, moving);
+  }
+  // 2. An arm held out for whatever it carries.
+  if (hold > 0) arms.right.push([{ swing: -1.05, spread: 0 }, hold]);
+  // 3. Gestures. Torso and head add to the posture; arms replace it.
+  const free = 1 - rooted;
+  for (const { act, layer, next, context, into, out } of live) {
+    if (layer === 'body') continue;
+    const { play, feeling: mood } = library[act.action];
+    const part = play(context);
+    const w = into * out;
+    hip = add(hip, part.hip, w * free);
+    torso = add(torso, part.torso, w);
+    head = add(head, part.head, w);
+    gaze = add(gaze, part.gaze, w);
+    face = add(face, part.face, w);
+    air += (part.air ?? 0) * w * free;
+    feet = both(feet, part.feet, w * free);
+    if (part.grip) grip = blend(grip, part.grip, w);
+    // While the next gesture takes the same arm, hold still under it.
+    const taken =
+      next && f >= next.start && library[next.action].layer !== 'body'
+        ? library[next.action].play({ ...context, target: next.target, partner: next.partner, f: 0, t: 0 })
+        : undefined;
+    want(part, taken ? into : w);
+    if (taken) want({ arms: { right: taken.arms?.right ? undefined : hang(-1), left: taken.arms?.left ? undefined : hang(1) } }, 1 - out);
+    if (w > 0.5 && mood) feeling = mood;
+    weights[act.action] = Math.max(weights[act.action] ?? 0, w);
+    if (act.action === 'react' || act.action === 'gasp') pop = w * Math.sin(Math.PI * Math.min(1, context.f / 13));
+  }
+  if (layers.turning) {
+    // Pivot by lifting one foot after the other rather than spinning on both.
+    const [a, b] = [bump(layers.turning, 0, 0.55) * free, bump(layers.turning, 0.45, 1) * free];
+    feet = [
+      { ...feet[0], y: feet[0].y + 0.07 * a, bend: Math.max(feet[0].bend, a) },
+      { ...feet[1], y: feet[1].y + 0.07 * b, bend: Math.max(feet[1].bend, b) },
+    ];
+  }
+
+  // 4. With the trunk settled, turn hand targets into angles.
+  const breath = 0.017 * Math.sin(t * 3.7);
+  const waist: Vec = [hip[0], HIP + hip[1] + air, hip[2]];
+  const trunk: Trunk = { hip: [waist[0], waist[1] + breath, waist[2]], torso };
+  const solve = (goals: [ArmGoal, number][], side: number) =>
+    goals.reduce<Arm>(
+      (arm, [g, w]) => {
+        if (w <= 0) return arm;
+        const to = 'at' in g ? reach(g.at, side) : 'to' in g ? reach(toTorso(g.to, trunk), side) : g;
+        return { swing: mix(arm.swing, to.swing, w), spread: mix(arm.spread, to.spread, w), shift: blend(arm.shift, to.shift ?? [0, 0, 0], w) };
+      },
+      { swing: 0, spread: 0, shift: [0, 0, 0] },
+    );
+  const [right, left] = [solve(arms.right, -1), solve(arms.left, 1)];
+  const hands = [handOf(right, -1), handOf(left, 1)];
+  const middle = fromTorso(HEAD, trunk);
+  // What is held stays upright when the body bends, up to lying down.
+  const upright = -clamp(torso[0], -0.5, 1.2);
+  const offset = turnX([grip[1], grip[2], grip[3]], upright);
+
+  const gait: Gait = layers.gait ?? belt ?? { z: 0, bounce: 0, swing: 0, foot: () => ({ z: 0, y: 0 }) };
+  const footOf = (s: number) => feet[s === 1 ? 1 : 0];
+  const blinking = clock % 98 >= 64 && clock % 98 <= 66;
+  return {
+    // Read by both character styles.
+    gait: { ...gait, foot: (s: number) => ({ y: footOf(s).y, z: footOf(s).z }) },
+    bounce: hip[1],
+    altitude: air,
+    breath,
+    pitch: head[0],
+    headYaw: head[1],
+    tilt: head[2],
+    pop,
+    blink: expression === 'eyes-closed' || face[1] > 0.55 || blinking,
+    surprise: expression === 'surprised' ? 1 : clamp(face[2]),
+    arm: (s: number) => {
+      const { swing, spread, shift } = s === 1 ? left : right;
+      return { swing, spread, shift, elbow: -0.2 * Math.min(1, Math.abs(swing) + Math.abs(spread) / 2) };
+    },
+    wish: weights.wish ?? 0,
+    point: weights.point ?? 0,
+    dance: weights.dance ?? 0,
+    pulse: Math.sin(t * 8),
+    // The full body, for the Town rig. Lengths are scene units at scale 1.
+    hip, // waist offset from standing, without `altitude`
+    torso, // pitch, yaw, roll around the waist
+    leg: (s: number) => legOf({ ...footOf(s), y: footOf(s).y + air }, waist, s),
+    // Base of a held object in torso space, and its pitch and yaw.
+    held: {
+      at: hands[0].map((v, i) => mix(v, (v + hands[1][i]) / 2, grip[0]) + offset[i]) as Vec,
+      turn: [grip[4] + upright, grip[5], 0] as Vec,
+    },
+    gaze: [clamp(gaze[0], -1, 1), clamp(gaze[1], -1, 1)] as [number, number], // left and up
+    mouth: clamp(face[0]), // opened by the action rather than speech
+    feeling, // face that suits the action, when the scene does not choose one
+    // For cameras, captions and contact, in the character's own space.
+    headOffset: [middle[0], middle[1] - HIP - HEAD[1], middle[2]] as Vec, // from standing
+    hand: (s: number) => fromTorso(hands[s === 1 ? 1 : 0], trunk),
+    trunk, // turns torso space into character space; see fromTorso
+  };
+}
+export type Motion = ReturnType<typeof perform>;
+
+// Postures that follow each other start from where the last one left off.
+function posture(act: Act, before: Act[], c: Context): Partial<Body> {
+  const own = library[act.action];
+  const was = before.findLast((a) => library[a.action].layer === 'body' && a.start < act.start);
+  const kind = was && library[was.action].posture;
+  if (!was || !kind) return own.play(c);
+  const seat = act.seat ?? was.seat ?? 0;
+  if (act.action === 'stand') {
+    // Getting down, backwards, with a heave forward to get going.
+    const part = library[kind].play({ ...c, seat, f: entries[kind] * (1 - ramp(c.f, 0, kind === 'lie' ? 36 : 27)) });
+    const [p, y, r] = part.torso!;
+    return { ...part, torso: [p + (kind === 'lie' ? 0 : 0.12) * bump(c.f, 0, 24), y, r] };
+  }
+  if (!own.posture) return own.play(c);
+  if (own.posture === kind) return own.play({ ...c, seat, f: c.f + entries[kind] });
+  if (kind === 'sit' && own.posture === 'lie') return own.play({ ...c, seat, f: c.f + 21 });
+  if (kind === 'lie' && own.posture === 'sit') return library.lie.play({ ...c, seat, f: mix(entries.lie, 21, ramp(c.f, 0, 18)) });
+  return own.play({ ...c, seat });
+}
+
+// One action by itself. The older entry point, still used for version 1 shots.
+type Pose = { shot: { action: ActionName; frames: number }; local: number };
+export const pose = ({ shot: { action, frames }, local }: Pose, layers: Layers = {}) =>
+  perform([{ action, start: 0, end: frames }], local, layers);
