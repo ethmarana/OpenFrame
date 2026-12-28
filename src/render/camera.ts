@@ -1076,12 +1076,14 @@ function fisheye(shot: Shot, f: number, shake: number): View {
       );
     let yaw = Math.atan2(straight[0], straight[2]);
     // So near, little can stand in between: film a single face nearly from the front.
+    // Judged by the end of the shot, when it is nearest and any turning is over.
     if (alone) {
-      const middle = find(shot.stage(shot.frames >> 1), first.id) ?? first;
-      const { center } = headOf(middle);
-      const front = middle.face ?? middle.facing;
+      const last = shot.stage(Math.max(0, shot.frames - 4));
+      const near = find(last, first.id) ?? first;
+      const { center } = headOf(near);
+      const front = near.face ?? near.facing;
       const off = wrap(yaw - front);
-      const { people, objects } = shot.stage(shot.frames >> 1);
+      const { people, objects } = last;
       const full = [...(shot.scenery?.() ?? nothing), ...people.filter((s) => s.id !== first.id).map((s) => bodyBox(s, 0.6)), ...objects.filter((s) => s.object!.holder !== first.id).map(boxOf)];
       const clear = (way: number) => {
         const spot = add(center, axes({ yaw: way, pitch: 10 * deg }).back, 1.3 * first.scale);

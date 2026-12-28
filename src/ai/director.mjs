@@ -11,6 +11,7 @@ import * as actions from './manifest/actions.mjs';
 import * as captions from './manifest/captions.mjs';
 import * as shots from './manifest/shots.mjs';
 import { indexOf, nameBook, plain, wordsOf } from './manifest/tools.mjs';
+import { tools } from './manifest/actions.mjs';
 import { makeSense } from './sense.mjs';
 import { isMarked, pieceText, problemWith, rolesOf, splitScript, wording } from './script.mjs';
 
@@ -205,9 +206,9 @@ export function director(offered = {}) {
         cast,
         ...(library.length ? { library } : {}),
         ...(made.length ? { places: made } : {}),
-        objects: things.map(({ parts, drawn, later, ...o }) => ({ ...o, ...drawn })),
+        objects: things.map(({ parts, drawn, later, loose, ...o }) => ({ ...o, ...drawn })),
         shots: built,
-      }), offer, script.source ?? script.text),
+      }), offer, script.text, things.filter((o) => o.loose).map((o) => o.id)),
       ),
     );
     if (dropped + lost)
@@ -409,6 +410,7 @@ function visible(project) {
 }
 
 // The rig carries one thing at a time. Taking another puts the first one down.
+const pocket = new Set(['phone', 'coin', 'money', 'note', 'key']);
 function oneInHand(project) {
   const { shots: compiled } = compile(project);
   let made = 0;
@@ -424,7 +426,11 @@ function oneInHand(project) {
         const entry = there?.timed.find((t) => t.event === e);
         for (const [id, { holds }] of there?.objects ?? []) {
           const now = entry && holds.findLast((h) => h.start <= entry.start);
-          if (id !== e.object && now?.holder === who && !now.worn) extra.set(e, { id: 'free' + ++made, do: 'put', who, object: id, at: e.at });
+          if (id === e.object || now?.holder !== who || now.worn) continue;
+          const { prop } = project.objects.find((o) => o.id === id);
+          const again = project.shots.slice(line).flatMap((x) => (x === s ? s.events.slice(s.events.indexOf(e)) : x.events)).some((x) => x.object === id || x.target === id || (x.who === who && tools[x.action] === prop));
+          // Small things go into a pocket, not onto the floor.
+          extra.set(e, pocket.has(prop) && !again ? { do: 'set', target: id, visible: false, at: e.at } : { id: 'free' + ++made, do: 'put', who, object: id, at: e.at });
         }
       }
       return extra.size ? { ...s, events: s.events.flatMap((e) => (extra.has(e) ? [extra.get(e), e] : [e])) } : s;

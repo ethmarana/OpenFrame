@@ -5,8 +5,35 @@ import { onTop } from './manifest/models.mjs';
 // Common sense a plan can lack: a seat under whoever sits, a machine within reach of
 // whoever uses it, and hands that hold something only while the story needs it.
 // Works on a project that is not yet checked, and never changes the words.
-export function makeSense(project, { props, places }, text = '') {
-  return hands(reach(seats(project, props, text), props, places));
+// `loose` lists the objects for which the plan gave no place.
+export function makeSense(project, { props, places }, text = '', loose = []) {
+  return hands(reach(seats(found(project, loose), props, text), props, places));
+}
+
+// Nothing lies in the road because the plan forgot to place it: whoever uses it first
+// has it with them, and what nobody uses is not there.
+function found(project, loose) {
+  for (const id of loose) {
+    const o = project.objects.find((x) => x.id === id);
+    if (!o?.at) continue;
+    const names = (e) => e.object === id || e.target === id;
+    const line = project.shots.findIndex((s) => s.events.some(names));
+    if (line < 0) {
+      if (project.shots.some((s) => [s.camera.target ?? []].flat().includes(id))) continue;
+      project = { ...project, objects: project.objects.filter((x) => x !== o) };
+      continue;
+    }
+    const first = project.shots[line].events.find(names);
+    if (!['take', 'give', 'put'].includes(first.do) || !project.shots[line].characters.some((c) => c.id === first.who)) continue;
+    const { at, ...rest } = o;
+    const objects = project.objects.map((x) => (x === o ? { ...rest, location: project.shots[line].location, holder: first.who } : x));
+    // Already in hand: what waited for the taking starts when it would have.
+    const shots = project.shots.map((s, i) =>
+      i !== line || first.do !== 'take' ? s : { ...s, events: s.events.filter((e) => e !== first).map((e) => (first.id && e.at?.after === first.id ? { ...e, at: first.at } : e)) },
+    );
+    project = { ...project, objects, shots };
+  }
+  return project;
 }
 
 const FLOOR = /\b(on|onto) (the|a|her|his|their|my) (\w+ )?(floor|ground|grass|rug|carpet|sand|snow|curb|sidewalk|pavement|steps?|stairs)\b/i;

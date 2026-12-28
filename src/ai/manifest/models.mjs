@@ -58,7 +58,7 @@ export const area = {
       line(models) +
       '. Use a model the script names. Cast dino as the lead, and as a narrator who says "I", unless the script clearly describes someone else. Cast sophie as the female lead or romantic interest unless the script specifies someone else. Prefer the first ones listed. Otherwise take the closest and add the character to `missing`. One id per character throughout.',
     (props.length
-      ? 'PROPS: ' + line(props) + '. Never build something listed here: set `prop` and leave `parts` empty. `text` is what a note, sign or screen says, or the number on a pump, else "". `worn` true puts it on the neck, head or face of the character in `where`, from their first frame; use it for anything the script says someone is wearing, else false. When they only have it from some scene on, leave `where` and `at` empty and use the wear action there. For anything else set `prop` to "custom" and build it'
+      ? 'PROPS: ' + line(props) + '. Never build something listed here: set `prop` and leave `parts` empty. `text` is what a note, sign or screen says, or the number on a pump, else "". `worn` true puts it on the neck, head or face of the character in `where`, from their first frame; use it for anything the script says someone is wearing, else false. When they only have it from some scene on, leave `where` and `at` empty and use the wear action there. For anything else set `prop` to "custom" and build it; its `text` is then written across the front of its largest box, so a sign, poster or banner always has its words there'
       : 'Build `objects`') +
       ' from 1 to 8 colored parts (hex colors). `where` is a character id to start in their hand, an object id' +
       (places.some((p) => p.surfaces?.length) ? ' or a surface of the place' : '') +
@@ -135,7 +135,7 @@ export const area = {
         if (prop) return { id, raw: o, parts: prop.parts, drawn: written(prop, o) };
         const made = o.parts.slice(0, 16).map(part);
         const parts = carried.has(o.id) || people.has(names.get(o.where)) ? handSized(made) : made;
-        return { id, raw: o, parts, drawn: { parts } };
+        return { id, raw: o, parts, drawn: { parts: lettered(parts, o.text) } };
       });
     // Jewelry on someone is worn, unless it changes hands later.
     const wears = (o) => o.raw.worn || (known.get(o.raw.prop)?.wear && !carried.has(o.raw.id));
@@ -169,10 +169,22 @@ export const area = {
     };
     // Something worn later is nowhere to be seen until then.
     const later = (o) => wears(o) && !o.raw.where && !o.raw.at.length;
-    return list.map((o) => ({ id: o.id, ...place(o), ...turned(o), parts: o.parts, drawn: o.drawn, ...(later(o) ? { later: true } : {}) }));
+    // The plan never said where it is.
+    const loose = (o) => !wears(o) && !o.raw.where && !o.raw.at.length;
+    return list.map((o) => ({ id: o.id, ...place(o), ...turned(o), parts: o.parts, drawn: o.drawn, ...(later(o) ? { later: true } : {}), ...(loose(o) ? { loose: true } : {}) }));
   },
 };
 
+// Words go on the box with the largest front, in ink that stands out from it.
+function lettered(parts, text = '') {
+  const words = text.trim().slice(0, 120);
+  const front = (p) => (p.shape === 'box' ? p.size[0] * p.size[1] : 0);
+  const board = parts.reduce((a, b) => (front(b) > front(a) ? b : a));
+  if (!words || !front(board)) return parts;
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(board.color.slice(i, i + 2), 16));
+  const ink = 0.3 * r + 0.59 * g + 0.11 * b > 130 ? '#1d2029' : '#ffffff';
+  return parts.map((p) => (p === board ? { ...p, text: words, ink } : p));
+}
 function part(p) {
   const [w = 0.3, h = 0.3, d = 0.3] = p.size;
   const [x = 0, y = 0, z = 0] = p.at;

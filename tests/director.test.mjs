@@ -607,3 +607,21 @@ test('a voice on the phone does not stand in the room', () => {
   assert.ok(!people([kit]).includes('the-seller'));
   assert.ok(people([kit, seller]).includes('the-seller'), 'unless the plan puts them there');
 });
+
+test('signs carry their words, and nothing lies around because it was not placed', () => {
+  const thing = (id, patch) => ({ id, ...custom, where: '', place: 'square', at: [], parts: [], ...patch });
+  const board = [{ shape: 'box', color: '#8a5a33', size: [1.1, 0.08, 0.2], at: [0, 0, 0] }, { shape: 'box', color: '#ffe066', size: [1.1, 0.5, 0.06], at: [0, 0.08, 0] }];
+  const objects = [
+    thing('stand', { text: 'LEMONADE $1', at: [2, 0], parts: board }),
+    thing('mobile', { prop: 'phone' }),
+    thing('extra', { prop: 'money' }),
+  ];
+  const scenes = demo.scenes.map((s, i) => ({ ...s, cast: [kit, seller], actions: i ? [] : [act({ do: 'take', who: 'Kit', with: 'mobile' }), act({ do: 'phone', who: 'Kit', on: '+' })] }));
+  const { episode } = direct({ ...demo, objects, scenes }, script);
+  const find = (id) => episode.objects.find((o) => o.id === id);
+  assert.deepEqual(find('stand').parts.map((p) => p.text), [undefined, 'LEMONADE $1']);
+  assert.equal(find('mobile').holder, 'kit');
+  assert.ok(!episode.shots.some((s) => s.events.some((e) => e.do === 'take')), 'nobody bends down for it');
+  assert.ok(episode.shots.some((s) => s.events.some((e) => e.action === 'phone')));
+  assert.equal(find('extra'), undefined);
+});
