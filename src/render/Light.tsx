@@ -23,6 +23,7 @@ import { moodOf, setups, treeless } from './light/moods';
 import { nearest, practicals as builtIn, SHINING, type Practical } from './light/practicals';
 import { Pipeline } from './light/Pipeline';
 import { scenery } from './light/scenery';
+import { practicalsOf } from '../places/registry';
 import { Sky } from './light/Sky';
 import './light/shaders';
 
@@ -49,8 +50,10 @@ type Props = {
 // never changes between moods, only their values, so no shader is rebuilt at a cut.
 export function Light({ snapshot, scene: story, practicals }: Props) {
   const { shot } = snapshot.beat;
-  const sources = practicals ?? builtIn[shot.location] ?? none;
-  const mood = moodOf(shot);
+  const { place } = shot;
+  const sources = practicals ?? (place ? practicalsOf(place) : builtIn[shot.location]) ?? none;
+  const haze = place?.haze ?? 1;
+  const mood = moodOf(shot, place?.mood);
   const setup = setups[mood];
   const { start } = snapshot.beat;
   const first = useMemo(() => story && evaluate(story, start), [story, start]);
@@ -144,8 +147,8 @@ export function Light({ snapshot, scene: story, practicals }: Props) {
     const farthest = Math.max(0.2, Math.max(...depths) + 0.7 * size);
     // Haze starts behind the subject, however far back the camera stands.
     if (scene.fog instanceof Fog) {
-      scene.fog.near = farthest + setup.fog.near;
-      scene.fog.far = farthest + setup.fog.far;
+      scene.fog.near = farthest + setup.fog.near * haze;
+      scene.fog.far = farthest + setup.fog.far * haze;
     }
     scene.updateMatrixWorld();
     pipeline.render(gl, scene, camera, setup, {
@@ -181,7 +184,7 @@ export function Light({ snapshot, scene: story, practicals }: Props) {
         <pointLight key={i} ref={(light) => void (shining.current[i] = light)} decay={2} />
       ))}
       {setup.footing && <Footing actors={snapshot.actors} strength={setup.footing} />}
-      {setup.key.leaves && !treeless.has(shot.location) && <group ref={canopy}><Leaves /></group>}
+      {setup.key.leaves && !treeless.has(shot.location) && !place?.indoor && <group ref={canopy}><Leaves /></group>}
     </>
   );
 }

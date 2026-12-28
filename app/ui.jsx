@@ -626,7 +626,7 @@ function Studio() {
                       <b>{s.caption || (staged ? 'Silent scene' : display(s.action))}</b>
                       <span>
                         {staged
-                          ? display(s.speaker ?? 'narrator') + ' · ' + placeNames[s.location]
+                          ? display(s.speaker ?? 'narrator') + ' · ' + (placeNames[s.location] ?? s.location)
                           : display(s.actor ?? ep.actor) + ' · ' + display(s.action)}{' '}
                         · {decimal(s.frames)}s
                       </span>
@@ -646,6 +646,7 @@ function Studio() {
                 <SceneShot
                   shot={shot}
                   cast={ep.cast}
+                  places={ep.places}
                   edit={edit}
                   pause={() => player.current?.pause()}
                   seconds={secondsField}

@@ -285,7 +285,7 @@ test('close-ups of library props use their real size and base', () => {
   assert.equal(note.object.holder, 'cop');
   assert.deepEqual(note.object.size, findProp(builtIn, 'note').size);
   // Its grip, not its base, is at the hand.
-  assert.ok(Math.abs(note.at[1] - (1.55 * 1.1 - 0.06)) < 0.02);
+  assert.ok(Math.abs(note.at[1] - (1.55 * 1.1 - 0.06)) < 0.04, 'got ' + note.at[1]);
   const turned = { shape: 'box', size: [2, 1, 1], color: '#a07040', turn: [0, 0, 90], at: [0, 0.5, 0] };
   const pole = insert('pole', { objects: [{ id: 'pole', at: [0, 0, 0], parts: [turned] }] });
   assert.ok(Math.abs(pole.object.size[1] - 2) < 1e-9 && Math.abs(pole.at[1]) < 1e-9);

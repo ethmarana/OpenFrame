@@ -62,8 +62,6 @@ const turned = ([x, y, z]: Vec, a: number): Vec => [
 
 // ---- What the camera needs to know about the stage ----
 
-const UNIT = 0.485; // body units of TownActor
-type Arm = { swing: number; spread: number };
 type Posed = {
   id: string;
   position: Vec;
@@ -71,61 +69,38 @@ type Posed = {
   scale: number;
   town: boolean;
   treadmill: number | null;
-  m: {
-    gait: { z: number };
-    bounce: number;
-    altitude: number;
-    arm: (side: number) => Arm;
-    // Full-body motion reports these itself, in the character's own space.
-    headOffset?: Vec; // of the head, from standing
-    hip?: Vec;
-    torso?: Vec;
-    hand?: (side: number) => Vec;
-  };
+  // In the character's own space; see Motion.
+  m: { gait: { z: number }; headOffset: Vec; hip: Vec; torso: Vec; hand: (side: number) => Vec };
 };
 export function personOf({ id, position, facing, scale, town, treadmill, m }: Posed, tall = 3): Subject {
-  const travel = m.gait.z * scale;
-  const belt = treadmill === null ? 0 : 0.19 * scale;
-  const world = (p: Vec) => turned(p, facing).map((v) => v * scale) as Vec;
-  let at = add(position, [travel * Math.sin(facing), 0, travel * Math.cos(facing)]);
-  let lift = (m.altitude + m.bounce) * scale + belt;
-  let drift: Subject['drift'];
-  if (m.headOffset) {
-    // Sitting back or lying down moves the body away from where they stood.
-    const [ox, oy, oz] = m.headOffset;
-    const [hx, , hz] = m.hip ?? [0, 0, 0];
-    const flat = 0.4 * clamp(-(m.torso?.[0] ?? 0) - 0.4, 0, 1);
-    const middle = world([hx + flat * (ox - hx), 0, hz + flat * (oz - hz)]);
-    const head = world([ox, oy, oz]);
-    at = add(at, middle);
-    lift = head[1] + belt;
-    drift = [head[0] - middle[0], head[2] - middle[2]];
-  }
-  // The palm of each arm, following TownActor's shoulder and arm rotation.
-  const hands = [-1, 1].map((d) => {
-    if (m.hand) return add(add(position, [0, belt, 0]), world(m.hand(d)));
-    const { swing, spread } = m.arm(d);
-    const angle = spread - 0.068 * d;
-    const reach = 1.5 * Math.cos(angle);
-    const palm: Vec = [d * 1.49 + 1.5 * Math.sin(angle), 3.54 - reach * Math.cos(swing), -reach * Math.sin(swing)];
-    return add(add(at, [0, lift, 0]), world(palm), UNIT);
-  });
-  return { id, at, lift, drift, scale, town, running: treadmill !== null, facing, tall, hands };
+  const world = (p: Vec) => add([0, 0, 0], turned(p, facing), scale);
+  const origin = add(position, world([0, treadmill === null ? 0 : 0.19, m.gait.z]));
+  // Sitting back or lying down moves the body away from where they stood.
+  const [ox, oy, oz] = m.headOffset;
+  const flat = 0.4 * clamp(-m.torso[0] - 0.4, 0, 1);
+  const middle: Vec = [m.hip[0] + flat * (ox - m.hip[0]), 0, m.hip[2] + flat * (oz - m.hip[2])];
+  const at = add(origin, world(middle));
+  const [dx, lift, dz] = world(sub([ox, oy, oz], middle));
+  return {
+    id,
+    at: [at[0], position[1], at[2]],
+    lift: lift + origin[1] - position[1],
+    drift: [dx, dz],
+    scale,
+    town,
+    running: treadmill !== null,
+    facing,
+    tall,
+    hands: [-1, 1].map((side) => add(origin, world(m.hand(side)))),
+  };
 }
 // `room` is the space an object takes up around its origin, before scaling.
 export function objectOf(
   id: string,
   room: { min: Vec; max: Vec; size?: Vec },
-  scale: number,
-  where: { at: Vec } | { holder: Subject; grip?: Vec },
+  { at, facing, scale }: { at: Vec; facing: number; scale: number },
+  holder?: string,
 ): Subject {
-  const held = 'holder' in where ? where.holder : null;
-  const grip = ('holder' in where && where.grip) || ([0, 0, 0] as Vec);
-  const facing = held?.facing ?? 0;
-  // A held object stands just above and in front of the palm.
-  const at = held
-    ? add(add(held.hands[0], turned([0, 0.194, 0.146], facing), held.scale), turned(grip, facing), -scale)
-    : (where as { at: Vec }).at;
   const base = [0, 1, 2].map((i) => (i === 1 ? room.min[1] : (room.min[i] + room.max[i]) / 2)) as Vec;
   const size = (room.size ?? sub(room.max, room.min)).map((v) => v * scale) as Vec;
   return {
@@ -137,7 +112,7 @@ export function objectOf(
     facing,
     tall: 0,
     hands: [],
-    object: held ? { size, holder: held.id } : { size },
+    object: holder ? { size, holder } : { size },
   };
 }
 

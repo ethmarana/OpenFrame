@@ -6,11 +6,11 @@ import { ChefJacket } from './Chef';
 import { BuiltArm, BuiltHead, BuiltLeg, BuiltShoe, BuiltTorso, useCloth } from './Built';
 import type { FaceExpression, Look } from './look';
 import { TownHead } from './TownHead';
-import { Palm } from './Palm';
 import { dinoLook } from '../library/characters';
 import { sides, type Cast, type Motion } from './shared';
 
 const unit = 0.485;
+type Vec = [number, number, number];
 function Jacket({ who, coat, label }: { who: Cast; coat: string; label: string }) {
   const { trim } = looks[who];
   const robot = who === 'echo';
@@ -119,7 +119,6 @@ function Body({
   m,
   frame,
   label,
-  running,
   held,
   actor,
   look,
@@ -129,22 +128,38 @@ function Body({
   open,
 }: Props & { cloth?: ReturnType<typeof useCloth> }) {
   const { gait, bounce, altitude, breath } = m;
+  const legs = sides.map((d) => m.leg(d));
   // `actor` may be any library id when there is a look, which has its own colors.
   const { skin, trim, coat: own } = looks[look ? 'dino' : actor];
   const coat = color === 'original' ? own : palette[color];
+  // An action brings its own face unless the scene has chosen one.
+  const shown = expression === 'neutral' ? (m.feeling ?? expression) : expression;
   const baker = actor === 'chef';
   const pant = baker ? '#363d4b' : actor === 'luna' ? '#282540' : '#223451';
   const shoe = baker ? '#19191f' : actor === 'echo' ? '#ff944d' : '#20212b';
   const rise = (bounce + altitude) / unit;
   const stride = Math.abs(gait.foot(1).z - gait.foot(-1).z) / 2 / unit;
+  // How far both legs are folded forward from the torso, 0 standing to about 1.6 sitting.
+  const lap = Math.max(
+    0,
+    Math.min(...legs.map(({ top, knee, ankle }) => Math.atan2((knee ?? ankle)[2] - top[2], top[1] - (knee ?? ankle)[1]))) + m.torso[0],
+  );
+  // A single raised knee pushes a skirt or an apron out, like a stride does.
+  const kneeOut = Math.max(0, ...legs.map(({ top, knee }) => (knee ? knee[2] - top[2] : 0))) / unit;
+  const sway = Math.max(stride, 1.8 * kneeOut * Math.max(0, 1 - 2 * lap));
+  // The soft shadow lies under the feet, and stretches under a body on the floor.
+  const feetAt = (legs[0].foot[2] + legs[1].foot[2]) / 2;
+  const down = Math.max(0, Math.min(1, (0.6 - legs[0].top[1]) / 0.3));
+  const ends = [m.headOffset[2], ...legs.map((l) => l.foot[2])].map((z) => feetAt + (z - feetAt) * down);
+  const [near, far] = [Math.max(...ends), Math.min(...ends)];
   return (
     <group position={[0, 0, gait.z]} scale={unit}>
       {[0, 1, 2].map((i) => (
         <mesh
           key={i}
           rotation={[-Math.PI / 2, 0, 0]}
-          position={[0, 0.008 + i * 0.002, 0]}
-          scale={[1.8 - i * 0.311, 0.897 - i * 0.171, 1]}
+          position={[m.hip[0] / unit, 0.008 + i * 0.002, (near + far) / 2 / unit]}
+          scale={[1.8 - i * 0.311, 0.897 - i * 0.171 + (near - far) * 0.8, 1]}
         >
           <circleGeometry args={[1, 48]} />
           <meshBasicMaterial
@@ -155,27 +170,32 @@ function Body({
           />
         </mesh>
       ))}
-      {sides.map((d) => {
-        const foot = gait.foot(d);
-        const fz = foot.z / unit;
-        const fy = (foot.y + altitude * 1.1) / unit;
-        const length = 2 + rise - fy - 0.245;
+      {legs.map(({ top, knee, ankle, foot, pitch }, n) => {
+        // How far a bent leg runs past the knee, so that no notch opens at the corner.
+        const lean = (a: Vec, b: Vec) => Math.atan2(b[2] - a[2], a[1] - b[1]);
+        const corner = knee ? 0.13 + 0.35 * (1 - Math.cos(lean(top, knee) - lean(knee, ankle))) : 0;
+        const spans = knee ? ([[top, knee, 'thigh'], [knee, ankle, 'shin']] as const) : ([[top, ankle, 'leg']] as const);
         return (
-          <group key={d} position={[d * 0.502, 0, 0]}>
-            {look && cloth ? (
-              <group position={[0, 2 + rise - length / 2, fz * 0.5]} rotation={[-Math.atan2(fz, length), 0, 0]}>
-                <BuiltLeg look={look} cloth={cloth} length={Math.hypot(length, fz) + 0.087} />
-              </group>
-            ) : (
-              <B
-                at={[0, 2 + rise - length / 2, fz * 0.5]}
-                size={[0.985, Math.hypot(length, fz) + 0.087, 0.983]}
-                color={pant}
-                turn={[-Math.atan2(fz, length), 0, 0]}
-                radius={0.027}
-              />
-            )}
-            <group position={[0, fy, fz]}>
+          <group key={n}>
+            {spans.map(([from, to, part]) => {
+              const [x, y, z] = from.map((v, i) => (v - to[i]) / unit);
+              const [over, under] = { leg: [0.043, 0.043], thigh: [0.01, corner], shin: [0.94 * corner, 0.05] }[part];
+              const length = Math.hypot(x, y, z) + over + under;
+              const slip = (over - under) / 2;
+              const turn: Vec = [Math.atan2(z, y), 0, -Math.asin(x / Math.max(1e-6, Math.hypot(x, y, z)))];
+              return (
+                <group key={part} position={from.map((v, i) => (v + to[i]) / 2 / unit) as Vec} rotation={turn}>
+                  <group position={[0, slip, 0]}>
+                    {look && cloth ? (
+                      <BuiltLeg look={look} cloth={cloth} length={length} part={part} lap={lap} />
+                    ) : (
+                      <B at={[0, 0, 0]} size={[0.985, length, 0.983]} color={pant} radius={0.027} />
+                    )}
+                  </group>
+                </group>
+              );
+            })}
+            <group position={foot.map((v) => v / unit) as Vec} rotation={[pitch, 0, 0]}>
               {look ? (
                 <BuiltShoe look={look} />
               ) : (
@@ -195,16 +215,12 @@ function Body({
         );
       })}
       <group
-        position={[0, 2 + rise + breath, 0]}
-        rotation={[
-          running ? 0.05 : 0,
-          0.07 * gait.swing + 0.09 * m.dance * m.pulse,
-          0.073 * m.dance * m.pulse,
-        ]}
+        position={[m.hip[0] / unit, 2 + rise + breath, m.hip[2] / unit]}
+        rotation={m.torso}
       >
         <group position={[0, 0.989, 0]}>
           {look && cloth ? (
-            <BuiltTorso look={look} cloth={cloth} stride={stride} />
+            <BuiltTorso look={look} cloth={cloth} stride={sway} lap={lap} rise={(legs[0].top[1] - m.altitude - 2 * unit - bounce) / unit} />
           ) : (
             <Jacket who={actor} coat={coat} label={label} />
           )}
@@ -217,8 +233,8 @@ function Body({
           return (
             <group
               key={d}
-              position={[d * 1.49, 1.538, 0]}
-              rotation={[a.swing - (running ? 0.185 : 0), 0, angle]}
+              position={[d * 1.49 + a.shift[0] / unit, 1.538 + a.shift[1] / unit, a.shift[2] / unit]}
+              rotation={[a.swing, 0, angle]}
             >
               {look && cloth ? (
                 <BuiltArm look={look} cloth={cloth} side={d} />
@@ -239,21 +255,19 @@ function Body({
                   />
                 </>
               )}
-              {d === -1 && held && (
-                <Palm at={[0, -1.5, 0]} swing={a.swing - (running ? 0.185 : 0)} spread={angle}>
-                  <group position={[0, 0.4, 0.3]} scale={1 / unit}>
-                    {held}
-                  </group>
-                </Palm>
-              )}
             </group>
           );
         })}
+        {held && (
+          <group position={m.held.at.map((v) => v / unit) as Vec} rotation={m.held.turn} scale={1 / unit}>
+            {held}
+          </group>
+        )}
         <group position={[0, 2.492, -0.065 * m.pop]} rotation={[m.pitch, m.headYaw, m.tilt]}>
           {look ? (
-            <BuiltHead look={look} m={m} open={open} expression={expression} />
+            <BuiltHead look={look} m={m} open={Math.max(open, m.mouth)} expression={shown} />
           ) : (
-            <TownHead who={actor} m={m} frame={frame} open={open} />
+            <TownHead who={actor} m={m} frame={frame} open={Math.max(open, m.mouth)} />
           )}
         </group>
       </group>

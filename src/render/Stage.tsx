@@ -28,7 +28,7 @@ export function Stage({ snapshot, open }: { snapshot: Snapshot; open: number }) 
   return (
     <>
       {objects.map((o) => (
-        <group key={o.id} position={o.at} scale={o.scale}>
+        <group key={o.id} position={o.at} rotation={[0, o.facing, 0]} scale={o.scale}>
           <SceneThing {...o} />
         </group>
       ))}
