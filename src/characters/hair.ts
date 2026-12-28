@@ -370,25 +370,42 @@ export function styleLocks(style: Look['hair']['style'], length = 1, volume = 1,
         list.push(fall({ root: [d * 0.06, 0.58, 0.2], a: d * 0.88, end: -0.34, width: 0.1, lift: 0.07, sweep: d * 0.06, layer: 0.02 }));
   }
   if (style === 'ringlets') {
-    // Split the crown down the middle. Each ribbon follows the scalp before
-    // coiling over the shoulders, with shorter curls framing the cheeks.
     for (const d of [-1, 1]) {
-      spread(13, 0.73, Math.PI).forEach((angle, i) => {
+      // Two swept layers lift away from the center part and turn out at the cheek.
+      for (const k of [0, 1]) {
+        list.push({
+          width: 0.117, thick: 0.39, steps: 18, root: 0.4, shade: 1.12 - k * 0.23,
+          path: (u) => bez([
+            [0, 0.49 + k * 0.05, 0.38],
+            [d * 0.13, 0.6, 0.73],
+            [d * 0.32, 0.14, 0.69],
+            [d * (0.55 + k * 0.08), 0.015, 0.48],
+            [d * 0.7, 0.11 - k * 0.12, 0.32],
+          ], u),
+        });
+      }
+      // Keep the front spirals separate. Fill the back with overlapping curls.
+      const angles = [0.84, 1.17, 1.45, 1.73, 1.95, 2.19, 2.43, 2.67, 2.9, 3.08];
+      angles.forEach((angle, i) => {
         const seed = i + 42 * d;
         const lock = fall({
-          root: part(0.025 * d, i, 13), a: angle * d,
-          end: -(1.62 + wild(seed) * 0.48 - (i < 2 ? 0.32 : 0)) * length,
-          width: 0.068, layer: 0.06 * (i % 2), lift: 0.108 * v, clear,
+          root: part(0.02 * d, i, angles.length), a: angle * d,
+          end: -(1.91 - 0.19 * (i % 3) + wild(seed) * 0.18) * length,
+          width: 0.115, layer: 0.045 * (i % 2), lift: 0.115 * v, clear,
         });
+        // Turn the broad face of each ribbon around its own axis as it drops.
+        const coil = (y: number): Vec => {
+          const a = (0.14 - y) * (17 + wild(seed) * 3) + seed;
+          return [d * Math.cos(a), 0, Math.sin(a)];
+        };
+        const curl = (y: number) => 1 - smooth(-0.32, 0.19, y);
         list.push({
-          ...lock, steps: 64, thick: 0.92, blunt: 0.48, shade: 0.72 + 0.58 * rnd(seed),
+          ...lock, steps: 76, thick: 0.24, blunt: 0.46, shade: 0.78 + 0.5 * rnd(seed),
+          face: (p) => mix(outward(p), coil(p[1]), curl(p[1])),
           path: (u) => {
-            const [x, y, z] = lock.path(u);
-            const phase = (8.5 + wild(seed) * 1.4) * 2 * Math.PI * u + seed;
-            const r = 0.079 * v * smooth(0, 0.28, u);
-            // Tilt each coil so the strand loops back up in front view.
-            const loop = r * Math.sin(phase);
-            return [x + d * r * Math.cos(phase), y + 0.7 * loop, z + 0.78 * loop];
+            const p = lock.path(u);
+            if (i === 0) p[0] -= d * 0.13 * (1 - smooth(-0.91, -0.34, p[1]));
+            return add(p, coil(p[1]), 0.107 * v * curl(p[1]));
           },
         });
       });

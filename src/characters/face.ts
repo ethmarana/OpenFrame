@@ -120,7 +120,7 @@ export function drawFace(c: CanvasRenderingContext2D, state: FaceState) {
   }
 
   for (const d of [-1, 1]) {
-    const x = d * 45 + shift;
+    const x = look.iris ? d * 69 : d * 45 + shift;
     const lash = (y: number, up = 1) => {
       if (!look.lashes) return;
       line([x + d * (ew - 3), y - 1, x + d * (ew + 5), y - 5 * up, x + d * (ew + 11), y - 10 * up], 4.2);
@@ -151,7 +151,7 @@ export function drawFace(c: CanvasRenderingContext2D, state: FaceState) {
     } else if (expression === 'love') heart(x, 12, 21, '#e8335f'), oval(x - 9, 3, 3.6, 4.6, 'rgba(255,255,255,0.85)');
     else if (look.iris) {
       c.save();
-      c.translate(d * 57, 22 - 5 * s);
+      c.translate(x, 19 - 5 * s);
       c.scale(d * 1.25, 1.3 + 0.24 * s);
       const tilt = expression === 'sad' ? 0.23 : expression === 'angry' ? -0.28 : 0;
       c.rotate(tilt);
@@ -164,7 +164,7 @@ export function drawFace(c: CanvasRenderingContext2D, state: FaceState) {
       c.stroke(lid);
       c.save();
       c.clip(lid);
-      c.translate(-5 + d * shift, 0);
+      c.translate(-2 + d * shift * 0.7, 0);
       const iris = c.createLinearGradient(0, -15, 0, 23);
       iris.addColorStop(0, '#0e1918');
       iris.addColorStop(0.62, look.iris);
