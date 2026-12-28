@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { faceExpressions } from '../characters/look.ts';
 import { itemId, itemSchema, scenePart } from '../library/schema.ts';
+import { ownPlaceSchema } from '../places/project.ts';
 import {
   actions,
   audioSchema,
@@ -9,6 +10,7 @@ import {
   effects,
   locations,
   MAX_SHOTS,
+  moods,
   shotSchema,
   episodeSchema,
 } from '../timeline.ts';
@@ -27,6 +29,9 @@ const point = z.tuple([coord, coord, coord]);
 const seconds = z.number().min(0.05).max(120);
 const scale = z.number().min(0.2).max(6);
 const place = z.union([point, id]);
+// A built-in location or the id of one of the project's own places. The type
+// lists the built-in ones, which are the only ones code should name.
+const location = id as unknown as z.ZodType<(typeof locations)[number], string>;
 
 export const anchorSchema = z.union([
   z.number().min(0).max(600),
@@ -88,7 +93,7 @@ export const objectSchema = z
     // Starts in someone's hand, or at a point in a location (default: the first shot's).
     holder: id.optional(),
     at: point.optional(),
-    location: z.enum(locations).optional(),
+    location: location.optional(),
   })
   .refine((o) => (o.parts === undefined) !== (o.prop === undefined), 'Give an object either parts or prop')
   .refine((o) => o.text === undefined || o.prop !== undefined, 'Only a prop from the library can take text')
@@ -96,7 +101,7 @@ export const objectSchema = z
 
 // Contract fields for the packages in DEVELOPMENT.md. The renderer accepts all of
 // them; the AI is offered one only once its manifest file lists it.
-export const moods = ['sunny', 'golden', 'lamp', 'moonlight', 'overcast', 'corridor', 'void'] as const;
+export { moods };
 export const tones = ['quote', 'romance', 'danger', 'time', 'object'] as const;
 export const sceneCameras = [
   ...cameras,
@@ -115,7 +120,7 @@ export const graphicSchema = z.strictObject({
 });
 export const lightings = ['natural', 'warm', 'cool', 'dim'] as const;
 export const sceneShotSchema = z.strictObject({
-  location: z.enum(locations),
+  location,
   frames: shotSchema.shape.frames,
   // The length follows the narration and actions instead of being fixed.
   auto: z.boolean().optional(),
@@ -134,7 +139,7 @@ export const sceneShotSchema = z.strictObject({
     .array(
       z.strictObject({
         id,
-        at: point.optional(),
+        at: place.optional(), // a point, or a named spot of the location such as bench_left
         facing: z.number().min(-360).max(360).optional(), // degrees; 0 looks at the camera
         color: z.enum(colors).optional(),
       }),
@@ -162,6 +167,8 @@ export const sceneSchema = z.strictObject({
     .max(24),
   // Library entries the project carries with it. They win over built-in ones.
   library: z.array(itemSchema).max(60).optional(),
+  // Places made for this project, named by `location` like the built-in ones.
+  places: z.array(ownPlaceSchema).max(12).optional(),
   objects: z.array(objectSchema).max(64).default([]),
   shots: z.array(sceneShotSchema).min(1).max(MAX_SHOTS),
 });

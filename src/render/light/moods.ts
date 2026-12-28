@@ -169,8 +169,9 @@ const night = new Set<SceneShot['location']>(['roof']);
 // Places without trees get no leaf shadows.
 export const treeless = new Set<SceneShot['location']>(['roof', 'harbor']);
 // Shots without a mood get one from where they are and the older `lighting` value.
-export function moodOf({ mood, location, lighting }: Pick<SceneShot, 'mood' | 'location' | 'lighting'>): Mood {
+export function moodOf({ mood, location, lighting }: Pick<SceneShot, 'mood' | 'location' | 'lighting'>, own?: Mood): Mood {
   if (mood) return mood;
+  if (own && lighting === 'natural') return own; // the place's usual light
   const dark = night.has(location);
   if (lighting === 'dim') return 'moonlight';
   if (lighting === 'warm') return dark ? 'lamp' : 'golden';
