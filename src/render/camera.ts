@@ -399,7 +399,8 @@ function trouble(shot: Set, when: number[], place: (s: Stage) => { eye: Vec; see
     const stacked = faces.filter((s) => faces.some((o) => o !== s && [bodyBox(o, 0.42), armBox(o, 0), armBox(o, 1)].some((b) => [-0.3, 0.3].some((k) => blocks(b, eye, add(headOf(s).center, sideways(eye, headOf(s).center), k * s.scale)))))).length;
     cost += 1.6 * stacked;
     // A face matters more than a body.
-    cost += (hidden ? 1.5 : 0) + (2 * hidden) / Math.max(1, lines.length);
+    const face = seen.some((s) => s.object || others.some((b) => blocks(b, eye, headOf(s).center))) || spots.some((p) => seen.some((s) => !s.object && p[1] > headOf(s).center[1] - 0.2 * s.scale) && others.some((b) => blocks(b, eye, p)));
+    cost += (hidden ? (face ? 1.5 : 0.4) : 0) + (2 * hidden) / Math.max(1, lines.length);
     // Nor should someone's own raised arm cross their face.
     const crossed = (s: Subject) => {
       const { center } = headOf(s);
