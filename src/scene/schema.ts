@@ -75,6 +75,8 @@ export const eventSchema = z.discriminatedUnion('do', [
   z.strictObject({ ...when, do: z.literal('take'), who: id, object: id }),
   z.strictObject({ ...when, do: z.literal('give'), who: id, object: id, to: id }),
   z.strictObject({ ...when, do: z.literal('put'), who: id, object: id, to: point.optional() }),
+  // Put something on: a chain, a hat, glasses. Taking it off is a `take` or a `put`.
+  z.strictObject({ ...when, do: z.literal('wear'), who: id, object: id }),
   // Lasting changes to a character or object. Only scale animates.
   z.strictObject({
     ...when,
@@ -104,13 +106,14 @@ export const objectSchema = z
     text: z.string().max(120).optional(),
     // Starts in someone's hand, or at a point in a location (default: the first shot's).
     holder: id.optional(),
+    wornBy: id.optional(), // or on someone's neck, head or eyes, wherever its model fits
     at: point.optional(),
     location: location.optional(),
     facing: z.number().min(-360).max(360).optional(), // degrees; 0 looks at the camera
   })
   .refine((o) => (o.parts === undefined) !== (o.prop === undefined), 'Give an object either parts or prop')
   .refine((o) => o.text === undefined || o.prop !== undefined, 'Only a prop from the library can take text')
-  .refine((o) => (o.holder === undefined) !== (o.at === undefined), 'Give an object either holder or at');
+  .refine((o) => [o.holder, o.wornBy, o.at].filter((v) => v !== undefined).length === 1, 'Give an object either holder, wornBy or at');
 
 // Contract fields for the packages in DEVELOPMENT.md. The renderer accepts all of
 // them; the AI is offered one only once its manifest file lists it.

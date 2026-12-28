@@ -11,6 +11,7 @@ export function Actor({
   frame,
   label,
   held,
+  worn,
   actor,
   color = 'original',
 }: {
@@ -18,6 +19,7 @@ export function Actor({
   frame: number;
   label: string;
   held?: ReactNode;
+  worn?: { torso: ReactNode; head: ReactNode };
   actor: Cast;
   color?: Shot['color'];
 }) {
@@ -132,8 +134,10 @@ export function Actor({
                 </group>
               );
             })}
+            {worn && <group position={[0, 0.66, 0]}>{worn.torso}</group>}
             <group position={[0, 2.035, -m.pop * 0.092]} rotation={[m.pitch, m.headYaw, m.tilt]}>
               <Head who={actor} m={m} frame={frame} />
+              {worn?.head}
             </group>
           </group>
         </group>

@@ -1,0 +1,180 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { compile } from '../src/scene/compile.ts';
+import { defectsOf } from '../src/scene/defects.ts';
+import { evaluate, wornAt } from '../src/scene/evaluate.ts';
+import { random } from '../src/places/random.ts';
+import { placeIds } from '../src/places/registry.ts';
+import { hiddenLayers } from '../src/places/stage.ts';
+import { stageOf } from '../src/places/registry.ts';
+import { sceneSchema } from '../src/scene/schema.ts';
+import { join } from '../src/scene/shape.ts';
+import { fitOf } from '../src/scene/wear.ts';
+
+const box = (size, at = [0, 0, 0], more = {}) => ({ shape: 'box', size, color: '#888888', at, ...more });
+const make = (objects, shots = [{}], more = {}) =>
+  sceneSchema.parse({
+    version: 2, title: 'T', cast: [{ id: 'a', model: 'chef' }, { id: 'b', model: 'luna' }], objects,
+    shots: shots.map((s) => ({ location: 'living_room', frames: 60, characters: [{ id: 'a', at: [0, 0, 0.5] }], events: [], ...s })), ...more,
+  });
+const at = (scene, id) => scene.project.objects.find((o) => o.id === id).at;
+const both = (project) => [false, true].map((place) => defectsOf(compile(project, [], { place })));
+
+test('things stand on what is below them, at the height of the surface', () => {
+  const objects = [
+    { id: 'table', at: [2.4, 0, 0.6], parts: [box([1.8, 1, 1.1])] },
+    { id: 'jar', at: [2.4, 1.3, 0.6], parts: [box([0.3, 0.4, 0.3])] }, // hovers over the table
+    { id: 'crate', at: [-2.2, 0.7, 1.4], parts: [box([0.6, 0.6, 0.6])] }, // hovers over the floor
+    { id: 'kite', at: [0, 3, 1], parts: [box([0.4, 0.4, 0.4])] }, // meant to be in the air
+  ];
+  const [before, after] = both(make(objects));
+  assert.ok(before.some((d) => d.kind === 'floating'));
+  assert.deepEqual(after, []);
+  const scene = compile(make(objects));
+  assert.ok(Math.abs(at(scene, 'jar')[1] - at(scene, 'table')[1] - 1) < 0.01);
+  assert.ok(at(scene, 'crate')[1] < 0.1);
+  assert.equal(at(scene, 'kite')[1], 3);
+});
+
+test('two things written at the same spot of a table stand side by side', () => {
+  const objects = [
+    { id: 'table', at: [2.4, 0, 0.6], parts: [box([1.8, 1, 1.1])] },
+    { id: 'pad', at: [2.4, 1, 0.6], parts: [box([0.7, 0.15, 0.5])] },
+    { id: 'cup', at: [2.4, 1, 0.6], parts: [box([0.2, 0.3, 0.2])] },
+  ];
+  const [before, after] = both(make(objects));
+  assert.ok(before.some((d) => d.kind === 'intersecting'));
+  assert.deepEqual(after, []);
+  assert.deepEqual(make(objects).objects[2].at, [2.4, 1, 0.6], 'the saved project is left alone');
+});
+
+test('furniture is moved out from under the people, and the same way every time', () => {
+  const objects = [{ id: 'table', at: [0, 0, 0.5], parts: [box([1.6, 1, 0.8])] }];
+  const [before, after] = both(make(objects));
+  assert.ok(before.some((d) => d.kind === 'through'));
+  assert.deepEqual(after, []);
+  assert.deepEqual(at(compile(make(objects)), 'table'), at(compile(make(objects)), 'table'));
+});
+
+test('small things of the place make room for the things of the script', () => {
+  const place = make([]).shots[0].location;
+  const small = stageOf(compile(make([])).project.shots[0].place).solids.filter((s) => s.loose && s.min[1] > 0.5)[0];
+  const spot = [0, 1, 2].map((k) => (k === 1 ? small.min[1] : (small.min[k] + small.max[k]) / 2));
+  const scene = compile(make([{ id: 'pad', at: spot, parts: [box([0.4, 0.05, 0.4])] }]));
+  assert.ok(scene.project.shots[0].place.cleared.includes(small.loose), place);
+  const left = stageOf(scene.project.shots[0].place).solids;
+  assert.ok(!left.some((s) => s.loose === small.loose));
+});
+
+test('something put down beside a thing that is already there does not end up in it', () => {
+  const objects = [
+    { id: 'jar', at: [0.3, 0, 1.6], parts: [box([0.5, 0.5, 0.5])] },
+    { id: 'can', holder: 'a', parts: [box([0.3, 0.3, 0.3])] },
+  ];
+  const scene = compile(make(objects, [{ events: [{ do: 'put', who: 'a', object: 'can', to: [0.3, 0, 1.6] }] }]));
+  assert.deepEqual(defectsOf(scene).filter((d) => d.kind === 'intersecting'), []);
+});
+
+test('people on the same mark step apart, and gaps in an object close', () => {
+  const cast = { characters: [{ id: 'a', at: [-0.4, 0, 0.5] }, { id: 'b', at: [0.4, 0, 0.5] }] };
+  const { actors } = evaluate(compile(make([], [cast])), 0);
+  assert.ok(Math.abs(actors[0].position[0] - actors[1].position[0]) > 1.85);
+  const [, cabin] = join([box([2, 0.5, 1]), box([1, 0.4, 0.8], [0, 0.65, 0])]);
+  assert.ok(Math.abs(cabin.at[1] - 0.5) < 0.04);
+  const sparks = [box([0.1, 0.1, 0.1]), box([0.1, 0.1, 0.1], [0.3, 0.3, 0]), box([0.1, 0.1, 0.1], [-0.3, 0.5, 0]), box([0.1, 0.1, 0.1], [0, 0.9, 0])];
+  assert.deepEqual(join(sparks), sparks);
+});
+
+test('worn things turn, bend and grow with the body, and come off again', () => {
+  const chain = { id: 'chain', parts: [box([0.6, 0.5, 0.05])] };
+  const project = make([{ ...chain, wornBy: 'a' }], [
+    { events: [{ do: 'act', who: 'a', action: 'wave' }] },
+    { characters: [{ id: 'a', facing: 180 }], events: [{ do: 'set', target: 'a', scale: 1.6 }] },
+    { events: [{ do: 'take', who: 'a', object: 'chain' }] },
+  ]);
+  const scene = compile(project);
+  assert.deepEqual(scene.issues, []);
+  assert.deepEqual(scene.failed, []);
+  const first = evaluate(scene, 10).actors[0];
+  assert.equal(first.held.length, 0);
+  assert.equal(first.m.held && first.worn[0].bone, 'torso');
+  const front = wornAt(first, first.worn[0])[2] - first.position[2];
+  const turned = evaluate(scene, 90).actors[0];
+  assert.ok(front > 0.2 && wornAt(turned, turned.worn[0])[2] - turned.position[2] < -0.2);
+  const end = evaluate(scene, 170).actors[0];
+  assert.deepEqual([end.worn.length, end.held.length], [0, 1]);
+  assert.deepEqual(defectsOf(scene).filter((d) => d.kind === 'worn'), []);
+  assert.throws(() => make([{ ...chain, wornBy: 'a', holder: 'a' }]));
+  // An event puts it on, and names choose the place.
+  const later = compile(make([{ ...chain, holder: 'a' }], [{ events: [{ do: 'wear', who: 'a', object: 'chain' }] }]));
+  assert.equal(evaluate(later, 50).actors[0].worn.length, 1);
+  assert.equal(fitOf({ id: 'party_hat', parts: chain.parts }).bone, 'head');
+});
+
+test('held things rest on the hand and leave the face free', () => {
+  for (const action of ['read', 'phone', 'wave', 'point', 'idle'])
+    for (const size of [[0.5, 0.7, 0.05], [0.3, 0.55, 0.05], [0.4, 0.4, 0.05]]) {
+      const events = action === 'idle' ? [] : [{ do: 'act', who: 'a', action }];
+      const scene = compile(make([{ id: 'thing', holder: 'a', parts: [box(size)] }], [{ events }]));
+      assert.deepEqual(defectsOf(scene).filter((d) => d.kind === 'face' || d.kind === 'through'), [], action + size);
+    }
+});
+
+test('nobody spins at a cut, and turning round takes time', () => {
+  const turn = (when) => compile(make([], [{ events: [{ do: 'face', who: 'a', to: [0, 0, -5], at: when }] }]));
+  const facing = (scene, f) => Math.abs(evaluate(scene, f).actors[0].facing);
+  assert.ok(facing(turn(0), 0) > 3);
+  const slow = turn(0.5);
+  assert.ok(facing(slow, 15) < 0.01 && facing(slow, 15 + 8) < 2.2 && facing(slow, 15 + 24) > 3);
+});
+
+test('whoever sits down where they stand at a cut is already seated', () => {
+  const chair = { id: 'chair', at: [0, 0, 0.4], parts: [box([0.9, 0.9, 0.9]), box([0.9, 1, 0.12], [0, 0.9, -0.4])] };
+  const scene = compile(make([chair], [{ events: [{ do: 'act', who: 'a', action: 'sit', target: 'chair' }] }]));
+  const [first, last] = [0, 50].map((f) => evaluate(scene, f).actors[0].m.hip[1]);
+  assert.ok(Math.abs(first - last) < 0.05);
+});
+
+test('a room goes on past a hidden wall, and the camera stays under its ceiling', () => {
+  const place = compile(make([], [{ location: 'bedroom' }])).project.shots[0].place;
+  const staged = stageOf(place);
+  const south = staged.walls.find((w) => w.layer === 'south').at;
+  const seen = (layer, eye) => !hiddenLayers(staged, [eye]).has(layer);
+  const out = [0, 2, south[2] + 3];
+  assert.ok(!seen('south', out) && seen('beyond_south', out) && seen('beyond_south_east', out) && !seen('corner_south_east', out));
+  assert.ok(!seen('beyond_south_east', [0, 2, 0]));
+  const top = staged.walls.find((w) => w.layer === 'top').at[1];
+  for (const type of ['wide', 'high', 'pull', 'orbit', 'push']) {
+    const scene = compile(make([], [{ location: 'bedroom', camera: { type }, characters: [{ id: 'a', at: [-3, 0, 0] }, { id: 'b', at: [3, 0, 0] }] }]));
+    for (const f of [0, 30, 59]) assert.ok(evaluate(scene, f).camera.position[1] < top - 0.4, type);
+  }
+});
+
+// Anything an AI might write: improvised things at random spots, some of them in
+// the air, in each other, in the furniture or on somebody's mark.
+export function anyScene(seed) {
+  const r = random('mesh' + seed);
+  const pick = (list) => list[Math.floor(r() * list.length)];
+  const near = (n) => +((r() - 0.5) * 2 * n).toFixed(2);
+  const location = pick(placeIds.filter((id) => id !== 'town_above'));
+  const objects = [{ id: 'table', at: [near(3), 0, near(1.5)], parts: [box([1.8, 0.1, 1], [0, 1, 0]), ...[[-0.8, -0.4], [0.8, -0.4], [-0.8, 0.4], [0.8, 0.4]].map(([x, z]) => box([0.1, 1, 0.1], [x, 0, z]))] }];
+  for (let i = 0; i < 4; i++) {
+    const on = r() < 0.5;
+    const [x, , z] = objects[0].at;
+    const size = [0.2 + r() * 0.5, 0.1 + r() * 0.6, 0.2 + r() * 0.4].map((v) => +v.toFixed(2));
+    objects.push({ id: 'thing' + i, at: on ? [x + near(0.7), 1.1 + near(0.15), z + near(0.4)] : [near(3), r() < 0.5 ? 0 : +(r() * 1.5).toFixed(2), near(2)], parts: [box(size)] });
+  }
+  return make(objects, [{ location, characters: [{ id: 'a', at: [near(1.5), 0, near(0.8)] }, { id: 'b', at: [near(1.5), 0, near(0.8)] }] }]);
+}
+test('random scenes in every kind of place come out clean', () => {
+  let [was, is] = [0, 0];
+  const left = [];
+  for (let seed = 0; seed < 60; seed++) {
+    const [before, after] = both(anyScene(seed));
+    was += before.length;
+    is += after.length;
+    if (after.length) left.push(seed + ' ' + after.map((d) => [d.kind, ...d.ids, d.amount]).join(' / '));
+  }
+  assert.ok(was > 100, String(was));
+  assert.ok(is <= 0.03 * was, `${is} of ${was} left\n` + left.join('\n'));
+});

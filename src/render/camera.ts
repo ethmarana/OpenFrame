@@ -18,7 +18,10 @@ export type Subject = {
   hands: Vec[]; // characters only: the carrying hand, then the other
   lift?: number; // how far a jump raises the head, or sitting lowers it
   drift?: [x: number, z: number]; // how far bending or lying down carries the head from `at`
-  object?: { size: Vec; holder?: string }; // set when the subject is an object
+  // Set when the subject is an object. `pieces` are its parts, when one can see
+  // through between them, as with a window frame.
+  object?: { size: Vec; holder?: string; pieces?: Box[] };
+  worn?: boolean; // on its holder's body rather than in their hand
 };
 export type Box = { min: Vec; max: Vec };
 export type Solid = Box & { part?: string };
@@ -31,6 +34,7 @@ export type Shot = {
   // Scenery that can hide someone, asked for once per shot. A place may list every
   // piece it is made of; see `bulk`.
   scenery?: () => readonly Solid[];
+  ceiling?: () => number; // how high the room is, asked for once per shot
   round?: boolean; // the place is complete on all sides, so any direction works
   storefront?: boolean; // show the shop above the character in wide shots
 };
@@ -305,7 +309,7 @@ function trouble(shot: Set, when: number[], place: (s: Stage) => { eye: Vec; see
       ...stage.people
         .filter((s) => !ids.has(s.id))
         .flatMap((s) => (holders.has(s.id) ? [bodyBox(s, 0.45), armBox(s, 1)] : [bodyBox(s, 0.6), armBox(s, 0), armBox(s, 1)])),
-      ...stage.objects.filter((s) => !ids.has(s.id)).map(boxOf),
+      ...stage.objects.filter((s) => !ids.has(s.id)).flatMap((s) => s.object!.pieces ?? [boxOf(s)]),
     ];
     const all = [...others, ...seen.map((s) => s.object ? boxOf(s) : bodyBox(s, 0.6))];
     const lines = [
@@ -377,7 +381,7 @@ const closer: Partial<Record<SceneCamera, SceneCamera>> = {
   push: 'close',
 };
 
-type Set = Shot & { solids: Box[] };
+type Set = Shot & { solids: Box[]; roof: number };
 function plan(shot: Set): Plan & { awkward?: number } {
   const when = moments(shot.frames);
   const first = shot.stage(when[0]);
@@ -470,14 +474,20 @@ function plan(shot: Set): Plan & { awkward?: number } {
       return list.map((q) => ({ ...q, p: sub(q.p, home) }));
     });
   const [still, moving] = [points(false, style.kind), points(true, style.kind)];
-  const solve = (list: Point[], yaw: number, tilt: number) => {
+  const solve = (list: Point[], yaw: number, tilt: number, floor = 0) => {
     let eye: Vec,
       pitch = tilt;
     // A low camera tilts as steeply as it can without going under the floor.
     for (;;) {
       eye = fit(list, { yaw, pitch }, style.fov, style.frame);
-      if (type !== 'low' || eye[1] > 0.3 || pitch > -3 * deg) break;
-      pitch += 2 * deg;
+      if (type === 'low') {
+        if (eye[1] > 0.3 || pitch > -3 * deg) break;
+        pitch += 2 * deg;
+      } else {
+        // Indoors it stays under the ceiling, and looks down less steeply instead.
+        if (eye[1] + floor < shot.roof - 0.7 || pitch < -8 * deg) break;
+        pitch -= 2 * deg;
+      }
     }
     return { eye, pitch };
   };
@@ -490,7 +500,7 @@ function plan(shot: Set): Plan & { awkward?: number } {
       // Someone lying down is seen from above, where the face is.
       const pitch = (Math.max(style.pitch, lying ? (intimate ? 48 : 28) : -90) + tilt) * deg;
       const a = solve(still, yaw, pitch),
-        b = solve(moving, yaw, pitch);
+        b = solve(moving, yaw, pitch, center(first)[1]);
       const mid = mean(moving.map((q) => q.p)),
         home = center(first);
       const { back } = axes({ yaw, pitch: b.pitch });
@@ -706,12 +716,13 @@ const through = (of: string, to?: string): Plan => ({
 
 // ---- One frame ----
 
-const plans = new WeakMap<Shot['stage'], { key: string; plan: Plan }>();
+const plans = new WeakMap<Shot['stage'], { key: string; plan: Plan & { roof: number } }>();
 function planOf(shot: Shot) {
   const key = shot.type + '|' + shot.targets + '|' + shot.frames;
   const known = plans.get(shot.stage);
   if (known?.key === key) return known.plan;
-  const made = plan({ ...shot, solids: bulk(shot.scenery?.() ?? []) });
+  const roof = shot.ceiling?.() ?? Infinity;
+  const made = { ...plan({ ...shot, solids: bulk(shot.scenery?.() ?? []), roof }), roof };
   plans.set(shot.stage, { key, plan: made });
   return made;
 }
@@ -775,7 +786,7 @@ export function shoot(shot: Shot, f: number, shake = 0) {
     distance = p.distance * zoom;
     target = add(home, p.aim);
     position = add(target, axes({ yaw, pitch: p.pitch }).back, distance);
-    position[1] = Math.max(0.12, position[1]);
+    position[1] = clamp(position[1], 0.12, Math.max(0.12, p.roof - 0.5));
   }
   const jolt: Vec = [
     distance * (dx + 0.13 * shake * Math.sin(f * 2.9)),

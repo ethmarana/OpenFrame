@@ -175,7 +175,7 @@ const someone = (x, scale = 1) => ({
 });
 // Where the camera goes during a shot of one second.
 const pathOf = (type, people, staged) => {
-  const shot = { type, targets: [], frames: 31, stage: () => ({ people, objects: [] }), scenery: () => staged.solids, round: true };
+  const shot = { type, targets: [], frames: 31, stage: () => ({ people, objects: [] }), scenery: () => staged.solids, ceiling: () => staged.walls.find((w) => w.layer === 'top')?.at[1] ?? Infinity, round: true };
   return [0, 7, 15, 23, 30].map((f) => shoot(shot, f).position);
 };
 const casts = { one: [someone(0)], two: [someone(-1.15), someone(1.15)], apart: [someone(-2), someone(2)], child: [someone(0, 0.68)] };

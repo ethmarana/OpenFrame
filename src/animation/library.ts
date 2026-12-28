@@ -461,13 +461,14 @@ const table = {
       const swipe = bump((f + 20) % 44, 0, 9) * ramp(f, 18, 24);
       return {
         torso: [0.05 * up, 0, 0],
-        head: [0.3 * up, -0.2 * up, 0.04 * up],
+        head: [0.26 * up, -0.14 * up, 0.04 * up],
         gaze: [-0.3 * up, -0.7 * up],
         arms: {
-          right: { at: [mix(-0.65, -0.25, up), mix(0.25, 0.52, up) + 0.012 * Math.sin(t * 2), mix(0.3, 0.6, up)] },
-          left: { at: [mix(0.65, 0.3, up), mix(0.2, 0.55, up) + 0.09 * swipe, mix(0.25, 0.62, up) + 0.03 * swipe] },
+          right: { at: [mix(-0.65, -0.26, up), mix(0.15, 0.26, up) + 0.012 * Math.sin(t * 2), mix(0.3, 0.6, up)] },
+          left: { at: [mix(0.65, 0.42, up), mix(0.1, 0.22, up) + 0.07 * swipe, mix(0.25, 0.6, up) + 0.06 * swipe] },
         },
-        grip: [0.35, 0, 0.16, 0.1, -0.45, Math.PI],
+        // At the chest and tilted back, so the face shows over it.
+        grip: [0, 0.06, 0.12, 0.1, 0.8, Math.PI],
       };
     },
   },
@@ -478,12 +479,13 @@ const table = {
       const up = spring(f - 2, 1.9, 0.75);
       const line = rest(t * 2.6, 1.1);
       const wide = clamp(load[0] / 2 + 0.17, 0.27, 0.6);
+      const tall = ramp(load[1], 0.6, 1); // a large page is held lower and flatter
       return {
         torso: [0.04 * up, 0, 0],
         head: [0.3 * up, 0.1 * line * up, 0],
         gaze: [0.7 * line, -0.6 * up],
-        arms: both((d) => ({ at: [d * mix(0.66, wide, up), mix(0.25, 0.5, up) + 0.01 * Math.sin(t * 1.8), mix(0.3, 0.62, up)] })),
-        grip: [1, 0, -0.02, 0.05, -0.5, Math.PI],
+        arms: both((d) => ({ at: [d * mix(0.66, wide, up), mix(0.15, 0.24 - 0.14 * tall, up) + 0.01 * Math.sin(t * 1.8), mix(0.3, 0.62, up)] })),
+        grip: [1, 0, 0.1, 0.06, 0.85 + 0.3 * tall, Math.PI],
       };
     },
   },
