@@ -591,7 +591,10 @@ function insert(shot: Set, when: number[], thing: string | undefined, person: st
   const size: Vec = last.object?.size ?? [0.5, 0.5, 0.5];
   const held = lead.some((s) => s.object?.holder) || !last.object;
   const frame = Math.max(...size) > 1.2 ? { side: 0.92, top: 0.2, bottom: 0.8 } : style.frame;
-  // An object that changes hands jumps across, so hold still and show both.
+  // An object that changes hands jumps across, so hold still and show both. One
+  // that is picked up from the ground is about the hand it ends in.
+  const lifted = !lead[0].object?.holder && last.object?.holder;
+  const framed = lifted ? stages.filter((s) => seenAt(s)?.object?.holder) : stages;
   const changes = new Set(lead.map((s) => s.object?.holder)).size > 1;
   const flat = size[1] < 0.35 * Math.min(size[0], size[2]);
   const [, height] = spot(stages[0]);
@@ -600,7 +603,7 @@ function insert(shot: Set, when: number[], thing: string | undefined, person: st
   const thin = !held && size[0] < 0.4 * size[2] ? 60 * deg : 0;
   const front = held ? mainFacing(lead) + 14 * deg : thin || -16 * deg;
   const points = (follow: boolean): Point[] =>
-    stages.flatMap((s) => {
+    framed.flatMap((s) => {
       const it = seenAt(s);
       if (!it) return [];
       const home = follow ? spot(s) : ([0, 0, 0] as Vec);
