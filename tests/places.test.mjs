@@ -146,24 +146,22 @@ test('unknown places and spots are explained, and never stop a scene from compil
 
 // Where a line from the camera to a body first meets a surface, from 0 to 1.
 function meets(b, o, t) {
-  const sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]],
-    dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2],
-    cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
-  const d = sub(t, o),
-    at = (i) => b.position.slice(i * 3, i * 3 + 3);
-  for (let i = 0; i < b.index.length; i += 3) {
-    const a = at(b.index[i]),
-      e = sub(at(b.index[i + 1]), a),
-      g = sub(at(b.index[i + 2]), a),
-      p = cross(d, g),
-      det = dot(e, p);
+  const { position: P, index: I } = b;
+  const [dx, dy, dz] = [t[0] - o[0], t[1] - o[1], t[2] - o[2]];
+  for (let i = 0; i < I.length; i += 3) {
+    const [a, e, g] = [I[i] * 3, I[i + 1] * 3, I[i + 2] * 3];
+    const ex = P[e] - P[a], ey = P[e + 1] - P[a + 1], ez = P[e + 2] - P[a + 2];
+    const gx = P[g] - P[a], gy = P[g + 1] - P[a + 1], gz = P[g + 2] - P[a + 2];
+    const px = dy * gz - dz * gy, py = dz * gx - dx * gz, pz = dx * gy - dy * gx;
+    const det = ex * px + ey * py + ez * pz;
     if (Math.abs(det) < 1e-9) continue;
-    const s = sub(o, a),
-      u = dot(s, p) / det,
-      q = cross(s, e),
-      v = dot(d, q) / det,
-      w = dot(g, q) / det;
-    if (u >= 0 && v >= 0 && u + v <= 1 && w > 0.01 && w < 0.97) return true;
+    const sx = o[0] - P[a], sy = o[1] - P[a + 1], sz = o[2] - P[a + 2];
+    const u = (sx * px + sy * py + sz * pz) / det;
+    if (u < 0 || u > 1) continue;
+    const qx = sy * ez - sz * ey, qy = sz * ex - sx * ez, qz = sx * ey - sy * ex;
+    const v = (dx * qx + dy * qy + dz * qz) / det,
+      w = (gx * qx + gy * qy + gz * qz) / det;
+    if (v >= 0 && u + v <= 1 && w > 0.01 && w < 0.97) return true;
   }
   return false;
 }
