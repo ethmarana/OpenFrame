@@ -79,6 +79,9 @@ function Piece({ part }: { part: Part }) {
   );
 }
 
+export const Parts = ({ parts, text }: { parts: Part[]; text?: string }) =>
+  parts.map((p, i) => <Piece key={i} part={text !== undefined && p.text !== undefined ? { ...p, text } : p} />);
+
 function File({ url, item }: { url: string; item: PropItem }) {
   const model = useModel(url);
   // Stand the file on the ground, centered, at the size the entry gives.
@@ -107,7 +110,7 @@ export function Prop({ item, url, held = false, text }: { item: PropItem; url?: 
       {model.type === 'gltf' ? (
         <File url={url!} item={item} />
       ) : (
-        model.parts.map((p, i) => <Piece key={i} part={text !== undefined && p.text !== undefined ? { ...p, text } : p} />)
+        <Parts parts={model.parts} text={text} />
       )}
     </group>
   );

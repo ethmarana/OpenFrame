@@ -129,8 +129,9 @@ function Body({
   open,
 }: Props & { cloth?: ReturnType<typeof useCloth> }) {
   const { gait, bounce, altitude, breath } = m;
-  const { skin, trim } = looks[actor];
-  const coat = color === 'original' ? looks[actor].coat : palette[color];
+  // `actor` may be any library id when there is a look, which has its own colors.
+  const { skin, trim, coat: own } = looks[look ? 'dino' : actor];
+  const coat = color === 'original' ? own : palette[color];
   const baker = actor === 'chef';
   const pant = baker ? '#363d4b' : actor === 'luna' ? '#282540' : '#223451';
   const shoe = baker ? '#19191f' : actor === 'echo' ? '#ff944d' : '#20212b';

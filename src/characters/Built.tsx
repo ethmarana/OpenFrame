@@ -202,7 +202,8 @@ export function BuiltTorso({ look, cloth, stride }: { look: Look; cloth: Cloth; 
       )}
       {belt && (
         <>
-          <B at={[0, -0.9, 0]} size={[open ? 0.7 : 2.04, 0.17, depth + 0.06]} radius={0.03} color={belt.color} />
+          {/* Under an open jacket only the front shows. */}
+          <B at={[0, -0.9, open ? z : 0]} size={open ? [0.7, 0.17, 0.06] : [2.04, 0.17, depth + 0.06]} radius={0.03} color={belt.color} />
           <B at={[0, -0.9, z + 0.035]} size={[0.27, 0.2, 0.04]} radius={0.02} color={belt.trim} />
         </>
       )}
