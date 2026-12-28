@@ -16,6 +16,7 @@ export type Subject = {
   town: boolean;
   running: boolean;
   facing: number; // radians
+  face?: number; // the way the face looks, if the head is turned
   tall: number; // height at scale 1, hat included
   hands: Vec[]; // characters only: the carrying hand, then the other
   lift?: number; // how far a jump raises the head, or sitting lowers it
@@ -77,7 +78,7 @@ type Posed = {
   town: boolean;
   treadmill: number | null;
   // In the character's own space; see Motion.
-  m: { gait: { z: number }; headOffset: Vec; hip: Vec; torso: Vec; hand: (side: number) => Vec };
+  m: { gait: { z: number }; headOffset: Vec; hip: Vec; torso: Vec; headYaw?: number; hand: (side: number) => Vec };
 };
 export function personOf({ id, position, facing, scale, town, treadmill, m }: Posed, tall = 3): Subject {
   const world = (p: Vec) => add([0, 0, 0], turned(p, facing), scale);
@@ -97,6 +98,7 @@ export function personOf({ id, position, facing, scale, town, treadmill, m }: Po
     town,
     running: treadmill !== null,
     facing,
+    face: Math.abs(m.headYaw ?? 0) > 0.4 ? facing + m.torso[1] + m.headYaw! : facing,
     tall,
     hands: [-1, 1].map((side) => add(origin, world(m.hand(side)))),
   };
@@ -269,8 +271,8 @@ const moments = (frames: number) => {
 };
 // The direction someone faces for most of the shot.
 function mainFacing(list: Subject[]) {
-  const cost = (a: number) => list.reduce((n, s) => n + Math.abs(wrap(s.facing - a)), 0);
-  return wrap(list.map((s) => s.facing).reduce((a, b) => (cost(b) < cost(a) - 1e-6 ? b : a), list.at(-1)!.facing));
+  const cost = (a: number) => list.reduce((n, s) => n + Math.abs(wrap((s.face ?? s.facing) - a)), 0);
+  return wrap(list.map((s) => (s.face ?? s.facing)).reduce((a, b) => (cost(b) < cost(a) - 1e-6 ? b : a), (list.at(-1)!.face ?? list.at(-1)!.facing)));
 }
 function bodyBox(s: Subject, half: number): Box {
   const top = bodyPoint(s, s.tall * 0.93);
@@ -465,7 +467,7 @@ function plan(shot: Set): Plan & { awkward?: number } {
     const off = Math.abs(face) < 12 * deg ? 0 : Math.sign(face);
     // From below, a raised arm hides a face seen from the side.
     const turn = type === 'low' ? 14 : 26;
-    front = intimate || type === 'low' ? face - off * turn * deg + (off ? 0 : -8 * deg) : face * 0.45 + (off ? 0 : -6 * deg);
+    front = intimate || type === 'low' ? face - off * turn * deg + (off ? 0 : -8 * deg) : shot.round && Math.abs(face) > 75 * deg ? face - off * 40 * deg : face * 0.45 + (off ? 0 : -6 * deg);
   }
   const lying = lead.length > 0 && reclined(lead.at(-1)!);
   // From the front someone lying down is two soles, and a bow is the top of a hat.
@@ -504,6 +506,9 @@ function plan(shot: Set): Plan & { awkward?: number } {
     return { eye, pitch };
   };
   let best: (Plan & { cost: number; awkward: number }) | undefined;
+  // Someone turned away from the audience usually sits at a wall, behind a screen. Go
+  // round it rather than over it: from above, hair hides the face.
+  const facesAway = Boolean(shot.round) && Math.abs(face) > 75 * deg;
   const tilts = type === 'low' ? [0, 14] : [0, 10, 22];
   for (const turn of [0, 14, -14, 28, -28, 44, -44, 62, -62, 85, -85])
     for (const tilt of tilts) {
@@ -531,16 +536,19 @@ function plan(shot: Set): Plan & { awkward?: number } {
       });
       const looks = [when[0], when[when.length >> 1], when.at(-1)!];
       // Close up, half a face behind something is as bad as none.
-      const cheeks = (s: Stage) => (intimate ? seen(s).filter((x) => !x.object) : []).flatMap((x) => [-0.42, 0.42].map((k) => add(headOf(x).center, axes({ yaw, pitch: 0 }).right, k * x.scale)));
+      const cheeks = (s: Stage) => (intimate || (facesAway && people.length === 1) ? seen(s).filter((x) => !x.object) : []).flatMap((x) =>
+        // The chest as well, or the slats of a chair back would do.
+        [headOf(x).center, ...((x.lift ?? 0) < -0.2 && !reclined(x) ? [bodyPoint(x, 1.4)] : [])].flatMap((p) => [-0.42, 0.42].map((k) => add(p, axes({ yaw, pitch: 0 }).right, k * x.scale))),
+      );
       const awkward =
         looks.reduce((n, f, i) => n + trouble(shot, [f], (s) => ({ eye: add(at(s), drift[i]), seen: seen(s), spots: cheeks(s) })), 0) / looks.length;
       // Show as many faces as possible, and stand close when the shot is about them.
-      const away = faces.reduce((n, a) => n + Math.max(0, Math.abs(wrap(yaw - a)) / deg - 50) / 40, 0) / faces.length;
+      const away = faces.reduce((n, a) => n + Math.max(0, Math.abs(wrap(yaw - a)) / deg - (facesAway ? 45 : 50)) / 40, 0) / faces.length;
       const cost =
         awkward +
         Math.abs(turn) / 70 +
-        tilt / 40 +
-        (away || 0) * (intimate ? 1 : 0.7) +
+        tilt / (facesAway ? 18 : 40) +
+        (away || 0) * (facesAway ? 2 : intimate ? 1 : 0.7) +
         (intimate ? distance / 12 : 0) +
         (eye[1] + (follow ? home[1] : 0) < 0.15 ? 2 : 0);
       if (!best || cost < best.cost - 1e-9)
@@ -681,7 +689,11 @@ function onScreen(shot: Set, when: number[], thing: Subject, { center, size: [w,
   const corners = [[0, 0], [-0.47, -0.47], [0.47, -0.47], [-0.47, 0.47], [0.47, 0.47]].map(([x, y]) => add(add(center, axes({ yaw, pitch }).right, x * w), up, y * h));
   for (const f of when) {
     const { people, objects } = shot.stage(f);
-    for (const s of [...people, ...objects.filter((o) => o.id !== thing.id && !o.worn)])
+    // What it stands on stays, or it would hang in the air.
+    const [x, y, z] = thing.at;
+    const under = (o: Subject) =>
+      o.object && (o.object.pieces ?? [boxOf(o)]).some(({ min, max }) => Math.abs(max[1] - y) < 0.12 && x > min[0] && x < max[0] && z > min[2] - 0.2 && z < max[2] + 0.2);
+    for (const s of [...people, ...objects.filter((o) => o.id !== thing.id && !o.worn && !under(o))])
       for (const far of [distance, distance * (1 + creep)]) {
         const eye = add(aim, back, far);
         const room = s.object ? (s.object.pieces ?? [boxOf(s)]) : [bodyBox(s, 0.6), armBox(s, 0), armBox(s, 1)];

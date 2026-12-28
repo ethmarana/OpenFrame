@@ -1,6 +1,6 @@
 import { bump, ramp } from './curves.ts';
 import { beltGait, gaitOf, type Gait } from './gaits.ts';
-import { blendFoot, entries, GRIP, isGait, library, type ActionName, type ArmGoal, type Body, type Context, type Feeling } from './library.ts';
+import { blendFoot, entries, GRIP, isGait, library, towards, type ActionName, type ArmGoal, type Body, type Context, type Feeling } from './library.ts';
 import { clamp, clearOf, fromTorso, handOf, HIP, legOf, mix, reach, toTorso, turnX, type Arm, type Foot, type Trunk, type Vec } from './rig.ts';
 
 // Everything is a function of the requested frame so playback, scrubbing and
@@ -27,6 +27,8 @@ type Layers = {
   load?: Vec; // size of what is held
   base?: { min: Vec; max: Vec }; // the room it takes up around the point it is held by
   speaking?: number; // yaw towards the listener, for someone who talks over what they are doing
+  heed?: Vec; // what someone on a seat turns their head to, in their own space
+  heeding?: number; // 0..1
   release?: number; // 1..0, lets a gesture settle before it ends
   expression?: string;
 };
@@ -237,6 +239,15 @@ export function perform(acts: Act[], f: number, layers: Layers = {}) {
     if (w > 0.5 && mood) feeling = mood;
     weights[act.action] = Math.max(weights[act.action] ?? 0, w);
     if (act.action === 'react' || act.action === 'gasp') pop = w * Math.sin(Math.PI * Math.min(1, context.f / 13));
+  }
+  // Gestures go on under a turned head.
+  if (layers.heed) {
+    const [yaw, pitch] = towards(layers.heed),
+      w = layers.heeding ?? 1;
+    const [a, b] = [clamp(-Math.abs(yaw), -0.95, 0), Math.sign(yaw)];
+    torso = add(torso, [0, 0.25 * yaw, 0], w);
+    head = [mix(head[0], pitch + 0.3 * head[0], w), mix(head[1], -a * b + 0.5 * head[1], w), head[2]];
+    gaze = blend(gaze, [clamp(0.5 * yaw, -0.5, 0.5), 0], w);
   }
   if (layers.turning) {
     // Pivot by lifting one foot after the other rather than spinning on both.

@@ -8,7 +8,7 @@ import type { Staged } from '../places/stage.ts';
 import { drawnScale, numberAt, pointAt, valueAt, type CompiledScene, type CompiledShot, type Vec } from './compile.ts';
 import type { PlacedProject, PlacedShot } from './places.ts';
 import type { SceneObject } from './schema.ts';
-import { boxesOf, boxOf, boxOfSolid, covers, grown, join, laid, liesFlat, moved, overlap, piecesOf, reachOf, roomOfPieces, unfight, type Box, type Piece } from './shape.ts';
+import { boxesOf, boxOf, boxOfSolid, covers, grown, join, laid, liesFlat, moved, outside, overlap, piecesOf, reachOf, roomOfPieces, unfight, type Box, type Piece } from './shape.ts';
 
 // Puts every loose object on something and out of everything else, once per project.
 // The saved file keeps what its author wrote; only the compiled copy changes. An
@@ -157,6 +157,7 @@ export function spread(draft: CompiledScene): PlacedProject {
 
 // ---- Objects ----
 
+const KEYS = 0.68; // from the waist to the keyboard someone types on
 type Thing = { id: string; list: Piece[]; at: Vec; facing: number; scale: number; tops: { room: Piece; y: number }[]; glows: boolean };
 function thingOf(o: SceneObject, scene: Pick<CompiledScene, 'props'>, at: Vec, scale = 1): Thing {
   const item = scene.props.get(o.id);
@@ -316,11 +317,34 @@ export function settle(draft: CompiledScene): Placement {
         }
     return o;
   });
+  // A desk comes up to whoever sits at it, until the keyboard is under their hands.
+  const typists = new Set<string>();
+  const handsOf = (s: CompiledShot, who: string, start: number) => {
+    const t = s.actors.get(who)!;
+    const seat = t.acts.findLast((a) => a.seat !== undefined && moves[a.action].layer === 'body');
+    const [at, facing, scale] = [pointAt(t.position, start), numberAt(t.facing, start), drawnScale(t, start)];
+    const ahead = (KEYS - (seat ? THIGH : 0)) * scale;
+    return { seated: Boolean(seat), x: at[0] + ahead * Math.sin(facing), z: at[2] + ahead * Math.cos(facing) };
+  };
+  objects = objects.map((o) => {
+    const top = draft.props.get(o.id)?.attach.top;
+    if (!o.at || o.at[1] > 0.15 || !top || draft.props.get(o.id)!.size[1] < 0.9) return o;
+    for (const s of draft.shots)
+      for (const { event, start } of s.timed)
+        if (event.do === 'act' && event.action === 'type' && event.target === o.id && s.actors.has(event.who)) {
+          const hands = handsOf(s, event.who, start);
+          const keys = outside(top, { at: o.at, facing: ((o.facing ?? 0) * Math.PI) / 180, scale: 1 });
+          if (!hands.seated || Math.hypot(hands.x - keys[0], hands.z - keys[2]) > 1.8) continue;
+          typists.add(event.who + '>' + o.id);
+          return { ...o, at: [o.at[0] + hands.x - keys[0], o.at[1], o.at[2] + hands.z - keys[2]] as Vec };
+        }
+    return o;
+  });
   const scene = { ...draft, project: { ...project, objects } };
 
   // Which shots each object is seen lying about in, and who is close to it there.
   const seen = new Map<string, Set<number>>();
-  const friends = new Set<string>();
+  const friends = new Set<string>(typists);
   draft.shots.forEach((s, line) => {
     for (const [id, t] of s.objects) {
       const loose = t.holds.some((h) => h.holder === null && h.start < s.shot.frames);
@@ -351,6 +375,17 @@ export function settle(draft: CompiledScene): Placement {
       const middle = boxOf(roomOfPieces(t.list), t);
       const parent = low(t) > 0.15 ? together.find(({ thing, from }) => topsOf({ ...thing, at: from }).some((s) => Math.abs(s.y - low(t)) < 0.35 && covers(s.box, middle.x, middle.z, 0.1))) : undefined;
       const start = parent ? { ...t, at: t.at.map((v, k) => v + parent.thing.at[k] - parent.from[k]) as Vec } : t;
+      // Something for a desk that is full there goes to its working side, by the keyboard.
+      const work = parent && scene.props.get(parent.thing.id)?.attach.top;
+      if (work && Math.hypot(work[0], work[2]) > 0.1 && boxesOfThing(start).some((b) => boxesOfThing(parent.thing).some((x) => overlap(b, x) > SLACK))) {
+        const [x, , z] = outside(work, parent.thing);
+        const foot = { ...boxOf(roomOfPieces(t.list), { ...t, at: [x, 0, z] }), y0: 0, y1: 1 };
+        const under = boxesOfThing(parent.thing).filter((b) => b.y1 < parent.thing.at[1] + work[1] + 0.12 && overlap({ ...b, y0: 0, y1: 1 }, foot) > 0.02);
+        const at: Vec = [x, Math.max(...under.map((b) => b.y1), 0) - roomOfPieces(t.list).min[1] * t.scale, z];
+        done.push({ thing: { ...t, at }, from: t.at });
+        final.set(t.id, at);
+        continue;
+      }
       // Given the same spot and no room of its own, it is a part of the other, such as
       // the light on a screen.
       const whole = done.find((d) => within(t, { ...d.thing, at: d.from }));

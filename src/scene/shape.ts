@@ -11,6 +11,11 @@ export type Room = { min: Vec; max: Vec };
 type Spot = { at: Vec; facing: number; scale: number };
 
 export const turned = ([x, y, z]: Vec, sin: number, cos: number): Vec => [x * cos + z * sin, y, z * cos - x * sin];
+// A point of something, in the world.
+export const outside = ([x, y, z]: Vec, { at, facing, scale }: Spot): Vec => {
+  const [sin, cos] = [Math.sin(facing), Math.cos(facing)];
+  return [at[0] + scale * (x * cos + z * sin), at[1] + scale * y, at[2] + scale * (z * cos - x * sin)];
+};
 export function boxOf({ min, max }: Room, { at, facing, scale }: Spot, shrink = 1): Box {
   const [sin, cos] = [Math.sin(facing), Math.cos(facing)];
   const [x, , z] = turned([((min[0] + max[0]) / 2) * scale, 0, ((min[2] + max[2]) / 2) * scale], sin, cos);
@@ -80,9 +85,9 @@ const volume = ({ min, max }: Room) => max.reduce((n, v, k) => n * (v - min[k]),
 // The parts of something large with wide openings, as upright boxes along the
 // world's axes. Undefined when it is as good as solid.
 export function openOf(list: readonly Piece[], spot: Spot) {
-  if (list.length < 2 || list.length > 40) return;
+  if (list.length < 2 || list.length > 120) return;
   const whole = roomOfPieces(list);
-  if (volume(whole) * spot.scale ** 3 < 0.5 || list.reduce((n, p) => n + volume(p), 0) > 0.6 * volume(whole)) return;
+  if (volume(whole) * spot.scale ** 3 < 0.3 || list.reduce((n, p) => n + volume(p), 0) > 0.6 * volume(whole)) return;
   return list.map((p) => {
     const b = boxOf(p, spot);
     const [x, z] = [reachOf(b, 1, 0), reachOf(b, 0, 1)];

@@ -9,7 +9,7 @@ import type { Word } from '../audio/captions.ts';
 import { spotsOf } from '../places/registry.ts';
 import { bodyOf, deskAt, settle, spread, type Land } from './placement.ts';
 import { findPlaces, floorOf, type PlacedProject, type PlacedShot } from './places.ts';
-import { boxOf, piecesOf, reachOf, roomOfPieces } from './shape.ts';
+import { boxOf, outside, piecesOf, reachOf, roomOfPieces } from './shape.ts';
 import type { Anchor, Expression, SceneEvent, SceneProject, SceneShot } from './schema.ts';
 
 export type Vec = [number, number, number];
@@ -34,6 +34,8 @@ export type Act = {
   leads?: boolean;
   on?: string; // the object sat or lain on
 };
+// Who or what someone on a seat turns their head to, from a frame on.
+export type Heed = { start: number; target?: Vec | string };
 export type ActorTrack = {
   position: Track<Vec>;
   facing: Track<number>;
@@ -41,6 +43,7 @@ export type ActorTrack = {
   stature: number; // the model's own height, which multiplies it
   expression: Track<Expression>;
   acts: Act[];
+  heeds: Heed[];
 };
 export type ObjectTrack = { holds: Hold[]; scale: Track<number>; visible: Track<boolean> };
 export type TimedEvent = { event: SceneEvent; start: number; end: number; key?: number }; // `key`: contact or landing
@@ -227,6 +230,7 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
       scale: later(t.scale, at),
       expression: later(t.expression, at),
       acts: t.acts.map((a) => ({ ...a, start: a.start - base + at, end: a.end - base + at })),
+      heeds: t.heeds.map((h) => ({ ...h, start: h.start - base + at })),
     });
     const laterObject = ({ track: t, at }: { track: ObjectTrack; at: number }): ObjectTrack => ({
       scale: later(t.scale, at),
@@ -273,6 +277,7 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
         stature: statureOf(models.get(c.id)),
         expression: track(look?.expression ?? 'neutral'),
         acts,
+        heeds: going?.heeds ?? [],
       });
     });
     // Present means lying in this location or held by someone on stage.
@@ -354,11 +359,28 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
       return clamp(f + (at.offset ?? 0) * FPS);
     }
 
-    function face(id: string, target: Vec, f: number) {
+    // On a seat only the head and shoulders turn, or the back of the chair would end up in front.
+    function face(id: string, target: Vec, f: number, heed?: string | Vec) {
       const actor = actors.get(id)!;
+      const body = actor.acts.findLast((a) => a.start <= f && f < a.end && moves[a.action].layer === 'body');
+      if (body?.seat !== undefined && !actor.position.segments.some((s) => s.end > f)) {
+        actor.heeds.push({ start: f <= 2 ? f - SETTLED : f, target: heed });
+        return Math.min(limit, f + TURN);
+      }
       const [x, , z] = pointAt(actor.position, f);
       if (Math.hypot(target[0] - x, target[2] - z) < 0.01) return f;
       return turn(id, Math.atan2(target[0] - x, target[2] - z), f);
+    }
+    // Behind a wide row of screens nobody's face can be seen from the front, so
+    // whoever sits there looks at the outer one, on the side nearer the audience.
+    function edgeOf(id: string, who: string, f: number): Vec | undefined {
+      const item = props.get(id);
+      const o = project.objects.find((x) => x.id === id);
+      const hold = objects.has(id) ? holdAt(objects.get(id)!, f) : undefined;
+      if (!item || !o || !hold || hold.holder || item.size[0] < 2.6 || item.size[1] < 1.8) return;
+      const [x, y, z] = outside([0.42 * item.size[0], 1.7, 0], { at: hold.at, facing: ((o.facing ?? 0) * Math.PI) / 180, scale: 1 });
+      const [x2, , z2] = outside([-0.42 * item.size[0], 1.7, 0], { at: hold.at, facing: ((o.facing ?? 0) * Math.PI) / 180, scale: 1 });
+      return z2 > z + 0.1 ? [x2, y, z2] : [x, y, z];
     }
     function turn(id: string, angle: number, f: number) {
       const { facing } = actors.get(id)!;
@@ -416,7 +438,7 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
       const start = rise(id, f);
       const to = from.map((v, i) => (i === 1 ? v : v + ((goal[i] - v) * (flat - gap)) / flat)) as Vec;
       const end = Math.max(start + 1, Math.min(limit, start + Math.max(10, Math.round((Math.abs(flat - gap) / speeds.walk) * FPS))));
-      face(id, goal, start);
+      turn(id, Math.atan2(goal[0] - from[0], goal[2] - from[2]), start);
       position.segments.push({ start, end, from, to, pace: 'walk' });
       return end;
     }
@@ -558,7 +580,7 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
             begin(e.who, start === f ? f : Math.min(limit, start + 5), { seat: height, size: scale, ...(object ? { on: object.id } : {}) });
             return until(start - f + span);
           }
-          if (e.target && layer !== 'head') face(e.who, place!, f);
+          if (e.target && layer !== 'head') face(e.who, place!, f, typeof e.target === 'string' ? edgeOf(e.target, e.who, f) : undefined);
           begin(e.who, f, e.target ? { target: e.target } : {});
           if (e.action === 'throw') launch(e.who, f + key, e.target);
           // An open-ended gesture counts as complete once it has read on screen. It
@@ -595,7 +617,8 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
         case 'face': {
           const target = typeof e.to === 'string' && e.to !== 'camera' ? spot(e.to, f) : e.to;
           if (!target) return fail(`${e.to} is not in this shot`);
-          const end = typeof target === 'string' ? turn(e.who, 0, f) : face(e.who, target, f);
+          const [x, y, z] = pointAt(actors.get(e.who)!.position, f);
+          const end = face(e.who, typeof target === 'string' ? [x, y + 2, z + 20] : target, f, e.to === 'camera' ? [x, y + 2, z + 20] : e.to);
           return until(Math.max(TURN, end - f));
         }
         case 'take':

@@ -70,7 +70,7 @@ const both = (goal: (side: number) => ArmGoal): Body['arms'] => ({ right: goal(-
 const one = (side: number, goal: ArmGoal): Body['arms'] => (side === 1 ? { left: goal } : { right: goal });
 const foot = (x = 0, y = 0, z = 0, pitch = 0, bend = 0, raise = 0, hinge = 0): Foot => ({ x, y, z, pitch, bend, raise, hinge });
 const feet = (goal: (side: number) => Foot): Pair<Foot> => [goal(-1), goal(1)];
-const towards = (v: Vec): [yaw: number, pitch: number] => [
+export const towards = (v: Vec): [yaw: number, pitch: number] => [
   clamp(Math.atan2(v[0], Math.max(0.05, v[2])), -1.15, 1.15),
   clamp(-Math.atan2(v[1] - HIP - 1.2, Math.max(0.3, Math.hypot(v[0], v[2]))), -0.6, 0.6),
 ];

@@ -195,3 +195,33 @@ test('hands stay off the face in reactions, and readers and knitters keep theirs
     }
   for (const action of ['read', 'knit', 'phone']) assert.ok(perform([{ action, start: 0, end: 90 }], 40).pitch < 0.22, action);
 });
+
+test('someone on a chair turns their head, not their body, so the chair back stays behind them', () => {
+  const at = (shot) => {
+    const s = compile(make([{ id: 'seat', prop: 'chair', at: [0, 0, 0], facing: 180 }], [
+      { frames: 40, characters: [{ id: 'a', at: [0, 0, 0] }, { id: 'b', at: [2.2, 0, 0.4] }], events: [{ at: 0, do: 'act', who: 'a', action: 'sit', target: 'seat' }] },
+      { frames: 40, characters: [{ id: 'a' }, { id: 'b' }], events: [{ at: 0, do: 'face', who: 'a', to: 'b' }] },
+    ]));
+    return evaluate(s, shot * 40 + 30).actors.find((x) => x.id === 'a');
+  };
+  const [before, after] = [at(0), at(1)];
+  assert.ok(Math.abs(Math.cos(after.facing - Math.PI) - 1) < 1e-6);
+  assert.ok(Math.abs(after.m.headYaw - before.m.headYaw) > 0.5, 'looks round');
+});
+
+test('a desk comes to its typist, and a laptop on it stands on the working side, also in an insert', () => {
+  const scene = compile(make([
+    { id: 'desk', prop: 'trading-desk', at: [0, 0, -1.6] }, { id: 'seat', prop: 'chair', at: [0, 0, -0.1], facing: 180 }, { id: 'course', prop: 'laptop', at: [0, 1.12, -1.6] },
+  ], [
+    { location: 'bedroom', frames: 40, characters: [{ id: 'a', at: [0, 0, -0.1], facing: 180 }], events: [{ do: 'act', who: 'a', action: 'sit', target: 'seat' }, { do: 'act', who: 'a', action: 'type', target: 'desk' }] },
+    { location: 'bedroom', frames: 40, characters: [{ id: 'a' }], camera: { type: 'insert', target: ['course'] } },
+  ]));
+  const { actors: [a], objects } = evaluate(scene, 35);
+  const keys = objects.find((o) => o.id === 'desk').at;
+  for (const side of [-1, 1]) {
+    const [, y, z] = a.m.hand(side).map((v, i) => (i === 2 ? a.position[2] - v * a.scale : a.position[1] + v * a.scale));
+    assert.ok(Math.abs(z - (keys[2] + 0.42)) < 0.3 && y < keys[1] + 1.6, `hand ${side} at ${y} ${z}`);
+  }
+  assert.ok(evaluate(scene, 60).objects.some((o) => o.id === 'desk'), 'the desk stays under the laptop');
+  assert.deepEqual(defectsOf(scene).filter((d) => d.kind === 'floating'), []);
+});
