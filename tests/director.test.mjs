@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { direct, director, everything } from '../src/ai/director.mjs';
 import { area as actionArea, fromActing } from '../src/ai/manifest/actions.mjs';
 import { fromLibrary } from '../src/ai/manifest/models.mjs';
+import { area as placeArea, fromPlaces } from '../src/ai/manifest/places.mjs';
 import { builtIn, openLibrary } from '../src/library/registry.ts';
 import { generate, requestFor, readPlan } from '../src/ai/providers.mjs';
 import { ask, cleanEnv } from '../src/ai/assistants.mjs';
@@ -319,11 +320,11 @@ test('other lists plug in without changing the director', () => {
   const { plan, instructions, direct } = director({
     models: [{ id: 'dino', about: 'the lead' }, { id: 'kit', about: 'a friend' }],
     props: [{ id: 'note', about: 'a paper note', parts: [paper] }],
-    places: [{ id: 'square', about: 'a town', spots: [{ id: 'bench', about: 'by the tree', at: [1.5, 0, -1], facing: 30 }] }],
+    places: [{ id: 'square', about: 'a town', spots: [{ id: 'bench', at: [1.5, 0, -1], facing: 30 }] }],
     expressions: [{ id: 'surprised' }],
   });
   assert.match(instructions(), /note \(a paper note\)/);
-  assert.match(instructions(), /square: bench \(by the tree\)/);
+  assert.match(instructions(), /square \(a town; spots bench\)/);
   assert.ok(!instructions().includes('luna'));
   const item = { id: 'letter', prop: 'note', text: 'Hi', where: 'shelf', place: 'square', at: [], parts: [] };
   const raw = {
@@ -414,4 +415,40 @@ test('saved models and an acting library are offered as data', () => {
     { do: 'act', who: 'kit', action: 'nod' },
   ]);
   assert.equal(lost, 1);
+});
+test('built places bring spots, seats and surfaces, and new ones can be requested', () => {
+  const list = [{ id: 'square', name: 'Park', about: 'Green park.', indoor: false, mood: 'golden' }];
+  const spotsOf = () => [
+    { name: 'path', at: [0, 0, 0], facing: 0, pose: 'stand' },
+    { name: 'bench_left', at: [-1, 0.7, -2], facing: 10, pose: 'sit' },
+  ];
+  const offer = {
+    places: fromPlaces(list, spotsOf, () => [{ name: 'table', at: [2, 1.1, -1], size: [1, 1] }]),
+    newPlaces: { kinds: ['library', 'office'], sizes: ['small', 'large'], styles: ['cozy'], contents: ['desk', 'clock'] },
+    gestures: fromActing({ sit: { about: 'sits', seat: true } }),
+  };
+  const staged = director(offer);
+  assert.match(staged.instructions(), /square \(Green park; mood golden; spots path bench_left\*; surfaces table\)/);
+  const scene = { ...base, cast: [{ id: 'Kit', spot: 'bench_left', at: [] }] };
+  const request = { id: 'Old Library!', kind: 'library', size: 'large', style: 'cozy', contents: ['clock', 'clock'] };
+  const raw = {
+    ...demo,
+    newPlaces: [request, { ...request, id: 'unused' }],
+    objects: [{ ...demo.objects[0], where: 'table' }],
+    scenes: [
+      { ...scene, say: [at('Then he grew.')] },
+    ],
+  };
+  const { episode } = director({ ...offer, gestures: everything.gestures }).direct(raw, script);
+  assert.deepEqual(episode.shots[0].characters[0], { id: 'kit', at: [-1, 0.7, -2], facing: 10 });
+  assert.deepEqual(episode.objects[0].at, [2, 1.1, -1]);
+  // Requests become project data under safe, unused ids; the rest of the plan follows.
+  const found = placeArea.settle({ ...raw, scenes: [{ place: 'Old Library!' }, { place: 'nowhere' }, { place: 'square' }] }, { ...everything, ...offer });
+  assert.deepEqual(found.made, [{ id: 'old_library', request: { kind: 'library', size: 'large', style: 'cozy', contents: ['clock'] } }]);
+  assert.deepEqual(found.scenes.map((s) => s.place), ['old_library', 'square', 'square']);
+  assert.deepEqual(found.lost, ['nowhere']);
+  // Once sitting exists, a seat makes its occupant sit down, feet on the floor.
+  const stage = { offer: { ...everything, ...offer }, person: (id) => (id === 'Kit' ? 'kit' : undefined) };
+  assert.deepEqual(placeArea.cast(scene, stage), [{ id: 'kit', at: [-1, 0, -2], facing: 10 }]);
+  assert.deepEqual(placeArea.rest(scene, stage).map((a) => [a.do, a.who, a.to]), [['sit', 'Kit', 'bench_left']]);
 });

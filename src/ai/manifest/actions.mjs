@@ -3,7 +3,7 @@ import { actions, effects } from '../../timeline.ts';
 import { expressions as faces } from '../../scene/schema.ts';
 import { anchor, clamp, indexOf, line } from './tools.mjs';
 import { onTop } from './models.mjs';
-import { spotIn } from './places.mjs';
+import { spotIn, surfaceIn } from './places.mjs';
 
 // Every gesture and expression the engine lists is offered, so a new one needs no
 // change here. `target` is 'optional' for one that can be aimed with `to`, and
@@ -35,7 +35,7 @@ const verbs = {
     make: ({ who, to, item }) => who && item && to && { do: 'give', who, object: item, to },
   },
   put: {
-    about: 'down `with` an object, to another object to stand it there',
+    about: 'down `with` an object, to another object or a surface to stand it there',
     make: ({ who, item, top }) => who && item && { do: 'put', who, object: item, ...(top ? { to: top } : {}) },
   },
   grow: {
@@ -118,7 +118,7 @@ export const area = {
         target: who ?? item,
         at: a.at,
         spot: spotIn(offer, scene.place, a.to),
-        top: base?.at && onTop(base.parts, base.at),
+        top: base?.at ? onTop(base.parts, base.at) : surfaceIn(offer, scene.place, a.to)?.at,
       });
       if (!event) {
         lost++;

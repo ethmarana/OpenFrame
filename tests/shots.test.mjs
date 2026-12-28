@@ -236,3 +236,38 @@ test('cameras follow a head that sitting, bending or lying down carries away', (
       if (name === 'lying' && type === 'close') assert.ok(camera.position[1] > 2.5, 'looks down at the face');
     }
 });
+
+test('scenery never stands between the camera and its subject', () => {
+  const person = (id, x, scale = 1) => ({
+    id, at: [x, 0, 0], scale, town: true, running: false, facing: 0, tall: 3, lift: 0,
+    hands: [[x - 0.72 * scale, 0.9 * scale, 0], [x + 0.72 * scale, 0.9 * scale, 0]],
+  });
+  const box = (x, z, w, h, d) => ({ min: [x - w / 2, 0, z - d / 2], max: [x + w / 2, h, z + d / 2] });
+  const cases = [
+    ['a lamp post in front of one of two', [person('a', -2), person('b', 2)], [box(1.75, 4, 0.3, 6, 0.3)], ['wide', 'push', 'close']],
+    ['a counter in front', [person('a', 0)], [box(0, 2.2, 4, 1.4, 1)], ['push', 'close', 'reaction']],
+    ['a tree in front of a giant', [person('a', 0, 3)], [box(-1, 6, 4, 9, 4)], ['wide', 'pull', 'low', 'close']],
+    ['a hedge all round', [person('a', 0)], [box(0, 5, 14, 5, 0.5), box(6, 0, 0.5, 5, 12), box(-6, 0, 0.5, 5, 12)], ['wide', 'high', 'pull', 'low']],
+  ];
+  const crosses = ({ min, max }, from, to) => {
+    for (let i = 0; i <= 400; i++) {
+      const p = from.map((v, k) => v + ((to[k] - v) * i) / 400);
+      if (p.every((v, k) => v > min[k] && v < max[k])) return true;
+    }
+    return false;
+  };
+  for (const [name, people, scenery, types] of cases)
+    for (const type of types) {
+      let asked = 0;
+      const targets = type === 'close' || type === 'reaction' ? [people.at(-1).id] : people.map((p) => p.id);
+      const stage = () => ({ people, objects: [] });
+      const shot = { type, targets, frames: 40, stage, scenery: () => (asked++, scenery) };
+      for (const f of [0, 20, 39]) {
+        const { position, subjects } = shoot(shot, f);
+        for (const s of subjects)
+          for (const b of scenery)
+            assert.ok(!crosses(b, position, [s.at[0], 2.25 * s.scale, s.at[2]]), `${name}, ${type}: ${s.id} is hidden at ${f}`);
+      }
+      assert.equal(asked, 1, 'decided once per shot');
+    }
+});

@@ -27,7 +27,9 @@ export type Shot = {
   targets: string[]; // empty frames everyone
   frames: number;
   stage: (f: number) => Stage; // must be the same function for every frame of a shot
-  solids?: Box[]; // parts of the place that can hide someone
+  // Large scenery that can hide someone, asked for once per shot. A place may list
+  // everything it has: small and distant things are left out here.
+  scenery?: () => readonly Box[];
   round?: boolean; // the place is complete on all sides, so any direction works
   storefront?: boolean; // show the shop above the character in wide shots
 };
@@ -315,7 +317,7 @@ const inside = ({ min, max }: Box, p: Vec, gap: number) => p.every((v, i) => v >
 
 // How bad a camera position is: things in the way, lens inside something, or a
 // view past the painted front of an old set. `seen` must stay visible.
-function trouble(shot: Shot, when: number[], place: (s: Stage) => { eye: Vec; seen: Subject[]; skip?: string[]; spots?: Vec[] }) {
+function trouble(shot: Set, when: number[], place: (s: Stage) => { eye: Vec; seen: Subject[]; skip?: string[]; spots?: Vec[] }) {
   let cost = 0;
   for (const f of when) {
     const stage = shot.stage(f);
@@ -323,7 +325,7 @@ function trouble(shot: Shot, when: number[], place: (s: Stage) => { eye: Vec; se
     const ids = new Set([...seen.map((s) => s.id), ...skip]);
     const holders = new Set(seen.flatMap((s) => s.object?.holder ?? []));
     const others: Box[] = [
-      ...(shot.solids ?? []),
+      ...shot.solids,
       ...stage.people
         .filter((s) => !ids.has(s.id))
         .flatMap((s) => (holders.has(s.id) ? [bodyBox(s, 0.45), armBox(s, 1)] : [bodyBox(s, 0.6), armBox(s, 0), armBox(s, 1)])),
@@ -350,7 +352,21 @@ function trouble(shot: Shot, when: number[], place: (s: Stage) => { eye: Vec; se
   return cost / when.length;
 }
 
-function plan(shot: Shot): Plan {
+// Scenery near the action that is tall enough to matter.
+const large = ({ min, max }: Box) =>
+  max[1] > 0.6 && min[1] < 9 && min[0] < 26 && max[0] > -26 && min[2] < 26 && max[2] > -26 && max[1] - min[1] > 0.3;
+// What to try when scenery is in the way from every side: step in front of it.
+const closer: Partial<Record<SceneCamera, SceneCamera>> = {
+  wide: 'push',
+  pull: 'push',
+  high: 'push',
+  orbit: 'push',
+  low: 'close',
+  push: 'close',
+};
+
+type Set = Shot & { solids: Box[] };
+function plan(shot: Set): Plan & { awkward?: number } {
   const when = moments(shot.frames);
   const first = shot.stage(when[0]);
   const wanted = shot.targets.filter((id) => find(first, id) || find(shot.stage(when.at(-1)!), id));
@@ -471,7 +487,14 @@ function plan(shot: Shot): Plan {
       const distance = Math.max(follow ? near : far, 0.7);
       const aim = add(eye, axes({ yaw, pitch: tiltUsed }).back, -distance);
       const at = (s: Stage) => (follow ? add(eye, center(s)) : eye);
-      const awkward = trouble(shot, [when[0], when[when.length >> 1], when.at(-1)!], (s) => ({ eye: at(s), seen: seen(s) }));
+      // Look from both ends of the drift as well, so nothing slides into view.
+      const drift = [-0.5, 0, 0.5].map((k) => {
+        const from = add(aim, axes({ yaw: yaw + k * style.sway * deg, pitch: tiltUsed }).back, distance);
+        return sub(from, eye);
+      });
+      const looks = [when[0], when[when.length >> 1], when.at(-1)!];
+      const awkward =
+        looks.reduce((n, f, i) => n + trouble(shot, [f], (s) => ({ eye: add(at(s), drift[i]), seen: seen(s) })), 0) / looks.length;
       // Show as many faces as possible, and stand close when the shot is about them.
       const away = faces.reduce((n, a) => n + Math.max(0, Math.abs(wrap(yaw - a)) / deg - 50) / 40, 0) / faces.length;
       const cost =
@@ -497,13 +520,18 @@ function plan(shot: Shot): Plan {
           awkward,
         };
     }
-  // A low angle is not worth hiding the face of someone of ordinary size.
-  if (type === 'low' && best!.awkward > 1 && lead.at(-1)!.scale < 1.5) return plan({ ...shot, type: 'close' });
+  // An arm across the face is a fair price for a giant seen from below, but not
+  // for anyone of ordinary size.
+  const next = closer[type];
+  if (next && best!.awkward > (type === 'low' && lead.at(-1)!.scale > 2 ? 1.3 : 1)) {
+    const near = plan({ ...shot, type: next });
+    if ((near.awkward ?? 0) < best!.awkward - 0.5) return near;
+  }
   return best!;
 }
 
 // Tight on an object, or on a hand when there is none.
-function insert(shot: Shot, when: number[], thing: string | undefined, person: string, limit: number): Plan {
+function insert(shot: Set, when: number[], thing: string | undefined, person: string, limit: number): Plan {
   const style = styles.insert;
   const stages = when.map(shot.stage);
   // Without an object, watch the hand that does the most.
@@ -589,7 +617,7 @@ function insert(shot: Shot, when: number[], thing: string | undefined, person: s
 }
 
 // Behind the first person's shoulder, with the second in the open half of the picture.
-function overShoulder(shot: Shot, when: number[], from: string, to: string, limit: number) {
+function overShoulder(shot: Set, when: number[], from: string, to: string, limit: number) {
   const fov = 46;
   const across = Math.atan(Math.tan((fov * deg) / 2) * VIEW.aspect);
   const stage = shot.stage(when[when.length >> 1]);
@@ -663,7 +691,7 @@ function planOf(shot: Shot) {
   const key = shot.type + '|' + shot.targets + '|' + shot.frames;
   const known = plans.get(shot.stage);
   if (known?.key === key) return known.plan;
-  const made = plan(shot);
+  const made = plan({ ...shot, solids: (shot.scenery?.() ?? []).filter(large) });
   plans.set(shot.stage, { key, plan: made });
   return made;
 }

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { builtIn, listItems } from '../../library/registry.ts';
 import { colors } from '../../timeline.ts';
+import { surfaceIn } from './places.mjs';
 import { clamp, hex, line } from './tools.mjs';
 
 // What can be cast and handled, as { id, about } lists. A prop also has `parts`, to
@@ -31,14 +32,16 @@ export const { models, props } = fromLibrary();
 const number = z.number();
 const CUSTOM = 'custom';
 export const area = {
-  prompt: ({ models, props }) => [
+  prompt: ({ models, props, places }) => [
     'MODELS: ' +
       line(models) +
       '. Use a model the script names. Cast dino as the lead, and as a narrator who says "I", unless the script clearly describes someone else. Prefer the first ones listed. Otherwise take the closest and add the character to `missing`. One id per character throughout.',
     (props.length
       ? 'PROPS: ' + line(props) + '. Prefer these: set `prop` and leave `parts` empty. `text` is what a note, sign or screen says, else "". For anything else set `prop` to "custom" and build it'
       : 'Build `objects`') +
-      ' from 1 to 8 colored parts (hex colors). `where` is a character id to start in their hand, an object id to stand on top of it, or "" to stand on the ground at `at` [x, z] in `place`. Part `at` is [x, y, z] of the center of its base; `size` is [width, height, depth].',
+      ' from 1 to 8 colored parts (hex colors). `where` is a character id to start in their hand, an object id' +
+      (places.some((p) => p.surfaces?.length) ? ' or a surface of the place' : '') +
+      ' to stand on top of it, or "" to stand on the ground at `at` [x, z] in `place`. Part `at` is [x, y, z] of the center of its base; `size` is [width, height, depth].',
     'Real sizes: a character is 3 tall with a hand 0.45 wide and a head 0.7 wide. Cup 0.3, phone 0.3 by 0.6, note 0.45 by 0.4, apple 0.3, book 0.5 by 0.65, table 1.1 high, door 3.6. Anything held must fit a hand.',
   ],
   // Fields at the top of the plan.
@@ -102,6 +105,8 @@ export const area = {
       const location = places.has(o.raw.place) ? o.raw.place : [...places][0];
       const ground = [clamp(x, -8, 8), 0, clamp(z, -12, 3)];
       placed.set(o.id, { location, at: ground }); // stops two objects standing on each other
+      const rest = surfaceIn(offer, location, where);
+      if (rest) placed.set(o.id, { location, at: rest.at });
       const target = names.get(where);
       const under = list.find((b) => b.id === target && b !== o);
       if (people.has(target)) placed.set(o.id, { location, holder: target });

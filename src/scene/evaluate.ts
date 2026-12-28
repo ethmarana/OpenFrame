@@ -162,7 +162,7 @@ export function evaluate(scene: CompiledScene, frame: number) {
       targets: [shot.camera.target ?? []].flat(),
       frames: shot.frames,
       stage,
-      solids: solids[shot.location],
+      scenery: () => solids[shot.location] ?? [],
       storefront: shot.location === 'bakery',
     },
     f,
