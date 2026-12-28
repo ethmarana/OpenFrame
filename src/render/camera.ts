@@ -360,7 +360,7 @@ function clutter(shot: Set, stage: Stage, ids: string[], eye: Vec, aim: Aim, fov
     const parts = [bodyBox(s, 0.4), armBox(s, 0), armBox(s, 1)].flatMap((b) => rect(b) ?? []);
     const area = Math.max(0, ...parts.map((r) => share(r, PICTURE)));
     const whole = head ? share(head, PICTURE) / Math.max(1e-6, share(head, head)) : 0;
-    if (area > 0.02 && whole < 0.8) cost += 1 + Math.min(1, 4 * area);
+    if (area > 0.02 && whole < 0.8) cost += 0.5 + Math.min(1, 4 * area);
     for (const face of leads)
       for (const r of [...parts, ...(head ? [head] : [])]) if (r.depth > face.depth) cost += 0.7 * Math.min(1, share(r, face) / Math.max(1e-6, share(face, face)));
   }
@@ -634,7 +634,7 @@ function plan(shot: Set): Plan & { awkward?: number } {
         awkward +
         (type === 'wide' && people.length > 2 ? distance / 6 : 0) +
         Math.abs(turn) / 70 +
-        tilt / (facesAway ? 18 : type === 'wide' && people.length > 2 ? 60 : 30) +
+        tilt / (facesAway || intimate ? 18 : type === 'wide' && people.length > 2 ? 60 : 30) +
         (away || 0) * (facesAway ? 2 : intimate ? (lying ? 1 : 1.5) : 0.8) +
         (intimate ? distance / 12 : 0) +
         (eye[1] + (follow ? home[1] : 0) < 0.15 ? 2 : 0);
@@ -801,10 +801,18 @@ function inHand(shot: Set, when: number[], thing: Subject): Plan | null {
 // Straight at a screen, closing in until it fills the width of the picture. Whoever
 // sits in front of it is left out, with the chair, as if the camera had moved in past them.
 function onScreen(shot: Set, when: number[], thing: Subject, { center, size: [w, h], yaw, pitch }: Panel): Plan {
-  const fov = 34;
-  const tall = Math.tan((fov * deg) / 2);
-  const distance = Math.max(w / (2 * tall * VIEW.aspect * 0.97), h / (2 * tall * 0.62));
-  const { back, up } = axes({ yaw, pitch });
+  const { back, right, up } = axes({ yaw, pitch });
+  // With a chair or a wall in between, come closer with a wider lens.
+  const lens = (fov: number) => {
+    const tall = Math.tan((fov * deg) / 2);
+    return { fov, tall, distance: Math.max(w / (2 * tall * VIEW.aspect * 0.97), h / (2 * tall * 0.62)) };
+  };
+  const near = (shot.scenery?.() ?? []).filter((b) => b.part !== 'room' && b.max[1] > thing.at[1] + 0.05 && [0, 1, 2].every((i) => b.min[i] < center[i] + 5 && b.max[i] > center[i] - 5));
+  const clear = ({ distance }: { distance: number }) => {
+    const eye = add(center, back, distance * 1.08);
+    return !near.some((b) => inside(b, eye, 0.1) || [-0.45, 0, 0.45].some((x) => [-1, 0, 0.45].some((y) => blocks(b, eye, add(add(add(center, right, x * w), up, y * h), back, 0.06)))));
+  };
+  const { fov, tall, distance } = [34, 44, 54, 64, 74].map(lens).find(clear) ?? lens(34);
   // A little above the middle, which leaves room for the caption.
   const aim = add(center, up, -0.1 * distance * tall);
   const creep = shot.frames < 24 ? 0.06 : 0.3;
