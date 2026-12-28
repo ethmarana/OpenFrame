@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAX_SECONDS, MAX_SHOTS } from '../timeline.ts';
+import { duration, MAX_FRAMES, MAX_SECONDS, MAX_SHOTS, MIN_CUT } from '../timeline.ts';
 import { MAX_CAPTION } from '../scene/schema.ts';
 import { compile } from '../scene/compile.ts';
 import { evaluate } from '../scene/evaluate.ts';
@@ -195,7 +195,7 @@ export function director(offered = {}) {
     );
     if (dropped + lost)
       notes.push(dropped + lost + ' impossible action(s) were removed, such as giving away something not held.');
-    return { episode: checkScene(visible(settle(lastLooks(actions.area.supply(project, offer)), shots.estimate))), notes };
+    return { episode: checkScene(visible(withinLimit(settle(lastLooks(actions.area.supply(project, offer)), shots.estimate)))), notes };
   }
   return { plan, instructions, direct };
 }
@@ -344,6 +344,15 @@ function oneInHand(project) {
       return extra.size ? { ...s, events: s.events.flatMap((e) => (extra.has(e) ? [extra.get(e), e] : [e])) } : s;
     }),
   };
+}
+
+// These lengths are estimates until the narrator has spoken, and a script close to
+// the limit may turn out to fit. The narration has the last word.
+function withinLimit(project) {
+  const total = duration(project);
+  if (total <= MAX_FRAMES) return project;
+  const k = (MAX_FRAMES - 2 * project.shots.length) / total;
+  return { ...project, shots: project.shots.map((s) => ({ ...s, frames: Math.max(MIN_CUT * 2, Math.floor(s.frames * k)) })) };
 }
 
 // When an action outlasts the words, the wait gets a shot of its own.

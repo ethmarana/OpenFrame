@@ -399,8 +399,8 @@ export function compile(source: SceneProject, words: Word[] = []): CompiledScene
       if ('who' in e && !actors.has(e.who)) return fail(`${e.who} is not on stage`);
       // Events tied to the end move with it, so they must not push it further away.
       const free = typeof e.at === 'object' && 'fromEnd' in e.at;
-      const until = (n: number) => {
-        if (!free) wants = Math.max(wants, f + Math.round(n) + 6);
+      const until = (n: number, need = n) => {
+        if (!free) wants = Math.max(wants, f + Math.round(need) + 6);
         return Math.max(f + 1, Math.min(limit, f + Math.round(n)));
       };
       switch (e.do) {
@@ -466,8 +466,9 @@ export function compile(source: SceneProject, words: Word[] = []): CompiledScene
           if (e.target && layer !== 'head') face(e.who, place!, f);
           begin(e.who, f, e.target ? { target: e.target } : {});
           if (e.action === 'throw') launch(e.who, f + key, e.target);
-          // An open-ended gesture counts as complete once it has read on screen.
-          return until(span);
+          // An open-ended gesture counts as complete once it has read on screen. It
+          // keeps going under the next line, so nobody has to wait for all of it.
+          return until(span, mode === 'once' || e.seconds ? span : Math.min(span, 24));
         }
         case 'move': {
           const actor = actors.get(e.who)!;
