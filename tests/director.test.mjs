@@ -596,3 +596,14 @@ test('what someone holds does not come and go between the cuts of a scene', () =
   assert.equal(held[0][1], 0, 'not before');
   assert.equal(held.at(-1)[1], 1, 'back when it is used again');
 });
+
+test('a voice on the phone does not stand in the room', () => {
+  const scenes = (cast) => [
+    { ...base, say: [at('Kit only wanted one apple.'), at('It cost $3.50, sadly.')], cast: [kit], actions: [act({ do: 'phone', who: 'Kit' })] },
+    { ...base, say: [at('Thanks! I love it.')], speaker: 'The Seller', cast },
+    { ...base, say: [at('Then he grew.')], cast: [kit] },
+  ];
+  const people = (cast) => direct({ ...demo, objects: [], scenes: scenes(cast) }, script).episode.shots.flatMap((s) => s.characters.map((c) => c.id));
+  assert.ok(!people([kit]).includes('the-seller'));
+  assert.ok(people([kit, seller]).includes('the-seller'), 'unless the plan puts them there');
+});
