@@ -530,8 +530,10 @@ function plan(shot: Set): Plan & { awkward?: number } {
         return sub(from, eye);
       });
       const looks = [when[0], when[when.length >> 1], when.at(-1)!];
+      // Close up, half a face behind something is as bad as none.
+      const cheeks = (s: Stage) => (intimate ? seen(s).filter((x) => !x.object) : []).flatMap((x) => [-0.42, 0.42].map((k) => add(headOf(x).center, axes({ yaw, pitch: 0 }).right, k * x.scale)));
       const awkward =
-        looks.reduce((n, f, i) => n + trouble(shot, [f], (s) => ({ eye: add(at(s), drift[i]), seen: seen(s) })), 0) / looks.length;
+        looks.reduce((n, f, i) => n + trouble(shot, [f], (s) => ({ eye: add(at(s), drift[i]), seen: seen(s), spots: cheeks(s) })), 0) / looks.length;
       // Show as many faces as possible, and stand close when the shot is about them.
       const away = faces.reduce((n, a) => n + Math.max(0, Math.abs(wrap(yaw - a)) / deg - 50) / 40, 0) / faces.length;
       const cost =
@@ -664,7 +666,7 @@ function insert(shot: Set, when: number[], thing: string | undefined, person: st
 }
 
 // Straight at a screen, closing in until it fills the width of the picture. Whoever
-// sits in front of it is left out, as if the camera had moved in past them.
+// sits in front of it is left out, with the chair, as if the camera had moved in past them.
 function onScreen(shot: Set, when: number[], thing: Subject, { center, size: [w, h], yaw, pitch }: Panel): Plan {
   const fov = 34;
   const tall = Math.tan((fov * deg) / 2);
@@ -675,13 +677,15 @@ function onScreen(shot: Set, when: number[], thing: Subject, { center, size: [w,
   const creep = shot.frames < 24 ? 0.06 : 0.3;
   const hide = new Set<string>();
   const corners = [[0, 0], [-0.47, -0.47], [0.47, -0.47], [-0.47, 0.47], [0.47, 0.47]].map(([x, y]) => add(add(center, axes({ yaw, pitch }).right, x * w), up, y * h));
-  for (const f of when)
-    for (const s of shot.stage(f).people)
+  for (const f of when) {
+    const { people, objects } = shot.stage(f);
+    for (const s of [...people, ...objects.filter((o) => o.id !== thing.id && !o.worn)])
       for (const far of [distance, distance * (1 + creep)]) {
         const eye = add(aim, back, far);
-        const room = [bodyBox(s, 0.6), armBox(s, 0), armBox(s, 1)];
+        const room = s.object ? (s.object.pieces ?? [boxOf(s)]) : [bodyBox(s, 0.6), armBox(s, 0), armBox(s, 1)];
         if (room.some((b) => inside(b, eye, 0.3) || corners.some((p) => blocks(b, eye, p)))) hide.add(s.id);
       }
+  }
   return { yaw, pitch, distance, aim, follow: false, fov, creep, sway: 0.8, punch: 0, ids: [thing.id], hide: [...hide] };
 }
 

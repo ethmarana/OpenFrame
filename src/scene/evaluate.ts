@@ -359,7 +359,7 @@ export function evaluate(scene: CompiledScene, frame: number) {
     frame,
     beat,
     actors: hide.length ? actors.filter((a) => !hide.includes(a.id)) : actors,
-    objects,
+    objects: hide.length ? objects.filter((o) => !hide.includes(o.id)) : objects,
     labelAt: compiled.labelAt,
     graphicsAt: compiled.graphicsAt,
     flash: strength('flash'),

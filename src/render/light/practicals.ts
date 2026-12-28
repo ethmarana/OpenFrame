@@ -19,6 +19,19 @@ export function nearest(all: readonly Practical[], subject: Vec): Practical[] {
   }));
 }
 
+// Screens light whoever sits in front of them. `list` is the parts of an object
+// standing at `at`; many screens shine as one light, a little in front of them.
+type Panel = { at: Vec; size: Vec; screen?: string };
+export function glowOf(list: readonly Panel[], at: Vec, facing: number, scale: number): Practical | undefined {
+  const lit = list.filter((p) => p.screen);
+  const area = lit.reduce((n, p) => n + p.size[0] * p.size[1], 0);
+  if (area * scale * scale < 0.12) return undefined;
+  const mid = (read: (p: Panel) => number) => (lit.reduce((n, p) => n + read(p) * p.size[0] * p.size[1], 0) / area) * scale;
+  const [x, y, z] = [mid((p) => p.at[0]), mid((p) => p.at[1] + p.size[1] / 2), mid((p) => p.at[2] + 0.55)];
+  const [sin, cos] = [Math.sin(facing), Math.cos(facing)];
+  return { at: [at[0] + x * cos + z * sin, at[1] + y, at[2] + z * cos - x * sin], color: '#a9d2ff', power: Math.min(9, 3 + 2.4 * area * scale * scale) };
+}
+
 // Sources in the built-in sets, by location.
 const warm = '#ffb868';
 const street: Practical[] = [
