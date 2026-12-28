@@ -4,6 +4,9 @@ import { gaitOf } from '../src/animation/gaits.ts';
 import { actionNames, library } from '../src/animation/library.ts';
 import { perform, pose } from '../src/animation/Movement.ts';
 import { ARM, fromTorso, handOf, HIP, reach, toTorso } from '../src/animation/rig.ts';
+import { compile } from '../src/scene/compile.ts';
+import { evaluate } from '../src/scene/evaluate.ts';
+import { checkScene } from '../src/scene/project.ts';
 
 const FRAMES = 150;
 const apart = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
@@ -151,4 +154,96 @@ test('an action can be picked up in the middle after a cut', () => {
     assert.equal(flat(cut), flat(whole), action);
   }
   assert.equal(flat(pose({ shot: { action: 'wave', frames: 60 }, local: 20 })), flat(perform([{ action: 'wave', start: 0, end: 60 }], 20)));
+});
+
+// The same, through the scene runtime.
+const cube = [{ shape: 'box', size: [1, 0.6, 1], color: '#ffffff' }];
+const make = (shots, objects = []) =>
+  compile(
+    checkScene({
+      version: 2,
+      title: 'T',
+      cast: [{ id: 'a', model: 'kit' }, { id: 'b', model: 'luna' }],
+      objects,
+      shots: shots.map((s) => ({ location: 'square', frames: 120, characters: [{ id: 'a', at: [-2, 0, 0] }, { id: 'b', at: [2, 0, 0] }], ...s })),
+    }),
+  );
+const who = (snap, id) => snap.actors.find((a) => a.id === id);
+const world = ({ position, facing, scale }, [x, y, z]) => [
+  position[0] + scale * (x * Math.cos(facing) + z * Math.sin(facing)),
+  position[1] + scale * y,
+  position[2] + scale * (z * Math.cos(facing) - x * Math.sin(facing)),
+];
+
+test('two characters come together and their hands meet', () => {
+  for (const [action, size] of [['handshake', 1], ['high-five', 1], ['handshake', 0.75], ['high-five', 1.2]]) {
+    const s = make([{ frames: 200, events: [{ do: 'set', target: 'b', scale: size, seconds: 0.05 }, { do: 'act', who: 'a', action, target: 'b', at: 0.2 }] }]);
+    const key = s.shots[0].timed.at(-1).key;
+    const snap = evaluate(s, key);
+    const [a, b] = [who(snap, 'a'), who(snap, 'b')];
+    const gap = apart(world(a, a.m.hand(-1)), world(b, b.m.hand(-1)));
+    assert.ok(gap < 0.06, `${action} at size ${size}: hands ${gap} apart`);
+  }
+  const s = make([{ frames: 200, events: [{ do: 'act', who: 'a', action: 'hug', target: 'b' }] }]);
+  const [a, b] = ['a', 'b'].map((id) => who(evaluate(s, 190), id));
+  assert.ok(Math.abs(apart(a.position, b.position) - library.hug.distance) < 1e-6);
+  for (const side of [-1, 1]) assert.ok(inFront(b, world(a, a.m.hand(side))) < 0, 'arms go round the back');
+});
+const inFront = ({ position, facing }, p) => (p[0] - position[0]) * Math.sin(facing) + (p[2] - position[2]) * Math.cos(facing);
+
+test('someone walks to a seat, sits on it, stays seated after a cut and gets up to leave', () => {
+  const chair = { id: 'chair', at: [0, 0, 0], parts: cube };
+  const s = make(
+    [
+      { events: [{ do: 'act', who: 'a', action: 'sit', target: 'chair' }] },
+      { characters: [{ id: 'a' }], events: [{ do: 'act', who: 'a', action: 'read' }] },
+      { characters: [{ id: 'a' }], events: [{ do: 'move', who: 'a', to: [2, 0, 1] }] },
+    ],
+    [chair],
+  );
+  const seated = who(evaluate(s, 119), 'a');
+  const hips = world(seated, [seated.m.hip[0], HIP + seated.m.hip[1], seated.m.hip[2]]);
+  assert.ok(apart(hips, [0, 0.6, 0]) < 0.03, 'sits on the middle of the seat, got ' + hips);
+  const after = who(evaluate(s, 120), 'a');
+  assert.ok(Math.abs(after.m.hip[1] - seated.m.hip[1]) < 0.01);
+  assert.ok(who(evaluate(s, 239), 'a').m.hip[1] < -0.3);
+  assert.deepEqual(who(evaluate(s, 250), 'a').position, after.position, 'gets up before going');
+  const left = who(evaluate(s, 359), 'a');
+  assert.ok(apart(left.position, [2, 0, 1]) < 1e-6 && Math.abs(left.m.hip[1]) < 0.02);
+});
+
+test('an action runs on through the cuts of one sentence', () => {
+  const events = [{ do: 'act', who: 'a', action: 'laugh', at: 0.5 }];
+  const whole = make([{ frames: 120, events }]);
+  const cut = make([{ frames: 50, caption: 'One two', events }, { frames: 70, caption: 'three.', continues: true, characters: [{ id: 'a' }, { id: 'b' }], camera: { type: 'close', target: 'a' } }]);
+  for (const f of [40, 49, 50, 51, 80, 119]) {
+    const [p, q] = [whole, cut].map((s) => who(evaluate(s, f), 'a').m);
+    assert.ok(apart(p.arm(1).shift, q.arm(1).shift) < 0.05 && Math.abs(p.arm(1).swing - q.arm(1).swing) < 0.05, 'frame ' + f);
+  }
+});
+
+test('feet stay planted on the way to a place, at any pace', () => {
+  for (const pace of ['walk', 'run', 'sneak']) {
+    const s = make([{ frames: 160, characters: [{ id: 'a', at: [-2, 0, -1], facing: 63.435 }], events: [{ do: 'move', who: 'a', to: [2, 0, 1], pace }] }]);
+    const foot = (f, side) => {
+      const a = who(evaluate(s, f), 'a');
+      return world(a, a.m.leg(side).foot);
+    };
+    let planted = 0;
+    for (const side of [-1, 1])
+      for (let f = 1; f < 160; f++) {
+        const [p, q] = [foot(f - 1, side), foot(f, side)];
+        if (p[1] < 1e-6 && q[1] < 1e-6) {
+          planted++;
+          assert.ok(apart(p, q) < 0.002, `${pace} frame ${f} slides ${apart(p, q)}`);
+        }
+      }
+    assert.ok(planted > 40, pace);
+  }
+});
+
+test('the head is reported where it really is', () => {
+  const s = make([{ characters: [{ id: 'a', at: [0, 0, 0] }], events: [{ do: 'act', who: 'a', action: 'lie' }] }]);
+  const [subject] = evaluate(s, 119).subjects;
+  assert.ok(subject.lift < -1.5 && Math.abs(subject.drift[1]) > 0.5);
 });

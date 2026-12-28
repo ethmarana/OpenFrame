@@ -1,8 +1,10 @@
-import { pose } from '../animation/Movement.ts';
-import { walk } from '../animation/walk.ts';
+import { gaitOf } from '../animation/gaits.ts';
+import { library, type ActionName } from '../animation/library.ts';
+import { perform, type Act } from '../animation/Movement.ts';
+import { fromTorso, mix } from '../animation/rig.ts';
 import { headBoxes, shoot, type Subject } from '../render/camera.ts';
 import { locate, smooth } from '../timeline.ts';
-import type { SceneObject } from './schema.ts';
+import type { SceneObject, SceneProject } from './schema.ts';
 import {
   holdAt,
   numberAt,
@@ -29,28 +31,84 @@ function carrying(id: string, { objects }: CompiledShot, f: number) {
   return smooth(weight);
 }
 
-function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, scale: number) {
-  const { frames } = compiled.shot;
-  const act = t.acts.findLast((a) => a.start <= f && f < a.end);
+type Spot = { at: Vec; facing: number; scale: number };
+// A world point as the character sees it, in their own size, and back again.
+const inside = (p: Vec, { at, facing, scale }: Spot): Vec => {
+  const [x, y, z] = p.map((v, i) => (v - at[i]) / scale);
+  const [sin, cos] = [Math.sin(facing), Math.cos(facing)];
+  return [x * cos - z * sin, y, x * sin + z * cos];
+};
+const outside = ([x, y, z]: Vec, { at, facing, scale }: Spot): Vec => {
+  const [sin, cos] = [Math.sin(facing), Math.cos(facing)];
+  return [at[0] + scale * (x * cos + z * sin), at[1] + scale * y, at[2] + scale * (z * cos - x * sin)];
+};
+const underway = (t: ActorTrack, f: number) => {
   const step = segmentAt(t.position, f);
-  let gait;
-  if (step && f < step.end) {
-    const length = Math.hypot(step.to[0] - step.from[0], step.to[2] - step.from[2]) / scale;
-    // The track already moves the body, so drop the gait's own travel.
-    gait = { ...walk((f - step.start) / (step.end - step.start), length), z: 0 };
-  }
-  const local = act ? f - act.start : f;
-  const m = pose(
-    { shot: { action: act?.action ?? 'idle', frames: act ? act.end - act.start : frames }, local },
-    {
-      gait,
-      clock: f,
-      hold: carrying(id, compiled, f),
-      release: act && act.end < frames ? smooth(clamp((act.end - f) / 8)) : 1,
-      expression: valueAt(t.expression, f),
-    },
-  );
-  return { m, treadmill: act?.action === 'treadmill' ? local : null };
+  if (!step || f >= step.end) return null;
+  const length = Math.hypot(step.to[0] - step.from[0], step.to[2] - step.from[2]);
+  const gait = gaitOf(step.pace ?? 'walk', (f - step.start) / (step.end - step.start), length / numberAt(t.scale, f));
+  return { step, length, gait };
+};
+// Where someone stands. On the way somewhere the feet decide, so they never slide.
+function standing(t: ActorTrack, f: number): Spot {
+  const way = underway(t, f);
+  const scale = numberAt(t.scale, f);
+  const at = way
+    ? (way.step.from.map((v, i) => v + ((way.step.to[i] - v) * (way.gait.z * scale + way.length)) / way.length) as Vec)
+    : pointAt(t.position, f);
+  return { at, facing: numberAt(t.facing, f), scale };
+}
+
+function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, project: SceneProject) {
+  const me = standing(t, f);
+  // What an action is aimed at, in world space.
+  const aim = (action: ActionName, target: Vec | string, from: Spot, at: number): Vec => {
+    if (typeof target !== 'string') return target;
+    const other = compiled.actors.get(target);
+    if (other) {
+      const o = standing(other, at);
+      return [o.at[0], o.at[1] + 1.9 * o.scale, o.at[2]];
+    }
+    const object = compiled.objects.get(target)!;
+    const hold = holdAt(object, at);
+    const holder = hold.holder && compiled.actors.get(hold.holder);
+    const base = holder ? outside([-0.6, 1.3, 0.6], standing(holder, at)) : hold.at;
+    const parts = project.objects.find((o) => o.id === target)!.parts;
+    const [, h, d] = extent({ parts, scale: numberAt(object.scale, at) });
+    if (action === 'type') return [base[0], base[1] + 0.05, base[2]];
+    if (action !== 'push' && action !== 'pull') return [base[0], base[1] + h / 2, base[2]];
+    // The near side of something big, at a height the hands reach.
+    const far = Math.hypot(base[0] - from.at[0], base[2] - from.at[2]) || 1;
+    const near = Math.max(0, far - d / 2) / far;
+    return [mix(from.at[0], base[0], near), base[1] + Math.min(1.45 * from.scale, 0.8 * h), mix(from.at[2], base[2], near)];
+  };
+  const holding = (at: number) => project.objects.filter((o) => compiled.objects.has(o.id) && holdAt(compiled.objects.get(o.id)!, at).holder === id);
+  const acts = t.acts.map(({ target, ...act }): Act => {
+    if (target === undefined || f < act.start) return act;
+    const other = typeof target === 'string' && library[act.action].target === 'partner' ? compiled.actors.get(target) : undefined;
+    if (other) {
+      const o = standing(other, f);
+      return { ...act, partner: { distance: Math.hypot(o.at[0] - me.at[0], o.at[2] - me.at[2]) / me.scale, scale: o.scale / me.scale } };
+    }
+    // Choose the hand once, when the action starts, and leave a full one alone.
+    const first = Math.max(0, act.start);
+    const from = standing(t, first);
+    const side = act.side ?? (holding(first).length || inside(aim(act.action, target, from, first), { ...from, facing: segmentAt(t.facing, first)?.to ?? from.facing })[0] >= 0 ? 1 : -1);
+    return { ...act, side, target: inside(aim(act.action, target, me, f), me) };
+  });
+  const way = underway(t, f);
+  const turn = segmentAt(t.facing, f);
+  const [item] = holding(f);
+  const m = perform(acts, f, {
+    gait: way ? { ...way.gait, z: 0 } : undefined, // the position already includes its travel
+    moving: way ? Math.min(1, (f - way.step.start) / 5, (way.step.end - f) / 5) : 0,
+    turning: !way && turn && f < turn.end && Math.abs(turn.to - turn.from) > 0.3 ? (f - turn.start) / (turn.end - turn.start) : 0,
+    hold: carrying(id, compiled, f),
+    load: item && (extent({ parts: item.parts, scale: numberAt(compiled.objects.get(item.id)!.scale, f) }).map((v) => v / me.scale) as Vec),
+    expression: valueAt(t.expression, f),
+  });
+  const belt = t.acts.findLast((a) => a.start <= f && f < a.end);
+  return { m, me, treadmill: belt?.action === 'treadmill' ? f - belt.start : null };
 }
 
 // Overall width, height and depth of an object built from parts.
@@ -85,15 +143,14 @@ export function evaluate({ project, shots }: CompiledScene, frame: number) {
     });
   const actors = [...compiled.actors].map(([id, t]) => {
     const { model, color } = looks.get(id)!;
-    const scale = numberAt(t.scale, f);
-    const { m, treadmill } = motion(id, t, compiled, f, scale);
+    const { m, me, treadmill } = motion(id, t, compiled, f, project);
     return {
       id,
       model,
       color: shot.characters.find((c) => c.id === id)?.color ?? color,
-      position: pointAt(t.position, f),
-      facing: numberAt(t.facing, f),
-      scale,
+      position: me.at,
+      facing: me.facing,
+      scale: me.scale,
       m,
       treadmill,
       town: project.characterStyle !== 'classic' || model === 'chef' || model === 'dino' || treadmill !== null,
@@ -120,13 +177,10 @@ export function evaluate({ project, shots }: CompiledScene, frame: number) {
     const travel = a.m.gait.z * a.scale;
     const item = a.held.find((o) => o.id === id);
     if (item && shot.camera.type === 'insert') {
-      // The raised left hand of the Town rig, turned with the body.
-      const [hx, hy, hz] = [-0.72, 1.55, 0.78].map((v) => v * a.scale);
-      const [sin, cos] = [Math.sin(a.facing), Math.cos(a.facing)];
       return [
         {
           id,
-          at: [x + hx * cos + hz * sin, y + hy + base(item), z - hx * sin + hz * cos],
+          at: outside(fromTorso(a.m.held.at, a.m.trunk).map((v, i) => v + (i === 1 ? base(item) / a.scale : 0)) as Vec, { at: a.position, facing: a.facing, scale: a.scale }),
           scale: 1,
           town: false,
           running: false,
@@ -134,14 +188,23 @@ export function evaluate({ project, shots }: CompiledScene, frame: number) {
         },
       ];
     }
+    const lifted = a.treadmill === null ? 0 : 0.19;
+    // Sitting back or lying down moves the body away from where the character stood.
+    const [ox, oy, oz] = a.m.headOffset,
+      [hipX, , hipZ] = a.m.hip;
+    const flat = 0.4 * smooth(clamp(-a.m.torso[0] - 0.4));
+    const own = { at: [0, 0, 0] as Vec, facing: a.facing, scale: a.scale };
+    const middle = outside([hipX + flat * (ox - hipX), 0, hipZ + flat * (oz - hipZ)], own);
+    const head = outside([ox, oy, oz], own);
     return [
       {
         id: a.id,
-        at: [x + travel * Math.sin(a.facing), y, z + travel * Math.cos(a.facing)],
+        at: [x + travel * Math.sin(a.facing) + middle[0], y, z + travel * Math.cos(a.facing) + middle[2]],
         scale: a.scale,
         town: a.town,
         running: a.treadmill !== null,
-        lift: (a.m.altitude + a.m.bounce + (a.treadmill === null ? 0 : 0.19)) * a.scale,
+        lift: head[1] + lifted * a.scale,
+        drift: [head[0] - middle[0], head[2] - middle[2]],
       },
     ];
   };

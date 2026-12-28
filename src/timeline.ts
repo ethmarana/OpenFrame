@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { actionNames } from './animation/library.ts';
 import type { SceneProject } from './scene/schema.ts';
 
 // One vocabulary for the director, editor, preview and exporter.
@@ -10,18 +11,7 @@ export const MIN_SHOT = 15;
 export const MIN_CUT = 6; // shortest shot inside a running sentence
 export const actors = ['avi', 'echo', 'luna', 'kit', 'milo', 'chef', 'dino'] as const;
 export const locations = ['harbor', 'pines', 'roof', 'square', 'sunset', 'bakery'] as const;
-export const actions = [
-  'idle',
-  'walk',
-  'wave',
-  'look',
-  'point',
-  'jump',
-  'dance',
-  'wish',
-  'react',
-  'treadmill',
-] as const;
+export const actions = actionNames; // see src/animation/library.ts
 export const cameras = ['wide', 'push', 'close', 'orbit', 'pull'] as const;
 export const colors = ['original', 'mango', 'ocean', 'berry', 'fern'] as const;
 export const placeNames = {

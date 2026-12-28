@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { paces } from '../animation/gaits.ts';
 import {
   actions,
   actors,
@@ -43,7 +44,17 @@ const when = { id: id.optional(), at: anchorSchema.default(0) };
 export const expressions = ['neutral', 'surprised', 'eyes-closed'] as const;
 export const eventSchema = z.discriminatedUnion('do', [
   // Gesture. Holds until the next gesture unless `seconds` is given.
-  z.strictObject({ ...when, do: z.literal('act'), who: id, action: z.enum(actions), seconds: seconds.optional() }),
+  // `target` is who or what it is aimed at: a point, an object or a character. Sitting and
+  // lying go to that seat or bed, and a point's height is the height of the seat. Hugs,
+  // handshakes and high-fives need a character, who joins in.
+  z.strictObject({
+    ...when,
+    do: z.literal('act'),
+    who: id,
+    action: z.enum(actions),
+    target: place.optional(),
+    seconds: seconds.optional(),
+  }),
   // Walk to a point, or stop `gap` short of a character or object.
   z.strictObject({
     ...when,
@@ -51,6 +62,7 @@ export const eventSchema = z.discriminatedUnion('do', [
     who: id,
     to: place,
     gap: z.number().min(0).max(10).optional(),
+    pace: z.enum(paces).optional(),
     seconds: seconds.optional(),
   }),
   z.strictObject({ ...when, do: z.literal('face'), who: id, to: z.union([place, z.literal('camera')]) }),

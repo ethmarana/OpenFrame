@@ -44,14 +44,15 @@ export type Subject = {
   scale: number;
   town: boolean;
   running: boolean;
-  lift?: number; // how far a jump, bounce or treadmill raises the body
+  lift?: number; // how far a jump raises the head, or sitting lowers it
+  drift?: [x: number, z: number]; // how far bending or lying down carries the head from `at`
   object?: { size: Vec; holder?: string }; // set when the subject is an object; `at` is its base
 };
 
 
 // The face and hair of an upright character, in world units. Tall hats reach higher.
 export const headOf = (s: Subject) => ({
-  center: [s.at[0], s.at[1] + 2.25 * s.scale + (s.lift ?? 0), s.at[2]] as Vec,
+  center: [s.at[0] + (s.drift?.[0] ?? 0), s.at[1] + 2.25 * s.scale + (s.lift ?? 0), s.at[2] + (s.drift?.[1] ?? 0)] as Vec,
   radius: 0.5 * s.scale,
 });
 
