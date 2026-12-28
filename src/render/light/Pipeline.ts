@@ -13,6 +13,7 @@ import {
   ShaderMaterial,
   Vector2,
   Vector3,
+  Vector4,
   WebGLRenderTarget,
   type Camera,
   type IUniform,
@@ -21,6 +22,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import type { Setup } from './moods';
+import { SHINING, type Practical } from './practicals';
 
 // Draws the scene in high dynamic range, then adds contact shadows, pools of
 // light, shallow focus, glow and grading. Every buffer is rewritten on each
@@ -39,17 +41,20 @@ float swirl(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.
 `;
 const shaded = `
 uniform sampler2D sceneMap, aoMap;
-uniform vec3 lampAt; uniform vec4 pool; // reach, darkness, focus distance, ao strength
+uniform vec3 lampAt; uniform vec4 others[${SHINING}]; // place and strength of nearby practicals
+uniform vec3 pool; // reach, darkness, strength of contact shadows
 uniform vec4 lens; // blur strength, end of sharp zone, start of sharp zone, longest blur
 vec3 lit(vec2 uv, vec3 view) {
   vec3 color = min(texture2D(sceneMap, uv).rgb, vec3(24.0));
-  float ao = texture2D(aoMap, uv).r;
+  float ao = pow(texture2D(aoMap, uv).r, pool.z);
   // Contact shadows keep a little of the surface color and spare glowing things.
   float bright = smoothstep(1.0, 2.5, max(color.r, max(color.g, color.b)));
   color *= mix(vec3(ao), vec3(1.0), clamp(color * 0.35, 0.0, 0.5) + bright);
   if (pool.x > 0.0 && view.z > -200.0) {
-    float away = distance((toWorld * vec4(view, 1.0)).xyz, lampAt);
-    float inside = 1.0 / (1.0 + pow(away / pool.x, 4.0));
+    vec3 at = (toWorld * vec4(view, 1.0)).xyz;
+    float inside = 1.0 / (1.0 + pow(distance(at, lampAt) / pool.x, 4.0));
+    for (int i = 0; i < ${SHINING}; i++)
+      inside = max(inside, others[i].w / (1.0 + pow(distance(at, others[i].xyz) / 2.6, 4.0)));
     color *= mix(mix(pool.y, 1.0, inside), 1.0, max(bright, 0.8 * smoothstep(16.0, 40.0, -view.z)));
   }
   return color;
@@ -204,11 +209,13 @@ export class Pipeline {
     v('bloomMap', this.ups[0].texture);
     for (const name of ['from', 'base']) v(name, null);
     for (const name of ['unproject', 'toWorld']) v(name, new Matrix4());
-    for (const name of ['pool', 'lens']) v(name, [0, 0, 0, 0]);
+    v('pool', [0, 0, 0]);
+    v('lens', [0, 0, 0, 0]);
     for (const name of ['focal', 'longest', 'first', 'exposure', 'bloom', 'veilSide', 'saturation', 'contrast', 'vignette'])
       v(name, 0);
     for (const name of ['veil', 'shadowTint', 'lightTint']) v(name, new Color());
     v('lampAt', new Vector3());
+    v('others', Array.from({ length: SHINING }, () => new Vector4()));
     v('texel', new Vector2());
     for (const name of Object.keys(shaders) as Pass[]) {
       this.passes[name] = new ShaderMaterial({
@@ -249,7 +256,7 @@ export class Pipeline {
     scene: Scene,
     camera: Camera,
     setup: Setup,
-    focus: { near: number; far: number; lamp: Vector3; reach: number; veilSide: number },
+    focus: { near: number; far: number; lamp: Vector3; others: Practical[]; reach: number; veilSide: number },
   ) {
     this.resize(gl);
     const set = (name: string, value: unknown) => (this.values[name].value = value);
@@ -260,8 +267,12 @@ export class Pipeline {
     this.values.unproject.value.copy(camera.projectionMatrixInverse);
     this.values.toWorld.value.copy(camera.matrixWorld);
     this.values.lampAt.value.copy(focus.lamp);
+    (this.values.others.value as Vector4[]).forEach((v, i) => {
+      const p = focus.others[i];
+      v.set(...(p?.at ?? [0, 0, 0]), Math.min(1, (p?.power ?? 0) / 6));
+    });
     set('focal', (camera as PerspectiveCamera).projectionMatrix.elements[5]);
-    set('pool', [focus.reach, setup.lamp.dark, 0, setup.ao]);
+    set('pool', [focus.reach, setup.lamp.dark, setup.ao]);
     const pixels = this.size.y / 1920;
     set('lens', [setup.blur * 72 * pixels, focus.far, focus.near, 13 * pixels]);
     set('exposure', setup.exposure);

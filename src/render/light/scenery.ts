@@ -56,7 +56,7 @@ const painters = {
   asphalt: (u: number, v: number) =>
     0.5 + 0.22 * (cloudy(u, v, 5, 7) - 0.5) + 0.2 * (hash(u * N, v * N, 8) - 0.5),
   grass: (u: number, v: number) =>
-    0.5 + 0.34 * (cloudy(u, v, 5, 10) - 0.5) + 0.42 * (noise(u, v, 90, 46, 11) - 0.5),
+    0.5 + 0.34 * (cloudy(u, v, 5, 10) - 0.5) + 0.26 * (noise(u, v, 90, 46, 11) - 0.5),
   leaves: (u: number, v: number) => {
     // Overlapping round leaves: the nearest one wins and darkens to its edge.
     let best = 0;
@@ -88,7 +88,7 @@ const tile: Record<Grain, [number, number]> = {
   shingle: [1.6, 0.05],
   paving: [2.6, 0.035],
   asphalt: [2.2, 0.014],
-  grass: [2, 0.07],
+  grass: [2, 0.025],
   leaves: [1.5, 0.12],
 };
 const painted = new Map<Grain, DataTexture>();

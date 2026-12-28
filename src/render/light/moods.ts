@@ -72,7 +72,7 @@ export const setups: Record<Mood, Setup> = {
     ambient: { sky: '#4a4a7c', ground: '#6a4430', power: 0.95 },
     fill: { from: [0.7, 0.2, 1], color: '#ffd0ac', power: 0.6 },
     rim: { from: [0.9, 0.6, -1], color: '#7f96ff', power: 2.2 },
-    lamp: { at: [-2.6, 3.2, 1.9], color: '#ffbb78', power: 19, reach: 7, dark: 0.16 },
+    lamp: { at: [-2.6, 3.2, 1.9], color: '#ffbb78', power: 30, reach: 7, dark: 0.16 },
     fog: { color: '#1c1320', near: 2, far: 26 },
     windows: 1.7,
     neon: 1.5,

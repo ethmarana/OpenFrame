@@ -12,13 +12,15 @@ import {
   type Scene,
 } from 'three';
 import type { Snapshot } from '../scene/evaluate';
+import { seq } from '../scenes/shared';
 import { headOf } from './camera';
 import { Leaves } from './light/Leaves';
 import { moodOf, setups, treeless } from './light/moods';
+import { nearest, practicals as builtIn, SHINING, type Practical } from './light/practicals';
 import { Pipeline } from './light/Pipeline';
 import { scenery } from './light/scenery';
 import { Sky } from './light/Sky';
-import './light/shadows';
+import './light/shaders';
 
 const SHADOW = 2048;
 const REACH = 13; // half the width of the area with shadows, in world units
@@ -33,8 +35,9 @@ function inkFaces(scene: Scene, level: number) {
 
 // All lights, the sky and the finished picture for one frame. The set of lights
 // never changes between moods, only their values, so no shader is rebuilt at a cut.
-export function Light({ snapshot }: { snapshot: Snapshot; frame: number }) {
+export function Light({ snapshot, practicals }: { snapshot: Snapshot; frame: number; practicals?: Practical[] }) {
   const { shot } = snapshot.beat;
+  const sources = practicals ?? builtIn[shot.location] ?? [];
   const mood = moodOf(shot);
   const setup = setups[mood];
   const ambient = useRef<HemisphereLight>(null);
@@ -42,6 +45,7 @@ export function Light({ snapshot }: { snapshot: Snapshot; frame: number }) {
   const fill = useRef<DirectionalLight>(null);
   const rim = useRef<DirectionalLight>(null);
   const lamp = useRef<PointLight>(null);
+  const shining = useRef<(PointLight | null)[]>([]);
   const pipeline = useMemo(() => new Pipeline(), []);
   useEffect(() => () => pipeline.dispose(), [pipeline]);
 
@@ -105,13 +109,23 @@ export function Light({ snapshot }: { snapshot: Snapshot; frame: number }) {
     lamp.current!.color.set(setup.lamp.color);
     lamp.current!.intensity = setup.lamp.power * size * size;
 
+    // Lamps that belong to the place burn as brightly as its windows.
+    const near = nearest(sources, [middle.x, middle.y, middle.z]);
+    shining.current.forEach((light, i) => {
+      if (!light) return;
+      const p = near[i];
+      light.intensity = p ? (p.power * setup.windows) / setups.lamp.windows : 0;
+      if (p) light.position.set(...p.at);
+      if (p) light.color.set(p.color);
+    });
+
     // Everyone the camera is on stays sharp; the rest falls out of focus.
     const eye = camera.position;
     const look = camera.getWorldDirection(new Vector3());
     const depths = heads.length
       ? heads.map((h) => new Vector3(...h.center).sub(eye).dot(look))
       : [middle.clone().sub(eye).dot(look)];
-    const nearest = Math.max(0.5, Math.min(...depths) - 1.5 * size);
+    const closest = Math.max(0.5, Math.min(...depths) - 1.5 * size);
     const farthest = Math.max(0.6, Math.max(...depths) + 0.7 * size);
     // Haze starts behind the subject, however far back the camera stands.
     if (scene.fog instanceof Fog) {
@@ -120,9 +134,10 @@ export function Light({ snapshot }: { snapshot: Snapshot; frame: number }) {
     }
     scene.updateMatrixWorld();
     pipeline.render(gl, scene, camera, setup, {
-      near: nearest,
+      near: closest,
       far: farthest,
       lamp: lampAt,
+      others: near,
       // Wide groups need a wider pool.
       reach: setup.lamp.reach && setup.lamp.reach * size + 0.5 * snapshot.camera.extra,
       veilSide: way.dot(side),
@@ -146,6 +161,9 @@ export function Light({ snapshot }: { snapshot: Snapshot; frame: number }) {
       <directionalLight ref={fill} />
       <directionalLight ref={rim} />
       <pointLight ref={lamp} decay={2} />
+      {seq(SHINING).map((i) => (
+        <pointLight key={i} ref={(light) => void (shining.current[i] = light)} decay={2} />
+      ))}
       {setup.key.leaves && !treeless.has(shot.location) && <Leaves from={setup.key.from} />}
     </>
   );
