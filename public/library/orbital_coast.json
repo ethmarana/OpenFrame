@@ -5,11 +5,13 @@
   "description": "Layered space set with a curved starfield, ice moon, Earth, ringed giant and satellite. Face the stage from +Z. Includes an optional satellite loop.",
   "source": {
     "origin": "ai",
-    "license": "Original model made for OpenFrame"
+    "license": "NASA Blue Marble Next Generation via basemap-data 2.0.0. Original globe mesh and illustrative cloud cover.",
+    "author": "NASA Earth Observatory / Reto Stöckli",
+    "link": "https://www.nasa.gov/image-article/blue-marble-next-generation/"
   },
   "size": [
     19.6,
-    13.86392,
+    13,
     8.60236
   ],
   "attach": {
@@ -20,7 +22,7 @@
     ],
     "top": [
       0,
-      13.86392,
+      13,
       0
     ]
   },

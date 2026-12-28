@@ -1,0 +1,432 @@
+{
+  "version": 2,
+  "title": "Anime • Originals",
+  "characterStyle": "town",
+  "audio": {
+    "narrator": "off",
+    "captions": "off",
+    "effects": false
+  },
+  "library": [
+    {
+      "version": 1,
+      "id": "face_avi",
+      "name": "Anime • Avi",
+      "description": "Static blue calm grin face fitted to avi in Town style. Remove to restore live expressions.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.4872,
+        0.37151,
+        0.1276
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          0.37151,
+          0
+        ],
+        "head": [
+          0,
+          0.19788,
+          -0.23254
+        ]
+      },
+      "actions": [
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "face_avi.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "face_luna",
+      "name": "Anime • Luna",
+      "description": "Static gem sleepy cat face fitted to luna in Town style. Remove to restore live expressions.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.4872,
+        0.37151,
+        0.1276
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          0.37151,
+          0
+        ],
+        "head": [
+          0,
+          0.19788,
+          -0.23254
+        ]
+      },
+      "actions": [
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "face_luna.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "face_chef",
+      "name": "Anime • Chef",
+      "description": "Static honey doll smile face fitted to chef in Town style. Remove to restore live expressions.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.4872,
+        0.37151,
+        0.1276
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          0.37151,
+          0
+        ],
+        "head": [
+          0,
+          0.19788,
+          -0.23254
+        ]
+      },
+      "actions": [
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "face_chef.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "face_milo",
+      "name": "Anime • Milo",
+      "description": "Static onyx sleepy flat face fitted to milo in Town style. Remove to restore live expressions.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.4872,
+        0.37151,
+        0.1276
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          0.37151,
+          0
+        ],
+        "head": [
+          0,
+          0.19788,
+          -0.23254
+        ]
+      },
+      "actions": [
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "face_milo.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "face_kit",
+      "name": "Anime • Kit",
+      "description": "Static jade sharp smirk face fitted to kit in Town style. Remove to restore live expressions.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.4872,
+        0.37151,
+        0.1276
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          0.37151,
+          0
+        ],
+        "head": [
+          0,
+          0.19788,
+          -0.23254
+        ]
+      },
+      "actions": [
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "face_kit.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "face_echo",
+      "name": "Anime • Echo",
+      "description": "Static jade doll cat face fitted to echo in Town style. Remove to restore live expressions.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.49,
+        0.302,
+        0.005
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          0.302,
+          0
+        ],
+        "head": [
+          0,
+          0.163,
+          -0.286
+        ]
+      },
+      "actions": [
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "face_echo.glb"
+      }
+    }
+  ],
+  "cast": [
+    {
+      "id": "avi",
+      "model": "avi"
+    },
+    {
+      "id": "luna",
+      "model": "luna"
+    },
+    {
+      "id": "chef",
+      "model": "chef"
+    },
+    {
+      "id": "milo",
+      "model": "milo"
+    },
+    {
+      "id": "kit",
+      "model": "kit"
+    },
+    {
+      "id": "echo",
+      "model": "echo"
+    }
+  ],
+  "objects": [
+    {
+      "id": "mask_avi",
+      "prop": "face_avi",
+      "wornBy": "avi"
+    },
+    {
+      "id": "mask_luna",
+      "prop": "face_luna",
+      "wornBy": "luna"
+    },
+    {
+      "id": "mask_chef",
+      "prop": "face_chef",
+      "wornBy": "chef"
+    },
+    {
+      "id": "mask_milo",
+      "prop": "face_milo",
+      "wornBy": "milo"
+    },
+    {
+      "id": "mask_kit",
+      "prop": "face_kit",
+      "wornBy": "kit"
+    },
+    {
+      "id": "mask_echo",
+      "prop": "face_echo",
+      "wornBy": "echo"
+    }
+  ],
+  "shots": [
+    {
+      "location": "park",
+      "frames": 45,
+      "characters": [
+        {
+          "id": "avi",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "reaction",
+        "target": "avi"
+      }
+    },
+    {
+      "location": "park",
+      "frames": 45,
+      "characters": [
+        {
+          "id": "luna",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "reaction",
+        "target": "luna"
+      }
+    },
+    {
+      "location": "park",
+      "frames": 45,
+      "characters": [
+        {
+          "id": "chef",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "reaction",
+        "target": "chef"
+      }
+    },
+    {
+      "location": "park",
+      "frames": 45,
+      "characters": [
+        {
+          "id": "milo",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "reaction",
+        "target": "milo"
+      }
+    },
+    {
+      "location": "park",
+      "frames": 45,
+      "characters": [
+        {
+          "id": "kit",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "reaction",
+        "target": "kit"
+      }
+    },
+    {
+      "location": "park",
+      "frames": 45,
+      "characters": [
+        {
+          "id": "echo",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "reaction",
+        "target": "echo"
+      }
+    }
+  ]
+}

@@ -10,7 +10,7 @@
   "objects": [
     {
       "id": "keep_0",
-      "location": "sunspire_market",
+      "location": "iris_courtyard",
       "at": [
         0,
         0,
@@ -597,7 +597,7 @@
     },
     {
       "id": "keep_40",
-      "location": "sunspire_market",
+      "location": "iris_courtyard",
       "at": [
         0,
         0,
@@ -1186,7 +1186,7 @@
     },
     {
       "id": "keep_80",
-      "location": "sunspire_market",
+      "location": "iris_courtyard",
       "at": [
         0,
         0,
@@ -1824,7 +1824,7 @@
     },
     {
       "id": "keep_120",
-      "location": "sunspire_market",
+      "location": "iris_courtyard",
       "at": [
         0,
         0,
@@ -2419,7 +2419,7 @@
     },
     {
       "id": "keep_160",
-      "location": "sunspire_market",
+      "location": "iris_courtyard",
       "at": [
         0,
         0,
@@ -3061,7 +3061,7 @@
     },
     {
       "id": "keep_200",
-      "location": "sunspire_market",
+      "location": "iris_courtyard",
       "at": [
         0,
         0,
@@ -3694,7 +3694,7 @@
     },
     {
       "id": "keep_240",
-      "location": "sunspire_market",
+      "location": "iris_courtyard",
       "at": [
         0,
         0,
@@ -4058,6 +4058,11 @@
       "id": "diadem",
       "prop": "crown",
       "wornBy": "lead"
+    },
+    {
+      "id": "irismask",
+      "prop": "face_princess_iris",
+      "wornBy": "lead"
     }
   ],
   "library": [
@@ -4175,6 +4180,46 @@
           ]
         }
       }
+    },
+    {
+      "version": 1,
+      "id": "face_princess_iris",
+      "name": "Anime • Princess Iris",
+      "description": "Static gem doll smile face fitted to princess_iris in Town style. Remove to restore live expressions.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.4872,
+        0.37151,
+        0.1276
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          0.37151,
+          0
+        ],
+        "head": [
+          0,
+          0.19788,
+          -0.23254
+        ]
+      },
+      "actions": [
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "face_princess_iris.glb"
+      }
     }
   ],
   "cast": [
@@ -4185,7 +4230,7 @@
   ],
   "shots": [
     {
-      "location": "sunspire_market",
+      "location": "iris_courtyard",
       "frames": 90,
       "characters": [
         {
@@ -4214,9 +4259,9 @@
   ],
   "places": [
     {
-      "id": "sunspire_market",
+      "id": "iris_courtyard",
       "place": {
-        "id": "sunspire_market",
+        "id": "iris_courtyard",
         "name": "Sunspire • Old quarter",
         "about": "A walled hill town with a cobbled market, old guild shops, narrow lanes, hillside houses and a bell tower.",
         "mood": "golden",

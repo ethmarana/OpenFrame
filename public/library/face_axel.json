@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "id": "face_axel",
+  "name": "Anime • Axel",
+  "description": "Static blue sleepy smirk face fitted to axel in Town style. Remove to restore live expressions.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    0.4872,
+    0.37151,
+    0.1276
+  ],
+  "attach": {
+    "grip": [
+      0,
+      0,
+      0
+    ],
+    "top": [
+      0,
+      0.37151,
+      0
+    ],
+    "head": [
+      0,
+      0.19788,
+      -0.23254
+    ]
+  },
+  "actions": [
+    "wear"
+  ],
+  "kind": "prop",
+  "model": {
+    "type": "gltf",
+    "file": "face_axel.glb"
+  }
+}

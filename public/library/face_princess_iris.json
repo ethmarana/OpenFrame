@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "id": "face_princess_iris",
+  "name": "Anime • Princess Iris",
+  "description": "Static gem doll smile face fitted to princess_iris in Town style. Remove to restore live expressions.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    0.4872,
+    0.37151,
+    0.1276
+  ],
+  "attach": {
+    "grip": [
+      0,
+      0,
+      0
+    ],
+    "top": [
+      0,
+      0.37151,
+      0
+    ],
+    "head": [
+      0,
+      0.19788,
+      -0.23254
+    ]
+  },
+  "actions": [
+    "wear"
+  ],
+  "kind": "prop",
+  "model": {
+    "type": "gltf",
+    "file": "face_princess_iris.glb"
+  }
+}
