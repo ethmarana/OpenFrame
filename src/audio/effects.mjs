@@ -120,8 +120,8 @@ function sceneCues(project, words) {
         for (let i = 1; i <= n; i++) inside('thump', s.start + (i * span) / n, 0.35);
       }
     for (const { event, start: at, end } of timed) {
-      if (event.do === 'sound') put(event.sound, at, event.gain);
-      if (event.do === 'take' || event.do === 'give' || event.do === 'put') put('pop', (at + end) / 2, 0.5);
+      if (event.do === 'sound') inside(event.sound, at, event.gain);
+      if (event.do === 'take' || event.do === 'give' || event.do === 'put') inside('pop', (at + end) / 2, 0.5);
     }
     previous = shot.location;
     start += shot.frames;
