@@ -54,7 +54,7 @@ export function Reel(
         <Stage snapshot={snapshot} open={open} />
       </ThreeCanvas>
       <Grade snapshot={snapshot} />
-      <Captions snapshot={snapshot} words={words} style={audio?.captions} />
+      <Captions scene={scene} snapshot={snapshot} words={words} style={audio?.captions} />
       {source && <Html5Audio src={source} />}
       {voice && <Audio src={staticFile(voice)} />}
     </AbsoluteFill>

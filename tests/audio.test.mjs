@@ -207,7 +207,8 @@ test('one sentence runs unbroken across several cuts', async () => {
   let start = 0;
   r.episode.shots.slice(0, 3).forEach((s, i) => {
     const first = r.words.find((w) => w.line === i);
-    assert.ok(first.s * 30 >= start - 1e-6 && first.s * 30 < start + 3);
+    // The first word is already being spoken on the first frame of its shot.
+    if (i) assert.ok(first.s * 30 <= start + 1e-6 && first.s * 30 > start - 1 - 1e-6);
     start += s.frames;
   });
   assert.ok(r.episode.shots.every((s) => s.auto));

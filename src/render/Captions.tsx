@@ -1,27 +1,96 @@
-import type { Word } from '../audio/captions';
+import { useMemo } from 'react';
+import { useCurrentFrame } from 'remotion';
+import { activeGroup, captionGroups, type Word } from '../audio/captions';
 import { WordCaptions } from '../audio/WordCaptions';
-import type { Snapshot } from '../scene/evaluate';
+import type { CompiledScene } from '../scene/compile';
+import { evaluate, type Snapshot } from '../scene/evaluate';
+import { Phrase } from './captions/Phrase';
+import { useFont } from './captions/font';
+import { fullLine, layout, objectBox } from './captions/place';
+import { quotedWords, tonesOf } from './captions/tones';
+import { EndShade } from './graphics/EndCard';
+import { Graphics } from './graphics/Graphics';
+import { RewindPicture } from './graphics/Rewind';
 import { Overlay } from './Overlay';
 
+const SAMPLE = 4; // frames between looks at where the heads are
+function headsThrough(scene: CompiledScene, start: number, frames: number) {
+  const looks = Array.from({ length: Math.ceil(frames / SAMPLE) }, (_, i) => i * SAMPLE);
+  return [...looks, frames - 1].flatMap((f) => {
+    const seen = evaluate(scene, start + f);
+    return [...seen.heads, ...insertBox(seen)];
+  });
+}
+const insertBox = ({ beat, camera, subjects }: Snapshot) =>
+  beat.shot.camera.type === 'insert' ? objectBox(camera, subjects[0]) : [];
+const none: Word[] = [];
+
 // All text over the picture: timed words, full lines, labels and graphics.
-export function Captions({ snapshot, words, style }: { snapshot: Snapshot; words?: Word[]; style?: string }) {
-  const { beat, labelAt } = snapshot;
-  const { shot, index } = beat;
+export function Captions({
+  snapshot,
+  scene,
+  words = none,
+  style,
+}: {
+  snapshot: Snapshot;
+  // Lets the text stay put for a whole shot. Without it only this frame's heads are known.
+  scene?: CompiledScene;
+  words?: Word[];
+  style?: string;
+}) {
+  const frame = useCurrentFrame();
+  const { beat, labelAt, graphicsAt } = snapshot;
+  const { shot, index, local } = beat;
   const captions = shot.captionStyle ?? style;
-  const animated =
-    words?.length && (captions === 'bubble' || captions === 'phrase' || captions === 'word');
+  const animated = words.length > 0 && (captions === 'bubble' || captions === 'phrase' || captions === 'word');
+  const graphics = shot.graphics ?? [];
+
+  const start = frame - local;
+  const heads = useMemo(
+    () => (scene ? headsThrough(scene, start, shot.frames) : [...snapshot.heads, ...insertBox(snapshot)]),
+    [scene, start, scene ? null : snapshot],
+  );
+  const places = useMemo(() => layout(heads, graphics, shot.label), [heads, shot]);
+
+  const classic = !animated && captions !== 'off';
+  const line = useMemo(() => {
+    if (!classic || !shot.caption) return undefined;
+    const others = places.graphics.filter((_, i) => graphics[i].kind !== 'end-card');
+    return fullLine(shot.caption, [...heads, ...others, ...(shot.label ? [places.label] : [])]);
+  }, [classic, shot, heads, places]);
+
+  const groups = useMemo(() => captionGroups(words, captions !== 'phrase'), [words, captions]);
+  const quoted = useMemo(() => quotedWords(words), [words]);
+  const active = animated ? activeGroup(groups, index, frame) : undefined;
+  const tones = useMemo(
+    () => active && tonesOf(active.group, words.filter((w) => w.line === index), shot.keywords, quoted),
+    [active, words, index, shot, quoted],
+  );
+
+  const ageOf = (kind: 'end-card' | 'rewind') =>
+    Math.max(-1, ...graphics.map((g, i) => (g.kind === kind ? local - graphicsAt[i] : -1)));
+  const rewind = ageOf('rewind'),
+    ending = ageOf('end-card');
+  // An end card is the text: it puts the question on screen itself.
+  const speaking = ending < 0;
+  if (!useFont()) return null;
   return (
     <>
-      <Overlay beat={beat} labelAt={labelAt} classic={!animated && captions !== 'off'} />
-      {animated && words ? (
-        <WordCaptions
-          words={words}
-          line={index}
-          bubble={captions === 'bubble'}
-          close={shot.camera.type === 'close'}
-          single={captions === 'bubble' || captions === 'word'}
+      {speaking && rewind >= 0 && <RewindPicture age={rewind} />}
+      {ending >= 0 && <EndShade age={ending} />}
+      {speaking && (
+        <Overlay
+          beat={beat}
+          labelAt={labelAt}
+          place={places}
+          line={line}
         />
-      ) : null}
+      )}
+      <Graphics graphics={graphics} startsAt={graphicsAt} boxes={places.graphics} frame={local} />
+      {speaking && active && tones && captions !== 'bubble' && (
+        <Phrase active={active} tones={tones} frame={frame} box={places.caption} />
+      )}
+      {speaking && active && captions === 'bubble' && <WordCaptions active={active} box={places.caption} />}
     </>
   );
 }
