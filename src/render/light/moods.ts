@@ -7,7 +7,7 @@ type Vec = [number, number, number];
 // as they would on a film set: x is right, y is up and z is toward the camera.
 export type Setup = {
   sky: { high: RGB; low: RGB; cloud: number; stars: number; disc: RGB | null; sun?: boolean };
-  key: { from: Vec; color: RGB; power: number; soft: number; leaves: boolean };
+  key: { from: Vec; color: RGB; power: number; soft: number; leaves: boolean; lamps?: boolean }; // `lamps` lets nearby lamps aim it
   ambient: { sky: RGB; ground: RGB; power: number };
   fill: { from: Vec; color: RGB; power: number };
   rim: { from: Vec; color: RGB; power: number };
@@ -24,7 +24,7 @@ export type Setup = {
   veil: { color: RGB; power: number }; // hazy light spilling in from the key side
   blur: number; // depth of field
   ao: number;
-  grade: { shadow: RGB; light: RGB; saturation: number; contrast: number; vignette: number };
+  grade: { shadow: RGB; light: RGB; saturation: number; soften: number; contrast: number; vignette: number };
 };
 
 export const setups: Record<Mood, Setup> = {
@@ -45,11 +45,11 @@ export const setups: Record<Mood, Setup> = {
     veil: { color: '#d8ecff', power: 0.2 },
     blur: 1,
     ao: 1,
-    grade: { shadow: '#062430', light: '#fff6e2', saturation: 1.08, contrast: 1.06, vignette: 0.3 },
+    grade: { shadow: '#062430', light: '#fff6e2', saturation: 1.08, soften: 0.12, contrast: 1.06, vignette: 0.3 },
   },
   golden: {
     sky: { high: '#4a5fa8', low: '#ffb36b', cloud: 0.75, stars: 0, disc: '#ffd48a', sun: true },
-    key: { from: [-7, 3.6, 4.2], color: '#ffb873', power: 5.8, soft: 3.2, leaves: true },
+    key: { from: [-7, 3.6, 4.2], color: '#ffc794', power: 5.8, soft: 3.2, leaves: true },
     ambient: { sky: '#a9a0dc', ground: '#b87a54', power: 1.15 },
     fill: { from: [0.6, 0.3, 1], color: '#ffe0cc', power: 0.8 },
     rim: { from: [0.8, 0.5, -1], color: '#ffb45e', power: 3.4 },
@@ -64,15 +64,15 @@ export const setups: Record<Mood, Setup> = {
     veil: { color: '#ffb56a', power: 0.42 },
     blur: 1.15,
     ao: 1,
-    grade: { shadow: '#2a1030', light: '#fff0d6', saturation: 0.95, contrast: 1.07, vignette: 0.38 },
+    grade: { shadow: '#2a1030', light: '#fff0d6', saturation: 0.95, soften: 0.34, contrast: 1.07, vignette: 0.38 },
   },
   lamp: {
     sky: { high: '#0a1130', low: '#3b2b4a', cloud: 0.25, stars: 0.6, disc: null },
-    key: { from: [-4.5, 4.6, 4.4], color: '#ffb878', power: 3.2, soft: 4, leaves: false },
-    ambient: { sky: '#4a4a7c', ground: '#6a4430', power: 0.95 },
-    fill: { from: [0.7, 0.2, 1], color: '#ffd0ac', power: 0.6 },
-    rim: { from: [0.9, 0.6, -1], color: '#7f96ff', power: 2.2 },
-    lamp: { at: [-2.6, 3.2, 1.9], color: '#ffbb78', power: 30, reach: 7, dark: 0.16 },
+    key: { from: [-4.5, 4.6, 4.4], color: '#ffc794', power: 4.6, soft: 4, leaves: false, lamps: true },
+    ambient: { sky: '#4c5890', ground: '#5c4038', power: 0.7 },
+    fill: { from: [0.7, 0.2, 1], color: '#ffd9c0', power: 0.55 },
+    rim: { from: [1.5, 0.6, -0.8], color: '#6f9bff', power: 10 },
+    lamp: { at: [-2.6, 3.2, 1.9], color: '#ffc58c', power: 27, reach: 4.2, dark: 0.05 },
     fog: { color: '#1c1320', near: 2, far: 26 },
     windows: 1.7,
     neon: 1.5,
@@ -83,12 +83,12 @@ export const setups: Record<Mood, Setup> = {
     veil: { color: '#ff9c4a', power: 0.1 },
     blur: 1.3,
     ao: 1.15,
-    grade: { shadow: '#160510', light: '#ffe9c8', saturation: 0.92, contrast: 1.08, vignette: 0.55 },
+    grade: { shadow: '#160510', light: '#ffe9c8', saturation: 0.92, soften: 0.36, contrast: 1.08, vignette: 0.7 },
   },
   moonlight: {
     sky: { high: '#050a1f', low: '#27406f', cloud: 0.4, stars: 1, disc: '#dfe9ff' },
-    key: { from: [-4.5, 6.4, 4.4], color: '#8fb2ff', power: 2.9, soft: 2.8, leaves: true },
-    ambient: { sky: '#3f5fae', ground: '#1c2247', power: 0.85 },
+    key: { from: [-4.5, 6.4, 4.4], color: '#b3c8fa', power: 2.6, soft: 2.8, leaves: true },
+    ambient: { sky: '#5670b0', ground: '#1c2247', power: 0.85 },
     fill: { from: [0.4, 0.4, 1], color: '#c3d0ff', power: 0.55 },
     rim: { from: [0.8, 0.8, -1], color: '#a9c8ff', power: 3 },
     lamp: { at: [0, 3.4, 2.4], color: '#a9c1ff', power: 5, reach: 9, dark: 0.35 },
@@ -102,7 +102,7 @@ export const setups: Record<Mood, Setup> = {
     veil: { color: '#6f93e8', power: 0.16 },
     blur: 1.1,
     ao: 1.1,
-    grade: { shadow: '#030a20', light: '#eef3ff', saturation: 0.98, contrast: 1.08, vignette: 0.5 },
+    grade: { shadow: '#030a20', light: '#eef3ff', saturation: 0.98, soften: 0.4, contrast: 1.08, vignette: 0.5 },
   },
   overcast: {
     sky: { high: '#6f8796', low: '#c4d0d2', cloud: 1, stars: 0, disc: null },
@@ -121,7 +121,7 @@ export const setups: Record<Mood, Setup> = {
     veil: { color: '#d7e2e8', power: 0.12 },
     blur: 1,
     ao: 1.25,
-    grade: { shadow: '#0b1a24', light: '#f4f8fa', saturation: 0.86, contrast: 1.05, vignette: 0.36 },
+    grade: { shadow: '#0b1a24', light: '#f4f8fa', saturation: 0.86, soften: 0.12, contrast: 1.05, vignette: 0.36 },
   },
   corridor: {
     sky: { high: '#ffffff', low: '#e9f4f4', cloud: 0, stars: 0, disc: null },
@@ -140,7 +140,7 @@ export const setups: Record<Mood, Setup> = {
     veil: { color: '#ffffff', power: 0.07 },
     blur: 1.2,
     ao: 1.2,
-    grade: { shadow: '#04222a', light: '#fffdf8', saturation: 1.02, contrast: 1.08, vignette: 0.26 },
+    grade: { shadow: '#04222a', light: '#fffdf8', saturation: 1.02, soften: 0.12, contrast: 1.08, vignette: 0.26 },
   },
   void: {
     sky: { high: '#4b4c51', low: '#6d6e73', cloud: 0.3, stars: 0, disc: '#b4b5ba' },
@@ -159,7 +159,7 @@ export const setups: Record<Mood, Setup> = {
     veil: { color: '#c9cad2', power: 0.14 },
     blur: 1.1,
     ao: 1.25,
-    grade: { shadow: '#0a0a0e', light: '#ffffff', saturation: 0.94, contrast: 1.08, vignette: 0.55 },
+    grade: { shadow: '#0a0a0e', light: '#ffffff', saturation: 0.94, soften: 0.1, contrast: 1.08, vignette: 0.55 },
   },
 };
 

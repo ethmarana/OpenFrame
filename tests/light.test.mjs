@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { headingOf, keyHeading, towardLamps } from '../src/render/light/direction.ts';
 import { moodOf, setups } from '../src/render/light/moods.ts';
 import { nearest, SHINING } from '../src/render/light/practicals.ts';
 import { lightings, moods } from '../src/scene/schema.ts';
@@ -38,4 +39,31 @@ test('practical lights fade out instead of popping', () => {
   }
   assert.deepEqual(nearest([], [0, 0, 0]), []);
   assert.equal(nearest(lamps.slice(0, 2), [0, 0, 0])[0].power, 10);
+});
+
+const turn = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+
+test('the key stays put in front and always lights the face as the camera turns', () => {
+  for (const sun of [-60, -45, 0, 30]) {
+    // An ordinary camera, or one orbiting it, never moves the sun.
+    for (let camera = -15; camera <= 15; camera += 5)
+      if (Math.abs(sun - camera) <= 60) assert.ok(turn(keyHeading(sun, camera), sun) < 1e-9);
+    for (let camera = -360; camera < 360; camera += 0.1) {
+      const key = keyHeading(sun, camera);
+      assert.ok(turn(key, camera) <= 62.001, 'the key is in front at ' + camera);
+      assert.ok(turn(key, keyHeading(sun, camera + 0.1)) < 0.5, 'no jump at ' + camera);
+    }
+  }
+});
+
+test('the nearest lamp aims the key, and passing between lamps turns it smoothly', () => {
+  const lamps = [-3, 3].map((x) => ({ at: [x, 3.2, 1], color: '#ffffff', power: 8 }));
+  const aim = (x) => {
+    const [a, , c] = towardLamps(lamps, [x, 2.2, 0], [-5, 5, 5]);
+    return headingOf(a, c);
+  };
+  assert.ok(aim(-2) < 0 && aim(2) > 0);
+  for (let x = -5; x < 5; x += 0.01) assert.ok(turn(aim(x), aim(x + 0.01)) < 3, 'no jump at ' + x);
+  // With no lamps the mood's own direction stands.
+  assert.ok(turn(headingOf(...towardLamps([], [0, 2, 0], [-5, 5, 5]).filter((_, i) => i !== 1)), -45) < 1e-9);
 });

@@ -114,7 +114,7 @@ const shaders = {
     }
     gl_FragColor = vec4(sum / all, blur);
   }`,
-  focus: `varying vec2 vUv; uniform sampler2D halfMap; uniform vec2 texel; uniform float longest;
+  focus: `varying vec2 vUv; uniform sampler2D halfMap; uniform vec2 texel;
   void main() {
     vec4 mid = texture2D(halfMap, vUv);
     vec3 sum = mid.rgb; float all = 1.0;
@@ -148,8 +148,13 @@ const shaders = {
   }`,
   finish: `${space}${shaded}
   uniform sampler2D focusMap, bloomMap;
-  uniform float exposure, bloom, veilSide, saturation, contrast, vignette;
+  uniform float soften, exposure, bloom, veilSide, saturation, contrast, vignette;
   uniform vec3 veil, shadowTint, lightTint;
+  float haze(float x) {
+    vec2 q = vec2(x + 0.12, (1.08 - vUv.y) * 1.7);
+    float ray = atan(q.x, q.y);
+    return exp(-dot(q, q) * 1.5) * (0.72 + 0.16 * sin(ray * 17.0 + 1.0) + 0.12 * sin(ray * 31.0 + 4.0));
+  }
   // Filmic curve: soft highlights, firm shadows.
   vec3 film(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
   void main() {
@@ -159,11 +164,15 @@ const shaders = {
     vec3 color = mix(lit(vUv, view), soft.rgb, smoothstep(0.35, 1.4, blurAt(z)));
     color += texture2D(bloomMap, vUv).rgb * bloom;
     // Hazy light from the upper corner on the key side, thicker with distance.
-    vec2 q = vec2((veilSide > 0.0 ? 1.0 - vUv.x : vUv.x) + 0.12, (1.08 - vUv.y) * 1.7);
-    float ray = atan(q.x, q.y);
-    float beams = 0.72 + 0.16 * sin(ray * 17.0 + 1.0) + 0.12 * sin(ray * 31.0 + 4.0);
-    color += veil * beams * exp(-dot(q, q) * 1.5) * (0.4 + 0.6 * smoothstep(3.0, 22.0, z));
+    color += veil * mix(haze(vUv.x), haze(1.0 - vUv.x), veilSide) * (0.4 + 0.6 * smoothstep(3.0, 22.0, z));
     color *= exposure;
+    // Warm light turns brown skin orange and moonlight turns purple electric.
+    // Ease back just those two hues; yellow, red and green keep their color.
+    float high = max(color.r, max(color.g, color.b)), low = min(color.r, min(color.g, color.b));
+    float span = max(high - low, 0.0001), pure = span / max(high, 0.0001), hue = 0.0;
+    if (color.r >= high) hue = smoothstep(0.08, 0.2, (color.g - color.b) / span) * (1.0 - smoothstep(0.21, 0.33, (color.g - color.b) / span));
+    else if (color.b >= high) hue = 1.0 - smoothstep(0.55, 1.0, abs(color.r - color.g) / span);
+    color = mix(color, vec3(dot(color, vec3(0.3, 0.55, 0.15))), soften * hue * smoothstep(0.55, 1.0, pure));
     vec2 v = (vUv - 0.5) * vec2(0.86, 1.0);
     color *= 1.0 - vignette * smoothstep(0.1, 0.62, dot(v, v) * 1.9);
     color = pow(film(color), vec3(1.0 / 2.2));
@@ -211,7 +220,7 @@ export class Pipeline {
     for (const name of ['unproject', 'toWorld']) v(name, new Matrix4());
     v('pool', [0, 0, 0]);
     v('lens', [0, 0, 0, 0]);
-    for (const name of ['focal', 'longest', 'first', 'exposure', 'bloom', 'veilSide', 'saturation', 'contrast', 'vignette'])
+    for (const name of ['focal', 'first', 'soften', 'exposure', 'bloom', 'veilSide', 'saturation', 'contrast', 'vignette'])
       v(name, 0);
     for (const name of ['veil', 'shadowTint', 'lightTint']) v(name, new Color());
     v('lampAt', new Vector3());
@@ -279,6 +288,7 @@ export class Pipeline {
     set('bloom', setup.bloom);
     set('veilSide', focus.veilSide);
     set('saturation', setup.grade.saturation);
+    set('soften', setup.grade.soften);
     set('contrast', setup.grade.contrast);
     set('vignette', setup.grade.vignette);
     this.values.veil.value.set(setup.veil.color).multiplyScalar(setup.veil.power);
