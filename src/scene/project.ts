@@ -1,7 +1,7 @@
 import { checkProject, duration, MAX_FRAMES, MIN_SHOT, type Episode } from '../timeline.ts';
 import type { Word } from '../audio/captions.ts';
 import { compile } from './compile.ts';
-import { sceneSchema, type SceneProject } from './schema.ts';
+import { sceneSchema, type SceneEvent, type SceneProject } from './schema.ts';
 
 export type Project = Episode | SceneProject;
 export const isScene = (p: Project): p is SceneProject => 'version' in p;
@@ -22,6 +22,47 @@ export function checkScene(data: unknown): SceneProject {
     throw Error('Use shots of at least half a second, at most 2 minutes total and no voice file.');
   return assertPlayable(project);
 }
+// Remove events that cannot happen, for instance after a line was edited or a
+// shot deleted. A bad word anchor only moves its event to the start.
+export function repair(project: SceneProject, words: Word[] = []) {
+  let dropped = 0;
+  for (;;) {
+    const { failed } = compile(project, words);
+    if (!failed.length) return { project, dropped };
+    // Events waiting on a failed one get another chance once it is gone.
+    const now = failed.filter((x) => x.word || typeof x.event.at !== 'object' || !('after' in x.event.at));
+    const chosen = now.length ? now : failed;
+    dropped += chosen.length;
+    const shots = project.shots.map((s, line) => {
+      const mine = new Map(chosen.filter((x) => x.line === line).map((x) => [x.event, x]));
+      if (!mine.size) return s;
+      const gone = new Set([...mine.values()].flatMap((x) => (x.word ? [] : (x.event.id ?? []))));
+      const events = s.events.flatMap((e): SceneEvent[] => {
+        const bad = mine.get(e);
+        if (bad && !bad.word) return [];
+        const waits = typeof e.at === 'object' && 'after' in e.at && gone.has(e.at.after);
+        return [bad || waits ? { ...e, at: 0 } : e];
+      });
+      return { ...s, events };
+    });
+    project = { ...project, shots };
+  }
+}
+
+// Give automatic shots time to finish their actions, up to four extra seconds.
+export function settle(project: SceneProject, wordsFor: (p: SceneProject) => Word[] = () => []) {
+  const base = project.shots.map((s) => s.frames);
+  for (let i = 0; i < 24; i++) {
+    const { shots } = compile(project, wordsFor(project));
+    const next = shots.map(({ shot, wants }, n) =>
+      shot.auto ? Math.max(shot.frames, Math.min(wants, base[n] + 120)) : shot.frames,
+    );
+    if (next.every((f, n) => f === project.shots[n].frames)) break;
+    project = { ...project, shots: project.shots.map((s, n) => ({ ...s, frames: next[n] })) };
+  }
+  return project;
+}
+
 // Accept either project format. A file without a version is version 1.
 export function checkAny(data: unknown): Project {
   return data && typeof data === 'object' && 'version' in data ? checkScene(data) : checkProject(data);

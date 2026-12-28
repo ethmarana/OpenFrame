@@ -23,8 +23,11 @@ export type CompiledShot = {
   objects: Map<string, ObjectTrack>;
   timed: TimedEvent[];
   labelAt?: number;
+  wants: number; // frames needed to finish every action at its natural pace
 };
-export type CompiledScene = { project: SceneProject; shots: CompiledShot[]; issues: string[] };
+export type CompiledScene = { project: SceneProject; shots: CompiledShot[]; issues: string[]; failed: Failure[] };
+// An event that cannot happen. `word` means only its spoken anchor is wrong.
+export type Failure = { line: number; event: SceneEvent; word: boolean };
 
 const WALK_SPEED = 1.6; // units per second
 const TURN = 8; // frames
@@ -65,6 +68,7 @@ function spoken(shot: SceneShot, words: Word[], word: number | string) {
 // so any frame can later be evaluated alone and in any order.
 export function compile(project: SceneProject, words: Word[] = []): CompiledScene {
   const issues: string[] = [];
+  const failed: Failure[] = [];
   const cast = new Set(project.cast.map((c) => c.id));
   const things = new Set(project.objects.map((o) => o.id));
   if (cast.size + things.size !== new Set([...cast, ...things]).size)
@@ -136,6 +140,7 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
       if (id && !spot(id, 0)) complain(`${id} is not in this shot`);
 
     const timed: TimedEvent[] = [];
+    let wants = 0;
     const ends = new Map<string, number>();
     // Late events are pulled inside the shot so their lasting result still happens.
     const clamp = (f: number) => Math.min(last, Math.max(0, Math.round(f)));
@@ -167,6 +172,7 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
       if (Math.abs(to - from) > 1e-6) facing.segments.push({ start: f, end: f + TURN, from, to });
     }
     function transfer(object: string, f: number, holder: string | null, at: Vec) {
+      wants = Math.max(wants, f + TRANSFER + 6);
       const end = Math.min(last, f + TRANSFER);
       objects.get(object)!.holds.push({ start: Math.ceil((f + end) / 2), holder, at });
       return end;
@@ -176,7 +182,10 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
     function apply(e: SceneEvent, f: number): number | null {
       const fail = (text: string) => (complain(`${e.do} · ${text}`), null);
       if ('who' in e && !actors.has(e.who)) return fail(`${e.who} is not on stage`);
-      const until = (n: number) => Math.max(f + 1, Math.min(last, f + Math.round(n)));
+      const until = (n: number) => {
+        wants = Math.max(wants, f + Math.round(n) + 6);
+        return Math.max(f + 1, Math.min(last, f + Math.round(n)));
+      };
       switch (e.do) {
         case 'act': {
           const { acts } = actors.get(e.who)!;
@@ -185,7 +194,7 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
           const end = e.seconds ? Math.min(shot.frames, f + Math.round(e.seconds * FPS)) : shot.frames;
           acts.push({ start: f, end: Math.max(f + 1, end), action: e.action });
           // An open-ended gesture counts as complete once it has read on screen.
-          return e.seconds ? Math.min(last, end) : until(e.action === 'jump' ? 35 : 45);
+          return until(e.seconds ? e.seconds * FPS : e.action === 'jump' ? 35 : 45);
         }
         case 'move': {
           const actor = actors.get(e.who)!;
@@ -273,6 +282,7 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
         const f = resolve(e.at);
         if (f === null) {
           complain(`${e.do} · word not in the caption`);
+          failed.push({ line, event: e, word: true });
           pending = pending.filter((x) => x !== e);
         } else if (f !== undefined && f < start) {
           next = e;
@@ -281,12 +291,16 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
       }
       if (!next) {
         if (pending.length) complain('an event waits for one that is missing, failed or circular');
+        for (const event of pending) failed.push({ line, event, word: false });
         break;
       }
       const done = next;
       pending = pending.filter((e) => e !== done);
       const end = apply(done, start);
-      if (end === null) continue;
+      if (end === null) {
+        failed.push({ line, event: done, word: false });
+        continue;
+      }
       timed.push({ event: done, start, end });
       if (done.id) ends.set(done.id, end);
     }
@@ -307,7 +321,7 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
     }
     // Before narration is timed, labels simply show from the start.
     const labelAt = shot.labelAt === undefined ? undefined : (resolve(shot.labelAt, false) ?? undefined);
-    return { shot, actors, objects, timed, labelAt };
+    return { shot, actors, objects, timed, labelAt, wants };
   });
-  return { project, shots, issues };
+  return { project, shots, issues, failed };
 }

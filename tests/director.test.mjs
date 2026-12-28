@@ -1,59 +1,170 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compile, countFor } from '../src/ai/director.mjs';
+import { direct } from '../src/ai/director.mjs';
 import { generate, requestFor, readPlan } from '../src/ai/providers.mjs';
+import { splitScript, pieceText, wording } from '../src/ai/script.mjs';
+import { prepareAudio } from '../src/audio/score.mjs';
+import { compile } from '../src/scene/compile.ts';
+import { evaluate } from '../src/scene/evaluate.ts';
+import { repair } from '../src/scene/project.ts';
 import { checked } from '../app/export.mjs';
 
-const options = { actor: 'kit', scene: 'sunset', seconds: 5 };
+const source = `Scene 1: a busy market.
+Narrator: Kit only wanted one apple. It cost $3.50, sadly.
+(The seller hands him the apple.)
+Kit says: "Thanks! I love it."
+Narrator: Then he grew.`;
+const script = splitScript(source);
+const texts = script.pieces.map((_, i) => pieceText(script, i + 1));
+const at = (text) => texts.indexOf(text) + 1;
+const act = (patch) => ({ who: '', to: '', object: '', x: 0, z: 0, size: 0, word: '', then: false, ...patch });
+const kit = { id: 'Kit', stay: false, x: -2.5, z: 0, facing: 90 };
+const seller = { id: 'The Seller', stay: false, x: 1.5, z: 0, facing: -90 };
+const base = {
+  speaker: '',
+  location: 'square',
+  lighting: 'natural',
+  camera: 'wide',
+  focus: [],
+  label: '',
+  cast: [kit, seller],
+  actions: [],
+};
+const part = { shape: 'sphere', color: '#e23b34', width: 0.4, height: 0.4, depth: 0.4, x: 0, y: 0, z: 0 };
+const demo = {
+  title: 'The apple',
+  characters: [
+    { id: 'Kit', model: 'kit', color: 'original' },
+    { id: 'The Seller', model: 'milo', color: 'fern' },
+  ],
+  objects: [{ id: 'apple', holder: 'The Seller', location: 'square', x: 0, z: 0, parts: [part] }],
+  scenes: [
+    {
+      ...base,
+      say: [at('Kit only wanted one apple.'), at('It cost $3.50, sadly.')],
+      actions: [
+        act({ do: 'walk_to', who: 'Kit', to: 'The Seller' }),
+        act({ do: 'give', who: 'The Seller', to: 'Kit', object: 'apple', then: true }),
+      ],
+    },
+    { ...base, say: [at('Thanks! I love it.')], speaker: 'Kit', cast: [{ ...kit, stay: true }] },
+    {
+      ...base,
+      say: [at('Then he grew.')],
+      cast: [{ ...kit, stay: true }],
+      actions: [act({ do: 'grow', who: 'Kit', size: 2, word: 'grew' })],
+    },
+  ],
+  directions: ['Scene 1:', 'a busy market.', '(The seller hands him the apple.)', 'Kit says:'].map(at),
+  missing: ['a fruit stall'],
+};
+demo.directions.push(...texts.flatMap((t, i) => (t === 'Narrator:' ? [i + 1] : [])));
+const edited = (i, patch) => ({ ...demo, scenes: demo.scenes.map((s, n) => (n === i ? { ...s, ...patch } : s)) });
+
 const key = 'only-a-fixture';
 const cfg = (provider) => ({ provider, model: 'example-model', key });
-const shot = {
-  actor: 'kit',
-  scene: 'sunset',
-  action: 'walk',
-  camera: 'wide',
-  label: '1%',
-  caption: 'Test',
-  pace: 'hold',
-};
-const demo = { title: 'One percent', shots: [shot, { ...shot, pace: 'quick' }, shot] };
-const payload = JSON.stringify(demo);
-const answers = {
+const answer = (payload) => ({
   openai: {
     status: 'completed',
     output: [{ type: 'message', content: [{ type: 'output_text', text: payload }] }],
   },
   anthropic: { stop_reason: 'end_turn', content: [{ type: 'text', text: payload }] },
   gemini: { candidates: [{ finishReason: 'STOP', content: { parts: [{ text: payload }] } }] },
-};
-test('local timing controls five and ten second shots', () => {
-  for (const seconds of [5, 10]) {
-    const ep = compile(demo, { ...options, seconds });
-    assert.deepEqual(
-      ep.shots.map((s) => s.frames),
-      [12 * seconds, 6 * seconds, 12 * seconds],
-    );
-    assert.deepEqual(checked(ep), ep);
-  }
 });
-test('reject unknown actions, paths and long captions', () => {
-  for (const patch of [
-    { action: 'fly' },
-    { camera: 'drone' },
-    { frames: 1700 },
-    { label: 'x'.repeat(13) },
-    { caption: 'x'.repeat(45) },
-  ]) {
-    assert.throws(() => compile({ ...demo, shots: [{ ...shot, ...patch }, shot] }, options));
+const answers = answer(JSON.stringify(demo));
+
+test('a script splits into labels, sentences, quotes and directions without losing words', () => {
+  assert.deepEqual(texts, [
+    'Scene 1:',
+    'a busy market.',
+    'Narrator:',
+    'Kit only wanted one apple.',
+    'It cost $3.50, sadly.',
+    '(The seller hands him the apple.)',
+    'Kit says:',
+    'Thanks! I love it.',
+    'Narrator:',
+    'Then he grew.',
+  ]);
+  for (const text of [source, 'He said "no" and left. Mr. Smith didn\'t... why?!', 'x'.repeat(900), 'a, '.repeat(300)]) {
+    const s = splitScript(text);
+    const letters = (v) => v.replace(/[^\p{L}\p{N}]/gu, '');
+    assert.equal(letters(s.pieces.map((_, i) => pieceText(s, i + 1)).join('')), letters(text));
+    assert.ok(s.pieces.every((p) => p.end - p.start <= 200));
   }
-  assert.throws(() => compile({ ...demo, voice: 'audio/other.wav' }, options));
-  assert.throws(() => compile({ ...demo, file: 'a.js' }, options));
+  const s = splitScript('He said "no" and left.');
+  assert.equal(wording(s, [1, 2, 3]), 'He said "no" and left.');
+  assert.equal(wording(s, [1, 2]), 'He said "no"');
 });
-test('reject changes outside the export policy', () => {
-  const ep = compile(demo, options);
-  assert.throws(() => checked({ ...ep, voice: 'audio/test.wav' }));
-  assert.throws(() => checked({ ...ep, shots: [] }));
-  assert.throws(() => checked({ ...ep, shots: ep.shots.map((s) => ({ ...s, frames: 1700 })) }));
+test('the script is staged with its exact words, speakers and carried state', () => {
+  const { episode, notes } = direct(demo, script);
+  assert.deepEqual(checked(episode), episode);
+  assert.deepEqual(
+    episode.shots.map((s) => [s.speaker, s.caption]),
+    [
+      [undefined, 'Kit only wanted one apple. It cost $3.50, sadly.'],
+      ['kit', 'Thanks! I love it.'],
+      [undefined, 'Then he grew.'],
+    ],
+  );
+  assert.deepEqual(notes, ['Not in the library yet: a fruit stall']);
+  const compiled = compile(episode);
+  const end = evaluate(compiled, episode.shots.reduce((n, s) => n + s.frames, 0) - 1);
+  assert.equal(end.actors[0].held[0].id, 'apple');
+  assert.equal(end.actors[0].scale, 2);
+  assert.ok(compiled.shots.every((s) => s.wants <= s.shot.frames), 'actions have time to finish');
+});
+test('model mistakes are repaired or reported locally', () => {
+  const lost = direct({ ...demo, scenes: demo.scenes.slice(0, 2) }, script);
+  assert.ok(lost.notes.some((n) => n.includes('Then he grew.')));
+  const shuffled = direct({ ...demo, scenes: [...demo.scenes].reverse() }, script);
+  assert.deepEqual(
+    shuffled.episode.shots.map((s) => s.caption),
+    direct(demo, script).episode.shots.map((s) => s.caption),
+  );
+  const repeated = direct({ ...demo, scenes: [...demo.scenes, demo.scenes[2]] }, script);
+  assert.equal(repeated.episode.shots.length, 3);
+  const odd = direct(
+    edited(1, {
+      say: [...demo.scenes[1].say, 999],
+      label: 'a very long label',
+      focus: ['nobody'],
+      actions: [
+        act({ do: 'give', who: 'Kit', to: 'The Seller', object: 'apple' }),
+        act({ do: 'wave', who: 'ghost' }),
+        act({ do: 'wave', who: 'Kit', word: 'absent' }),
+      ],
+    }),
+    script,
+  );
+  assert.equal(odd.episode.shots[1].label.length, 12);
+  assert.deepEqual(odd.episode.shots[1].events.map((e) => [e.do, e.at]), [['act', 0]]);
+  assert.ok(odd.notes.some((n) => n.startsWith('2 impossible')));
+  assert.throws(() => direct({ ...demo, scenes: [] }, script), /no scenes/);
+  assert.throws(() => direct({ ...demo, file: 'a.js' }, script));
+});
+test('an edited line keeps its actions playable', () => {
+  const { episode } = direct(demo, script);
+  episode.shots[2].caption = 'Something else.';
+  const { project, dropped } = repair(episode);
+  assert.equal(dropped, 1);
+  assert.equal(project.shots[2].events[0].at, 0);
+  assert.deepEqual(checked(project), project);
+});
+test('scenes last as long as their narration and actions', async () => {
+  const { episode } = direct(demo, script);
+  const say = (seconds) => async (text) => ({
+    pcm: new Float32Array(24000 * seconds).fill(0.1),
+    words: text.split(' ').map((w, i, all) => ({ w, s: (i * seconds) / all.length, e: ((i + 1) * seconds) / all.length })),
+  });
+  const project = { ...episode, audio: { narrator: 'af_heart', effects: true } };
+  const { episode: long } = await prepareAudio(project, undefined, say(6));
+  assert.deepEqual(long.shots.slice(0, 2).map((s) => s.frames), [186, 186]);
+  const { episode: again } = await prepareAudio(long, undefined, say(6));
+  assert.deepEqual(again.shots.map((s) => s.frames), long.shots.map((s) => s.frames));
+  const { episode: short } = await prepareAudio(project, undefined, say(1));
+  assert.ok(short.shots[0].frames > 60, 'waits for the walk and hand-over');
+  await assert.rejects(prepareAudio(project, undefined, say(60)), /limit is 120s/);
 });
 const hosts = {
   openai: 'api.openai.com',
@@ -62,23 +173,27 @@ const hosts = {
 };
 for (const provider of Object.keys(answers))
   test(provider + ' mock request and response', async () => {
-    const r = await generate(cfg(provider), 'a story', options, async (url, args) => {
+    const r = await generate(cfg(provider), source, async (url, args) => {
       assert.equal(new URL(url).hostname, hosts[provider]);
       assert.ok(!url.includes(key) && !args.body.includes(key));
+      assert.ok(args.body.includes('[4] Kit only wanted one apple.'));
+      assert.ok(!/anyOf|oneOf|"null"/.test(args.body), 'schema stays portable');
       assert.equal(args.redirect, 'error');
       return { ok: true, json: async () => answers[provider] };
     });
-    assert.deepEqual(r.episode, compile(demo, options));
+    assert.deepEqual(r, direct(demo, script));
   });
-test('refusals and incomplete responses produce no plan', () => {
+test('refusals, incomplete and oversized requests produce no plan', async () => {
   assert.throws(() => readPlan('openai', { status: 'incomplete' }));
   assert.throws(() => readPlan('anthropic', { stop_reason: 'refusal' }));
   assert.throws(() => readPlan('gemini', { candidates: [{ finishReason: 'SAFETY' }] }));
-  assert.throws(() => requestFor(cfg('other'), 'test', options));
+  assert.throws(() => requestFor(cfg('other'), 'test'));
+  const r = await generate(cfg('openai'), 'x'.repeat(12001), () => assert.fail('must not send'));
+  assert.match(r.error, /12,000/);
 });
 test('a rate limit triggers one call and returns no credentials', async () => {
   let calls = 0;
-  const answer = await generate(cfg('openai'), 'test', options, async () => {
+  const answer = await generate(cfg('openai'), 'test', async () => {
     calls++;
     return { ok: false, status: 429 };
   });
@@ -93,30 +208,9 @@ import {
   duration,
   actions,
   splitFrames,
-  actors,
-  locations,
 } from '../src/timeline.ts';
 import { pose } from '../src/animation/Movement.ts';
 import film from '../episodes/signal.json' with { type: 'json' };
-test('length is exact for every requested runtime including two minutes', () => {
-  for (let seconds = 5; seconds <= 120; seconds++) {
-    const shots = Array.from({ length: countFor(seconds) }, (_, i) => ({
-      ...shot,
-      scene: locations[i % locations.length],
-      actor: actors[i % actors.length],
-      action: actions[i % actions.length],
-      pace: ['quick', 'hold', 'normal'][i % 3],
-    }));
-    const ep = checked(compile({ title: 'test', shots }, { ...options, seconds }));
-    assert.equal(duration(ep), seconds * 30);
-    assert.equal(ep.shots[0].actor, 'kit');
-    assert.equal(ep.shots[0].scene, 'sunset');
-    assert.equal(ep.shots[1].actor, actors[1]);
-    assert.equal(ep.shots[1].scene, locations[1]);
-    assert.equal(locate(ep.shots, seconds * 30 - 1).index, shots.length - 1);
-    assert.throws(() => locate(ep.shots, seconds * 30));
-  }
-});
 test('timing clamps to 15 frames per cut, rounds once and only once', () => {
   assert.deepEqual(splitFrames([1, 1, 1], 61), [21, 20, 20]);
   assert.deepEqual(splitFrames([1, 1, 50], 95), [15, 15, 65]);
@@ -139,8 +233,6 @@ test('long stories cannot smuggle fields or exceed project boundaries', () => {
     assert.throws(() => checked({ ...film, shots: [{ ...film.shots[0], ...patch }] }));
   assert.throws(() => checked({ ...film, shots: Array(61).fill({ ...film.shots[0], frames: 15 }) }));
   assert.throws(() => checked({ ...film, key: 'secret' }));
-  assert.throws(() => compile(demo, { ...options, seconds: 120 }));
-  assert.throws(() => compile(demo, { ...options, seconds: 121 }));
 });
 test('motions are frame deterministic and jumps land on the floor', () => {
   for (const action of actions)
@@ -154,25 +246,6 @@ test('motions are frame deterministic and jumps land on the floor', () => {
       }
       assert.equal(pose(locate(shots, frames - 1)).altitude, 0);
     }
-});
-test('one simulated API call compiles a 40-shot 120-second film', async () => {
-  const story = { title: 'Long story', shots: Array(40).fill(shot) };
-  const answer = await generate(
-    cfg('openai'),
-    'An extended story',
-    { ...options, seconds: 120 },
-    async (_, opts) => {
-      assert.match(JSON.parse(opts.body).instructions, /40 shots/);
-      return {
-        ok: true,
-        json: async () => ({
-          status: 'completed',
-          output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(story) }] }],
-        }),
-      };
-    },
-  );
-  assert.equal(duration(checked(answer.episode)), 3600);
 });
 import long from '../episodes/loop.json' with { type: 'json' };
 test('the two-minute sample covers every frame, actor, action, scene and camera', () => {

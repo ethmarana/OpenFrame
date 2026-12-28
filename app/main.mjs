@@ -81,10 +81,10 @@ app
       connection = null;
       return { ok: true };
     });
-    listen('plan', async ({ mode, prompt, options }) => {
+    listen('plan', async ({ mode, prompt }) => {
       if (!connection || connection.provider !== mode)
         return { error: 'Set a key for this provider first.' };
-      return generate(connection, prompt, options);
+      return generate(connection, prompt);
     });
     listen('save', async (data) => {
       const ep = checked(data);
@@ -112,10 +112,7 @@ app
       try {
         const file = src.filePaths[0];
         if (!file.toLowerCase().endsWith('.json') || (await stat(file)).size > 256000) throw Error();
-        const project = checked(JSON.parse(await readFile(file, 'utf8')));
-        if ('version' in project)
-          return { error: 'This is a version 2 scene. Render it with npm run scene; the editor opens storyboards only.' };
-        return { episode: project };
+        return { episode: checked(JSON.parse(await readFile(file, 'utf8'))) };
       } catch {
         return { error: 'Choose a valid storyboard JSON, up to 60 shots and 120 seconds.' };
       }

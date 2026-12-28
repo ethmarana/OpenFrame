@@ -78,6 +78,8 @@ function shoot(mode: Shot['camera'], u: number, bakery: boolean, subjects: Subje
   const jx = shake * Math.sin(f * 2.9),
     jy = shake * Math.sin(f * 3.7 + 1);
   return {
+    // How far a group or giant pushed the camera beyond its usual distance.
+    extra: back - view[2],
     position: [tx + view[0] + jx, ty + view[1] * size + jy, tz + back] as Vec,
     target: [tx + (shop ? -0.48 : 0) + jx, ty + view[3] * size + jy, tz] as Vec,
   };

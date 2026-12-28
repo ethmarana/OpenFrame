@@ -1,5 +1,5 @@
-import { checkAny } from '../scene/project.ts';
-import { duration, FPS, MIN_SHOT, audioKey } from '../timeline.ts';
+import { checkAny, isScene, settle } from '../scene/project.ts';
+import { duration, FPS, MIN_SHOT, MAX_FRAMES, audioKey } from '../timeline.ts';
 import { speak, AudioError } from './kokoro.mjs';
 import { SR, perFrame, cuesFor, addEffects } from './effects.mjs';
 
@@ -37,6 +37,25 @@ export function fitSpeech(ep, lines) {
   };
 }
 
+// Scenes follow the script: a shot lasts as long as its line and actions need.
+function fitScene(ep, lines, wordsFor) {
+  const shots = ep.shots.map((s, i) => {
+    if (!lines[i]) return s;
+    const need = Math.max(MIN_SHOT, Math.ceil((lines[i].pcm.length / 24000 + lead + tail) * FPS));
+    return { ...s, frames: s.auto ? need : Math.max(s.frames, need) };
+  });
+  const next = settle({ ...ep, shots }, wordsFor);
+  if (duration(next) > MAX_FRAMES)
+    throw new AudioError(
+      'This script runs ' +
+        Math.ceil(duration(next) / FPS) +
+        's. The limit is ' +
+        MAX_FRAMES / FPS +
+        's. Shorten it or increase the speech speed.',
+    );
+  return next.shots.every((s, i) => s.frames === ep.shots[i].frames) ? ep : next;
+}
+
 // A single PCM master for both the player and AAC export.
 function encode(mix) {
   const bytes = Buffer.alloc(44 + mix.length * 4);
@@ -65,8 +84,7 @@ function encode(mix) {
 
 export async function prepareAudio(input, progress = () => {}, synth = speak) {
   const ep = checkAny(input);
-  const lines = [],
-    words = [];
+  const lines = [];
   for (const [i, shot] of ep.shots.entries()) {
     const text = shot.caption.trim();
     if (!ep.audio || ep.audio.narrator === 'off' || !text) {
@@ -84,15 +102,20 @@ export async function prepareAudio(input, progress = () => {}, synth = speak) {
       throw new AudioError('Shot ' + (i + 1) + ' · ' + detail, { cause });
     }
   }
-  const episode = fitSpeech(ep, lines);
-  let frame = 0;
-  const offsets = episode.shots.map((shot, line) => {
-    const start = frame / FPS + lead;
-    for (const { w, s, e } of lines[line]?.words ?? [])
-      words.push({ line, w, s: start + s, e: start + e });
-    frame += shot.frames;
-    return Math.round(start * SR);
-  });
+  function place(project) {
+    let frame = 0;
+    const words = [];
+    const offsets = project.shots.map((shot, line) => {
+      const start = frame / FPS + lead;
+      for (const { w, s, e } of lines[line]?.words ?? [])
+        words.push({ line, w, s: start + s, e: start + e });
+      frame += shot.frames;
+      return Math.round(start * SR);
+    });
+    return { words, offsets, frame };
+  }
+  const episode = isScene(ep) ? fitScene(ep, lines, (p) => place(p).words) : fitSpeech(ep, lines);
+  const { words, offsets, frame } = place(episode);
   const cues = cuesFor(episode, words);
   const result = { episode, words, cues, adjusted: ep !== episode };
   if (!cues.length && !words.length) return { ...result, wav: null };

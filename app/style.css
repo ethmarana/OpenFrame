@@ -526,3 +526,45 @@ button.refresh {
 .form > label + label {
   margin-top: 14px;
 }
+
+.form textarea.script {
+  height: 230px;
+  resize: vertical;
+}
+.stage {
+  font-size: 13px;
+  margin-top: 12px;
+}
+.stage p {
+  margin: 3px 0 9px;
+}
+.stage ul {
+  list-style: none;
+  margin: 4px 0 12px;
+  padding: 0;
+}
+.stage li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2px 0;
+}
+.stage li button {
+  padding: 2px 9px;
+}
+.stage small {
+  margin-left: 6px;
+  vertical-align: baseline;
+  opacity: 0.65;
+}
+.notes {
+  background: #fff3cf;
+  border-radius: 7px;
+  padding: 10px 14px;
+  font-size: 13px;
+  margin-bottom: 18px;
+}
+.notes ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}

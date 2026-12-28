@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { plan, instructions, compile, settings, countFor } from './director.mjs';
+import { plan, instructions, direct, MAX_SCRIPT } from './director.mjs';
+import { splitScript, numbered } from './script.mjs';
 
 export const credentials = z.strictObject({
   provider: z.enum(['openai', 'anthropic', 'gemini']),
@@ -16,11 +17,13 @@ export const credentials = z.strictObject({
 });
 const { $schema, ...schema } = z.toJSONSchema(plan, { target: 'draft-7' });
 
-export function requestFor(config, prompt, options) {
+export function requestFor(config, prompt) {
   const { provider, key, model } = credentials.parse(config);
-  const input = z.string().trim().min(1).max(1600).parse(prompt);
-  const system = instructions(settings.parse(options));
-  const budget = 2000 + 130 * countFor(options.seconds);
+  const script = splitScript(z.string().trim().min(1).max(MAX_SCRIPT).parse(prompt));
+  const input = numbered(script);
+  const system = instructions();
+  // Room for reasoning plus roughly one scene per piece of script.
+  const budget = Math.min(32000, 10000 + 350 * script.pieces.length);
   if (provider === 'openai')
     return {
       url: 'https://api.openai.com/v1/responses',
@@ -83,24 +86,37 @@ export function readPlan(provider, result) {
       .map((p) => p.text)
       .join('');
   }
-  if (!text || text.length > 48000) throw new Error('No plan');
+  if (!text || text.length > 200000) throw new Error('No plan');
   return plan.parse(JSON.parse(text));
 }
 
-export async function generate(config, prompt, options, send = fetch) {
+export async function generate(config, prompt, send = fetch) {
+  let request;
   try {
-    const { url, headers, body } = requestFor(config, prompt, options);
+    request = requestFor(config, prompt);
+  } catch {
+    return { error: 'Use a script of up to ' + MAX_SCRIPT.toLocaleString('en-US') + ' characters.' };
+  }
+  let raw;
+  try {
+    const { url, headers, body } = request;
     const r = await send(url, {
       method: 'POST',
       redirect: 'error',
-      signal: AbortSignal.timeout(150000),
+      signal: AbortSignal.timeout(300000),
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
     if (!r.ok) return { error: 'Provider HTTP ' + r.status + '. Check key, model access and quota.' };
-    const raw = readPlan(config.provider, await r.json());
-    return { episode: compile(raw, options) };
+    raw = readPlan(config.provider, await r.json());
   } catch {
-    return { error: 'No valid plan. Check model support, network, shot count and caption limits.' };
+    return { error: 'No usable answer. Check the network and that the model supports structured output.' };
+  }
+  try {
+    return direct(raw, splitScript(prompt.trim()));
+  } catch (error) {
+    // Schema errors are long lists; our own messages are written for people.
+    const own = error instanceof Error && error.constructor === Error;
+    return { error: own ? error.message : 'The AI returned scenes the engine cannot play. Try again.' };
   }
 }

@@ -1,6 +1,6 @@
 # OpenFrame development notes
 
-Status: steps 0 and 1 are done (2026-12-28). Next is step 2. The audit sections below describe commit `418b550`, before that work.
+Status: the scene runtime and the script pipeline are done (2026-12-28). Next is AI-built surroundings. The audit sections below describe commit `418b550`, before that work.
 
 ## Scene runtime (step 1)
 
@@ -33,12 +33,11 @@ Render a project with `npm run scene -- episodes/handover.json` (add `--full` fo
 - The schema contains only what the renderer honors. Add a field together with its rendering.
 
 **Limits of this step**
-- The desktop editor and AI director still work in version 1. Opening a v2 file in the editor gives an explanatory error.
 - One caption, and so one speaker, per shot. One voice per project, so a speaking character sounds like the narrator.
-- The director still writes its own story from the prompt, and v1 projects always move the mouth. Both conflict with the script-first decision above; fix in step 8.
+- Version 1 projects always move the mouth, even for narration.
 - An actor can walk, gesture and carry at once, but plays one gesture at a time. Full channels are step 2.
 - Hand-overs switch owner at the midpoint; hands do not reach the exact object. No collision or path avoidance.
-- Wide groups or enlarged characters push the camera back, where the sets' fog washes them out. Raised arms can still leave the frame (step 6).
+- Raised arms can still leave the frame.
 - Expressions are neutral, surprised and eyes-closed. Classic has no spoken mouth movement, as before.
 
 ### Test results
@@ -52,6 +51,24 @@ Render a project with `npm run scene -- episodes/handover.json` (add `--full` fo
 | `npm run build`, `npm run demo:bakery` | Pass |
 
 Not tested: the Electron window by hand, live AI providers, 1080p and two-minute exports.
+
+## Script pipeline (step 1)
+
+```
+script ─ splitScript ─ numbered pieces ─ provider (one call) ─ plan ─ direct() ─ scenes + notes
+                                                                        │
+                     editor storyboard ◄─ settle() ◄─ narration timing ◄┘
+```
+
+- **Wording cannot change.** `src/ai/script.mjs` cuts the script into numbered pieces and the model answers with numbers. `direct()` restores script order, copies the user's own text and reports any piece the model skipped.
+- **One call.** Unknown names, bad ranges, impossible actions and missing words are repaired locally (`repair`) and mentioned in the notes.
+- **Length follows the script.** Shots marked `auto` last as long as their line and actions need (`settle`, at most four seconds beyond the line). Setting the seconds by hand clears `auto`. The limit is still two minutes and 60 scenes.
+- **Gaps are reported.** Characters and places without a match appear as "Not in the library yet". Steps 2 and 3 replace that note with real models.
+- The plan schema has no optional or union fields, so one schema suits all three providers.
+
+Verified: 42 tests; the real desktop app driven from script to storyboard, save, reopen, edit and 540p export with the real narrator and a **mocked** AI reply; 23 stills of three old projects identical. Not verified: a live provider call, so the quality of real staging is unknown. The app lists and removes a scene's actions but cannot add or edit them yet.
+
+The earlier director, which wrote its own story from a short idea, was removed.
 
 ## Architecture at the audit
 
@@ -129,21 +146,20 @@ Limited comparison: its `SKILL.md`, QA script and part of the pipeline doc and h
 
 ## Roadmap
 
-Order follows CLAUDE.md section 21. Each step ends with a rendered preview.
+Reordered on 2026-12-28 to follow the owner's pipeline. It replaces the phase order in CLAUDE.md section 21.
+
+> The user writes the entire script, the surroundings and the scenes in order. The AI turns that into models, scenes, cuts, captions, voice and sound. The scenes then appear in the OpenFrame app.
 
 | Step | Work | Done when |
 | --- | --- | --- |
-| 0 ✓ | Fix the `check` failure. Save baseline stills of existing episodes | `npm run check` passes and later changes can be compared |
-| 1 ✓ | Versioned v2 schema, v1→v2 migration, pure `evaluate(scene, frame)` runtime | Old projects render unchanged through the new path |
-| 2 | Several actors, independent animation channels | Two characters talk while one walks and carries something |
-| 3 | Targets, attachment points, ownership carried across shots | A hand-over renders and persists into the next shot |
-| 4 | Seeded modular world with anchors and bounds | A street and interior are revisited identically |
-| 5 | Character customization, expressions, visemes | Varied cast from data, no per-character components |
-| 6 | Subject framing, camera moves, shadows and lighting presets | No cropped limbs in the step 0 cases |
-| 7 | Prop registry, NPCs, effects | Props are requested by ID |
-| 8 | Asset manifest, semantic validation, repair, single-shot regeneration | A bad field is repaired locally without another call |
-| 9 | Audio tracks, music, loudness, caption exports, QA report | QA flags seeded defects |
-| 10 | Editor for the above, render concurrency and cancel | A video is made without editing JSON |
+| Runtime ✓ | Checks fixed, version 2 scenes, deterministic runtime | Old projects render unchanged |
+| 1 ✓ | Script to scenes, shown and editable in the app | A pasted script becomes a narrated video with its wording intact |
+| 2 | AI-built surroundings from reusable parts (walls, roads, furniture, trees), as data | A script set in a place we have no set for gets one, identical on every visit |
+| 3 | Character and model library | The owner's main characters are used by name; missing ones are created once, saved and reused |
+| 4 | Acting, cameras, lighting: animation channels, framing, expressions | No cropped limbs; characters act together convincingly |
+| Later | Music, loudness, QA report, single-scene regeneration, render cancel, NPCs | |
+
+**Library rule (step 3).** The owner designs the main characters. The AI must use those first. It creates a model only when the script needs something the library lacks, and the result is saved for later videos. Still to decide: how the owner authors characters (in-app editor or imported files).
 
 ### Design constraints for step 1
 - Word anchors are only known after narration, so resolve in this order: narrate, fit durations, resolve anchors, evaluate.
@@ -154,4 +170,4 @@ Order follows CLAUDE.md section 21. Each step ends with a rendered preview.
 
 ## Completed and remaining
 
-Completed: audit, step 0, step 1. Remaining: steps 2–10.
+Completed: audit, runtime, step 1. Remaining: steps 2–4 and later work.

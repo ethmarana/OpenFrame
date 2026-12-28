@@ -4,6 +4,9 @@ import { createRoot } from 'react-dom/client';
 import { Player } from '@remotion/player';
 import { Sound } from './Sound';
 import { Reel } from '../src/Reel';
+import { Choose } from './Choose';
+import { SceneShot } from './SceneShot';
+import { checkAny, isScene, repair } from '../src/scene/project';
 import {
   audioKey,
   defaultAudio,
@@ -17,10 +20,8 @@ import {
   duration,
   locate,
   retime,
-  checkProject,
   FPS,
   MAX_FRAMES,
-  MAX_SECONDS,
   MIN_SHOT,
   MAX_SHOTS,
 } from '../src/timeline';
@@ -33,28 +34,11 @@ const num = (n) => String(n).padStart(2, '0');
 const clock = (f) => num(Math.floor(f / 1800)) + ':' + num(Math.floor(f / 30) % 60);
 const decimal = (f) => Number((f / FPS).toFixed(2));
 const pointIn = (film, i) => film.shots.slice(0, i).reduce((v, s) => v + s.frames, 0);
-function Choose({ label, value, onChange, items, names = {} }) {
-  return (
-    <label>
-      {label}
-      <select value={value} onChange={(e) => onChange(e.target.value)}>
-        {items.map((v) => (
-          <option key={v} value={v}>
-            {names[v] ?? display(v)}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
 function Director({ busy, run, accept, close, canReplace, projectAudio }) {
-  const [soundtrack, chooseSoundtrack] = useState('project');
+  const [soundtrack, chooseSoundtrack] = useState('auto');
   const [provider, setProvider] = useState('openai'),
     [model, setModel] = useState(''),
     [ready, setReady] = useState(false);
-  const [actor, setActor] = useState('avi'),
-    [scene, setScene] = useState('harbor'),
-    [seconds, setSeconds] = useState('30');
   const [prompt, setPrompt] = useState(''),
     [msg, say] = useState('');
   const key = useRef(null);
@@ -83,7 +67,7 @@ function Director({ busy, run, accept, close, canReplace, projectAudio }) {
       const r = await task;
       if (r.ok) {
         setReady(true);
-        say('Key in memory. Generate to test it.');
+        say('Key in memory. Create scenes to test it.');
       }
       return r;
     });
@@ -91,11 +75,10 @@ function Director({ busy, run, accept, close, canReplace, projectAudio }) {
   function generate() {
     if (!canReplace()) return;
     execute(async () => {
-      say('Writing shots…');
+      say('Staging your script… Long scripts can take a few minutes.');
       const r = await window.story.plan({
         mode: provider,
         prompt,
-        options: { actor, scene, seconds: +seconds },
       });
       if (r.episode) {
         say('');
@@ -106,7 +89,7 @@ function Director({ busy, run, accept, close, canReplace, projectAudio }) {
             : soundtrack === 'silent'
               ? defaultAudio
               : projectAudio;
-        await accept({ ...r.episode, audio });
+        await accept({ ...r.episode, audio }, r.notes ?? []);
       }
       return r;
     });
@@ -114,7 +97,7 @@ function Director({ busy, run, accept, close, canReplace, projectAudio }) {
   return (
     <fieldset disabled={busy} className="form">
       <div className="row">
-        <h2>Direct a new story</h2>
+        <h2>Turn a script into a video</h2>
         <button className="pale" onClick={close}>
           Back to editor
         </button>
@@ -153,33 +136,19 @@ function Director({ busy, run, accept, close, canReplace, projectAudio }) {
         )}
         <button onClick={connect}>{ready ? 'Forget key' : 'Use key'}</button>
       </div>
-      <div className="row">
-        <Choose label="Lead" value={actor} items={actors} onChange={setActor} />
-        <Choose
-          label="First location"
-          value={scene}
-          items={locations}
-          names={placeNames}
-          onChange={setScene}
-        />
-        <label>
-          Seconds
-          <input
-            type="number"
-            min={5}
-            max={MAX_SECONDS}
-            value={seconds}
-            onChange={(e) => setSeconds(e.target.value)}
-          />
-        </label>
-      </div>
       <label>
-        Story prompt
+        Your script{' '}
+        <small>
+          {prompt.length.toLocaleString()} / 12,000
+        </small>
         <textarea
-          maxLength={1600}
+          className="script"
+          maxLength={12000}
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
-          placeholder="A pilot follows a blinking light from the pier to a rooftop. Who is sending the signal?"
+          placeholder={
+            'Write the whole script: the scenes in order, the surroundings, who is there and what happens. For example:\n\nScene 1: a busy market. Kit walks up to a fruit seller.\nNarrator: Kit only wanted one apple.\n(The seller hands him the apple.)\nKit says: "Thanks!"'
+          }
         />
       </label>
       <label>
@@ -199,20 +168,18 @@ function Director({ busy, run, accept, close, canReplace, projectAudio }) {
         {(soundtrack === 'auto' ||
           (soundtrack === 'project' && projectAudio && projectAudio.narrator !== 'off')) &&
           'Local narration downloads about 93 MB on first use. '}
-        Choose 5–120 seconds. Generate sends your prompt and settings to the chosen provider. API charges
-        may apply. A successful result replaces the storyboard.
+        Your words are kept exactly. The narrator reads them unless the script says a character speaks.
+        The video can run up to two minutes. Create scenes sends your script to the chosen provider, and API
+        charges may apply. A successful result replaces the storyboard.
       </p>
       <button
         disabled={
           !ready ||
-          !prompt.trim() ||
-          !Number.isInteger(+seconds) ||
-          +seconds < 5 ||
-          +seconds > MAX_SECONDS
+          !prompt.trim()
         }
         onClick={generate}
       >
-        Generate storyboard
+        Create scenes
       </button>
       <p role="status">{msg}</p>
     </fieldset>
@@ -231,6 +198,8 @@ function Studio() {
     [director, showDirector] = useState(false);
   const [sound, showSound] = useState(false);
   const [master, setMaster] = useState(null);
+  const [notes, setNotes] = useState([]);
+  const staged = isScene(ep); // version 2: several characters and timed actions
   const audio = ep.audio ?? defaultAudio;
   const enabled = audio.narrator !== 'off' || audio.effects;
   const fresh = master?.key === audioKey(ep);
@@ -310,8 +279,16 @@ function Studio() {
     change(edited);
     setTime(String(decimal(data.shots[i].frames)));
   }
+  // Edits can leave an action impossible, such as one timed to a deleted word.
+  function mend(project) {
+    if (!isScene(project)) return project;
+    const { project: fixed, dropped } = repair(project);
+    if (dropped) setEp(fixed);
+    return fixed;
+  }
   function replace(data, edited = true) {
-    const project = checkProject(data);
+    setNotes([]);
+    const project = checkAny(data);
     install(project, 0, edited);
     setTarget(String(Math.max(5, Math.round(duration(project) / 30))));
     say(edited ? 'New storyboard ready. Save a JSON copy to keep it.' : 'Storyboard loaded.');
@@ -331,7 +308,7 @@ function Studio() {
     setTime(String(decimal(n)));
     if (n === shot.frames) return;
     const next = shots.slice();
-    next[index] = { ...shot, frames: n };
+    next[index] = { ...shot, frames: n, ...(staged ? { auto: false } : {}) };
     install({ ...ep, shots: next }, index);
     say('Shot length updated.');
   }
@@ -340,7 +317,8 @@ function Studio() {
       return say('Choose a whole number from 5 to 120.');
     if (+target * FPS < MIN_SHOT * shots.length)
       return say('Allow at least half a second for each shot.');
-    install(retime(ep, +target * FPS), index);
+    const next = retime(ep, +target * FPS);
+    install(staged ? { ...next, shots: next.shots.map((s) => ({ ...s, auto: false })) } : next, index);
     say('All shots scaled to ' + target + ' seconds.');
   }
   function alter(action) {
@@ -360,7 +338,19 @@ function Studio() {
       const copy =
         action === 'copy'
           ? { ...shot }
-          : {
+          : staged
+            ? {
+                location: shot.location,
+                frames: 90,
+                caption: '',
+                label: '',
+                labelStyle: 'plain',
+                characters: shot.characters.map(({ id }) => ({ id })),
+                camera: { type: 'wide' },
+                lighting: shot.lighting,
+                events: [],
+              }
+            : {
               actor,
               scene,
               color: shot.color ?? 'original',
@@ -379,7 +369,7 @@ function Studio() {
   function save() {
     if (!ep.title.trim()) return say('Give this film a title first.');
     run(async () => {
-      const r = await window.story.save(ep);
+      const r = await window.story.save(mend(ep));
       if (r.ok) {
         change(false);
         say('Project saved.');
@@ -396,12 +386,16 @@ function Studio() {
       });
   }
   async function prepare(project, selected = index) {
+    project = mend(project);
     say('Preparing audio…');
     const r = await window.story.prepare(project);
     if (r.error) return r;
     const url = r.wav ? URL.createObjectURL(new Blob([r.wav], { type: 'audio/wav' })) : null;
     setMaster({ url, words: r.words, key: audioKey(r.episode), count: r.cues.length });
-    if (r.adjusted) install(r.episode, selected, true);
+    if (r.adjusted) {
+      install(r.episode, selected, true);
+      setTarget(String(Math.max(5, Math.round(duration(r.episode) / FPS))));
+    }
     say(
       (r.adjusted ? 'Shots adjusted to fit speech. ' : '') +
         (url
@@ -438,7 +432,7 @@ function Studio() {
   function exportVideo() {
     if (!ep.title.trim()) return say('Give this film a title first.');
     run(async () => {
-      let episode = ep;
+      let episode = mend(ep);
       if (enabled && !fresh) {
         const score = await prepare(ep);
         if (score.error) return score;
@@ -460,6 +454,24 @@ function Studio() {
         shots: [{ frames: 90, action: 'idle', camera: 'wide', caption: '', label: '' }],
       });
   }
+  const secondsField = (
+    <label>
+      Seconds
+      <input
+        type="number"
+        min={0.5}
+        step={0.5}
+        max={120}
+        value={time}
+        onFocus={() => player.current?.pause()}
+        onChange={(e) => setTime(e.target.value)}
+        onBlur={() => trim(Math.round(Number(time) * 30))}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.target.blur();
+        }}
+      />
+    </label>
+  );
   return (
     <>
       <header inert={director || sound}>
@@ -578,6 +590,21 @@ function Studio() {
             </span>
             <strong>{decimal(total)}s / 120s</strong>
           </div>
+          {notes.length > 0 && (
+            <div className="notes">
+              <div className="row">
+                <b>From the director</b>
+                <button className="pale" onClick={() => setNotes([])}>
+                  Dismiss
+                </button>
+              </div>
+              <ul>
+                {notes.map((n, i) => (
+                  <li key={i}>{n}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           <fieldset disabled={busy} className="columns">
             <section className="list">
               <div className="row">
@@ -596,9 +623,12 @@ function Studio() {
                   >
                     <span className="no">{num(i + 1)}</span>
                     <span className="desc">
-                      <b>{s.caption || display(s.action)}</b>
+                      <b>{s.caption || (staged ? 'Silent scene' : display(s.action))}</b>
                       <span>
-                        {display(s.actor ?? ep.actor)} · {display(s.action)} · {decimal(s.frames)}s
+                        {staged
+                          ? display(s.speaker ?? 'narrator') + ' · ' + placeNames[s.location]
+                          : display(s.actor ?? ep.actor) + ' · ' + display(s.action)}{' '}
+                        · {decimal(s.frames)}s
                       </span>
                     </span>
                   </button>
@@ -612,115 +642,112 @@ function Studio() {
                   {clock(start)}:{num(start % 30)} IN
                 </span>
               </div>
-              <div className="pair">
-                <Choose
-                  label="Character"
-                  items={actors}
-                  value={actor}
-                  onChange={(actor) => edit({ actor })}
+              {staged ? (
+                <SceneShot
+                  shot={shot}
+                  cast={ep.cast}
+                  edit={edit}
+                  pause={() => player.current?.pause()}
+                  seconds={secondsField}
                 />
-                <Choose
-                  label="Jacket"
-                  items={colors}
-                  value={shot.color ?? 'original'}
-                  onChange={(color) => edit({ color })}
-                />
-              </div>
-              <div className="pair">
-                <Choose
-                  label="Location"
-                  items={locations}
-                  names={placeNames}
-                  value={scene}
-                  onChange={(scene) => edit({ scene })}
-                />
-                <label>
-                  Seconds
-                  <input
-                    type="number"
-                    min={0.5}
-                    step={0.5}
-                    max={120}
-                    value={time}
-                    onFocus={() => player.current?.pause()}
-                    onChange={(e) => setTime(e.target.value)}
-                    onBlur={() => trim(Math.round(Number(time) * 30))}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') e.target.blur();
-                    }}
-                  />
-                </label>
-              </div>
-              <div className="pair">
-                <Choose
-                  label="Action"
-                  items={actions}
-                  value={shot.action}
-                  onChange={(action) => edit({ action })}
-                />
-                <Choose
-                  label="Camera"
-                  items={cameras}
-                  value={shot.camera}
-                  onChange={(camera) => edit({ camera })}
-                />
-              </div>
-              <div className="pair">
-                <label>
-                  Top label
-                  <input
-                    maxLength={12}
-                    value={shot.label}
-                    onFocus={() => player.current?.pause()}
-                    onChange={(e) => edit({ label: e.target.value })}
-                  />
-                </label>
-                <Choose
-                  label="Shot effect"
-                  value={shot.effect ?? 'auto'}
-                  items={effects}
-                  names={{ auto: audio.effects ? 'Automatic' : 'Auto · FX off' }}
-                  onChange={(effect) => {
-                    edit({ effect });
-                    if (!audio.effects && effect !== 'auto' && effect !== 'none') {
-                      setEp((prev) => ({ ...prev, audio: { ...audio, effects: true } }));
-                      say('Effects enabled. Build audio to hear your changes.');
-                    }
-                  }}
-                />
-              </div>
-              <label>
-                Caption <small>{shot.caption.length} / 44</small>
-                <textarea
-                  rows={2}
-                  maxLength={44}
-                  value={shot.caption}
-                  onFocus={() => player.current?.pause()}
-                  onChange={(e) =>
-                    edit({ cueWord: undefined, caption: e.target.value.replace(/[\r\n]/g, ' ') })
-                  }
-                />
-              </label>
-              {audio.narrator !== 'off' &&
-                shot.caption.trim() &&
-                (shot.label || (audio.effects && shot.effect !== 'none')) && (
-                  <label className="cue">
-                    Label &amp; effect timing
-                    <select
-                      value={shot.cueWord ?? ''}
+              ) : (
+                <>
+                  <div className="pair">
+                    <Choose
+                      label="Character"
+                      items={actors}
+                      value={actor}
+                      onChange={(actor) => edit({ actor })}
+                    />
+                    <Choose
+                      label="Jacket"
+                      items={colors}
+                      value={shot.color ?? 'original'}
+                      onChange={(color) => edit({ color })}
+                    />
+                  </div>
+                  <div className="pair">
+                    <Choose
+                      label="Location"
+                      items={locations}
+                      names={placeNames}
+                      value={scene}
+                      onChange={(scene) => edit({ scene })}
+                    />
+                    {secondsField}
+                  </div>
+                  <div className="pair">
+                    <Choose
+                      label="Action"
+                      items={actions}
+                      value={shot.action}
+                      onChange={(action) => edit({ action })}
+                    />
+                    <Choose
+                      label="Camera"
+                      items={cameras}
+                      value={shot.camera}
+                      onChange={(camera) => edit({ camera })}
+                    />
+                  </div>
+                  <div className="pair">
+                    <label>
+                      Top label
+                      <input
+                        maxLength={12}
+                        value={shot.label}
+                        onFocus={() => player.current?.pause()}
+                        onChange={(e) => edit({ label: e.target.value })}
+                      />
+                    </label>
+                    <Choose
+                      label="Shot effect"
+                      value={shot.effect ?? 'auto'}
+                      items={effects}
+                      names={{ auto: audio.effects ? 'Automatic' : 'Auto · FX off' }}
+                      onChange={(effect) => {
+                        edit({ effect });
+                        if (!audio.effects && effect !== 'auto' && effect !== 'none') {
+                          setEp((prev) => ({ ...prev, audio: { ...audio, effects: true } }));
+                          say('Effects enabled. Build audio to hear your changes.');
+                        }
+                      }}
+                    />
+                  </div>
+                  <label>
+                    Caption <small>{shot.caption.length} / 44</small>
+                    <textarea
+                      rows={2}
+                      maxLength={44}
+                      value={shot.caption}
+                      onFocus={() => player.current?.pause()}
                       onChange={(e) =>
-                        edit({ cueWord: e.target.value === '' ? undefined : Number(e.target.value) })
+                        edit({ cueWord: undefined, caption: e.target.value.replace(/[\r\n]/g, ' ') })
                       }
-                    >
-                      <option value="">Automatic</option>
-                      {spoken.map((word, i) => (
-                        <option key={i} value={i}>
-                          {i + 1} · {word}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </label>
-                )}
+                  {audio.narrator !== 'off' &&
+                    shot.caption.trim() &&
+                    (shot.label || (audio.effects && shot.effect !== 'none')) && (
+                      <label className="cue">
+                        Label &amp; effect timing
+                        <select
+                          value={shot.cueWord ?? ''}
+                          onChange={(e) =>
+                            edit({ cueWord: e.target.value === '' ? undefined : Number(e.target.value) })
+                          }
+                        >
+                          <option value="">Automatic</option>
+                          {spoken.map((word, i) => (
+                            <option key={i} value={i}>
+                              {i + 1} · {word}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                </>
+              )}
               <div className="buttons tools">
                 <button disabled={!index} title="Move shot earlier" onClick={() => alter(-1)}>
                   ↑
@@ -823,9 +850,10 @@ function Studio() {
           run={run}
           close={() => showDirector(false)}
           projectAudio={ep.audio}
-          accept={async (project) => {
+          accept={async (project, found) => {
             project = { ...project, characterStyle: ep.characterStyle ?? 'town' };
             replace(project);
+            setNotes(found);
             if (project.audio && (project.audio.narrator !== 'off' || project.audio.effects)) {
               try {
                 const result = await prepare(project, 0);

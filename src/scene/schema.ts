@@ -16,6 +16,7 @@ import {
 // fitting and length limits work on both formats. Event times are seconds from
 // the start of their shot. Every field here is honored by the renderer.
 export const SCENE_VERSION = 2;
+export const MAX_CAPTION = 240;
 const id = z
   .string()
   .regex(/^[a-z][a-z0-9_-]{0,31}$/)
@@ -30,7 +31,7 @@ export const anchorSchema = z.union([
   z.number().min(0).max(600),
   // A spoken word of this shot, by position or text. Estimated until narration is timed.
   z.strictObject({
-    word: z.union([z.int().min(0).max(43), z.string().min(1).max(44)]),
+    word: z.union([z.int().min(0).max(119), z.string().min(1).max(44)]),
     offset: z.number().min(-10).max(10).optional(),
   }),
   // Completion of another event in the same shot.
@@ -103,7 +104,9 @@ export const lightings = ['natural', 'warm', 'cool', 'dim'] as const;
 export const sceneShotSchema = z.strictObject({
   location: z.enum(locations),
   frames: shotSchema.shape.frames,
-  caption: shotSchema.shape.caption.default(''),
+  // The length follows the narration and actions instead of being fixed.
+  auto: z.boolean().optional(),
+  caption: z.string().max(MAX_CAPTION).default(''),
   speaker: id.optional(), // whose mouth moves; omit for an off-screen narrator
   captionStyle: audioSchema.shape.captions.unwrap().optional(),
   label: shotSchema.shape.label.default(''),

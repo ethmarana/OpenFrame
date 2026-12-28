@@ -8,7 +8,7 @@ Open **Bakery** in the desktop toolbar. Click **Build audio for preview**, then 
 
 ## Try a multi-character scene
 
-Run `npm run scene` to render `episodes/handover.json` to `output/handover.mp4`. This version 2 format supports several characters, objects and timed events. It is edited as JSON for now; the desktop editor opens version 1 storyboards only. See [the schema](src/scene/schema.ts) and [development notes](DEVELOPMENT.md).
+Run `npm run scene` to render `episodes/handover.json` to `output/handover.mp4`, or open that file in the app. This version 2 format supports several characters, objects and timed events. The AI director produces it from your script. See [the schema](src/scene/schema.ts) and [development notes](DEVELOPMENT.md).
 
 ## Find the file you want to edit
 
@@ -20,7 +20,7 @@ Run `npm run scene` to render `episodes/handover.json` to `output/handover.mp4`.
 | Classic body, expressions and jackets | [Actor](src/characters/Actor.tsx) · [Head](src/characters/Head.tsx) · [Wardrobe](src/characters/wardrobe.ts) |
 | Locations | [Lighthouse pier](src/scenes/LighthousePier.tsx) · [Pine valley](src/scenes/PineValley.tsx) · [Night skyline](src/scenes/NightSkyline.tsx) · [Market, day and dusk](src/scenes/Market.tsx) |
 | Light, sky and moving details | [Shared scenery](src/scenes/shared.tsx) · [Atmosphere](src/scenes/Atmosphere.tsx) |
-| AI instructions, pacing and API calls | [Director](src/ai/director.mjs) · [Providers](src/ai/providers.mjs) |
+| AI instructions, pacing and API calls | [Director](src/ai/director.mjs) · [Script splitting](src/ai/script.mjs) · [Providers](src/ai/providers.mjs) |
 | Character gestures and footsteps | [Movement](src/animation/Movement.ts) · [Walk](src/animation/walk.ts) |
 | Narration, download and word timestamps | [Kokoro](src/audio/kokoro.mjs) |
 | Cue rules, effects and mix | [Effects](src/audio/effects.mjs) · [Mix and timing](src/audio/score.mjs) |
@@ -59,7 +59,7 @@ Run `npm ci` again whenever dependencies change. For everyday use, launch with `
 4. For a reveal, type “I found the key!” and put “GOLD” in Top label. Choose Ding and set **Label & effect timing** to **4 · key!**. The label appears and the sound starts on that word. Selecting a word replaces automatic movement sounds with one accent on that shot. Editing the line resets its word selection.
 5. Choose **Build audio for preview** after a change, or go straight to **Export MP4**. Export prepares any missing audio first. Save the project to keep the timing and settings. Older projects stay silent until you enable sound.
 
-For a prompt-driven film, open **AI director**, connect a provider, write the prompt and select **Narration + synced captions + effects** under **Story audio**. Click **Generate storyboard**. The editor builds the sound and captions as soon as a valid storyboard arrives. Review it, make any edits and export. Select **Use current settings** to keep a previously chosen voice and mix.
+For a video from your own script, see **Turn a script into a video** below. The editor builds its sound and captions as soon as the scenes arrive.
 
 ### What runs locally
 
@@ -79,15 +79,18 @@ For a prompt-driven film, open **AI director**, connect a provider, write the pr
 6. Click **Save project** and choose a new JSON file. Reopen it later using **Open project**. The file stores the edited episode, including costume choices and frame counts. It excludes login details and the generation prompt. Save before replacing a storyboard.
 7. Choose **540p** to test or **1080p** for a final 1080 × 1920 render. Click **Export MP4** and choose a fresh filename. Leave the app open until it confirms completion.
 
-## Generate a new storyboard
+## Turn a script into a video
 
-Open **AI director**. Choose a supported provider, enter a model ID that accepts structured JSON, and enter your own API key. Use key keeps the credential for this session. Generate is the first live connection check. Choose a lead, first location and duration of 5–120 whole seconds. Enter a short story and click **Generate storyboard**.
+Open **AI director**. Choose a provider, enter a model ID that supports structured JSON output, enter your own API key and click **Use key**. Paste your whole script, up to 12,000 characters, and click **Create scenes**. Write the scenes in order with the surroundings and what happens:
 
-Example prompt for 60 seconds
+> Scene 1: a busy market. Kit walks up to a fruit seller.
+> Narrator: Kit only wanted one apple.
+> (The seller hands him the apple.)
+> Kit says: "Thanks!"
 
-> Avi hears three beeps from the lighthouse. Luna finds a clue in the pines. Follow them up to the city roof, where Echo is trying to wish the moon a happy birthday. Keep the dialogue short and give the ending a visual punch line.
+Your wording is kept exactly. The narrator reads it unless the script says a character speaks. Labels are optional; plain prose is read as narration. Each scene lasts as long as its line and actions need, up to two minutes in total. Characters and places currently come from the built-in cast and sets, and the notes above the storyboard list anything that had no match or was left out.
 
-The director requests roughly one shot per three seconds. Actual model output can vary. The app enforces the chosen runtime. The provider receives your prompt, instructions and selected settings, and API charges may apply. If it refuses, truncates the answer or returns an invalid plan, the editor keeps the old project. Check model access and try a shorter story before spending another call. Clear your key in the director panel with **Forget key**.
+Click a scene to change its location, camera, speaker, lighting or line, or to remove an action. The script goes to the chosen provider, and API charges may apply. If the answer is unusable the editor keeps the old project. Clear your key with **Forget key**.
 
 ### Add a costume or a set
 
