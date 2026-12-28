@@ -1,33 +1,15 @@
-import { z } from 'zod';
-import { moods } from '../scene/schema.ts';
+import type { z } from 'zod';
 import { outlook } from './data/outlook.ts';
 import type { PlacedInput } from './parts/index.ts';
 import { hash, random, type Random } from './random.ts';
+import { grounds, requestSchema, rooms, styles, type contents, type PlaceRequest } from './request.ts';
 import { placeSchema, type Place, type PlaceInput } from './schema.ts';
+export { grounds, rooms, styles } from './request.ts';
 
 // Builds a new place from a short request. The same request always gives the
 // same place, so a location in a story stays identical on every visit.
-export const rooms = ['bedroom', 'living_room', 'kitchen', 'dining_room', 'office', 'library', 'shop', 'cafe', 'classroom', 'canteen', 'hallway', 'clinic', 'storeroom'] as const;
-export const grounds = ['street', 'shopping_street', 'park', 'garden'] as const;
-export const styles = ['cozy', 'modern', 'old', 'bright', 'dark'] as const;
-// Things a request may ask for by name.
-export const contents = [
-  'bed', 'nightstand', 'wardrobe', 'sofa', 'armchair', 'tv', 'bookshelf', 'desk', 'computer_desk', 'cabinet', 'kitchen_units', 'fridge', 'lockers', 'counter', 'goods_shelf', 'mirror', 'radiator', 'plant',
-  'floor_lamp', 'bin', 'window', 'picture', 'poster', 'notice_board', 'chalkboard', 'whiteboard', 'menu', 'clock', 'sign', 'wall_shelf', 'table', 'round_table', 'school_desks', 'rug', 'pendant_lamps', 'ceiling_panels', 'string_lights',
-  'bench', 'tree', 'blossom_tree', 'autumn_tree', 'flowers', 'bush', 'street_lamp', 'car', 'market_stall', 'crossing', 'post_box', 'pond', 'fence', 'stop_sign',
-] as const;
+
 type Item = (typeof contents)[number];
-export const requestSchema = z.strictObject({
-  kind: z.enum([...rooms, ...grounds]),
-  size: z.enum(['small', 'medium', 'large']).default('medium'),
-  style: z.enum(styles).default('cozy'),
-  contents: z.array(z.enum(contents)).max(16).default([]), // added to what the kind always has
-  without: z.array(z.enum(contents)).max(16).default([]),
-  name: z.string().max(22).default(''), // written on a sign, where the place has one
-  mood: z.enum(moods).optional(),
-  seed: z.int().min(0).max(9999).default(0),
-});
-export type PlaceRequest = z.input<typeof requestSchema>;
 
 const looks = {
   cozy: { walls: ['#e6d3ad', '#d9b48f', '#b9c4a6'], wainscot: '#f1e8d4', wood: ['#a9713f', '#8a5a35'], accent: ['#b8473f', '#d08a3c', '#43788a'], floor: '#a86f3f', trim: '#f7f1e3', finish: 'plaster' },
@@ -177,7 +159,7 @@ function room(q: z.infer<typeof requestSchema>, r: Random): Partial<PlaceInput> 
       const round = item === 'round_table';
       parts.push({ part: 'table', id, round, size: round ? [1.8, 1.8] : [1.7, 2.6], color: look.wood, at: [x, 0, at], things: round ? ['mug', 'cake'] : [kind === 'library' ? 'books' : 'bowl'], seed: r.int(0, 999) });
       for (const s of [-1, 1]) if (round || Math.abs(x - 1.5) > 0) parts.push({ part: 'chair', id: id + (s < 0 ? '_seat_1' : '_seat_2'), color: look.wood, turn: s < 0 ? 0 : 180, at: [x, 0, at + s * (round ? 1.35 : 1.75)] });
-    } else if (item === 'school_desks')
+    } else if (item === 'school_desks' && !n)
       for (const [j, at] of [-4.7, -6.9].entries())
         for (const [i, x] of [-W / 2 + 1.5, -W / 2 + 3.7, W / 2 - 3.7, W / 2 - 1.5].entries()) {
           parts.push({ part: 'desk', color: look.wood, at: [x, 0, at], turn: 180, things: r.chance(0.6) ? ['books'] : ['papers'], seed: r.int(0, 999) });
@@ -198,6 +180,8 @@ function room(q: z.infer<typeof requestSchema>, r: Random): Partial<PlaceInput> 
   return { indoor: true, haze: wants.includes('ceiling_panels') ? 3 : 1, mood: q.mood ?? (kind === 'bedroom' || kind === 'living_room' || q.style === 'dark' ? 'lamp' : wants.includes('ceiling_panels') ? 'corridor' : 'sunny'), parts };
 }
 
+// Half the width and depth of the wider outdoor things, foliage included.
+const halves: Partial<Record<Item, [number, number]>> = { bench: [2.2, 1], blossom_tree: [6, 6], tree: [3.9, 3.9], autumn_tree: [4, 4], flowers: [1.4, 0.6], bush: [1.2, 1.1], market_stall: [2, 1.3], pond: [2.9, 2.9], table: [1.6, 0.9] };
 function ground(q: z.infer<typeof requestSchema>, r: Random): Partial<PlaceInput> {
   const paints = { cozy: ['#d8cdb2', '#aebba4', '#c9a07e'], modern: ['#e4e6e2', '#b9c6cc', '#d0cbc0'], old: ['#a9987c', '#8f9a8a', '#b08a6a'], bright: ['#f0c96a', '#8fcfc4', '#f0a795'], dark: ['#7d8791', '#8a7a82', '#73827c'] }[q.style];
   const roofs = q.style === 'bright' ? ['#c25a42', '#3f7f86'] : ['#565560', '#6a4a44', '#4f5a66'];
@@ -245,7 +229,7 @@ function ground(q: z.infer<typeof requestSchema>, r: Random): Partial<PlaceInput
     for (const x of [-3.4, 3.6]) parts.push({ part: 'flowers', at: [x, 0, back + 7.6], size: [3, 1], seed: Math.round(x + 9) });
   }
   // Things asked for, from the middle of the view outward.
-  const places: [number, number][] = paved ? [[-3.9, -2.8], [3.9, -2.8], [-7, 0.6], [7, 0.4], [-11, -2.6], [11, -2.6], [-13, 0.6], [14, 0.6]] : [[0.4, -4.6], [-3.9, -3.4], [4.3, -3.2], [-6, 0.5], [6.4, 0.4], [-8.4, -3], [9, -3], [-9, 4]];
+  const places: [number, number][] = paved ? [...((q.kind === 'street' ? [[-1.5, -4.1], [2.9, -4.3]] : []) as [number, number][]), [-4.9, -2.8], [4.9, -2.8], [-7, 0.6], [7, 0.4], [-11, -2.6], [11, -2.6], [-13, 0.6], [14, 0.6]] : [[0.4, -4.6], [-3.9, -3.4], [4.3, -3.2], [-6, 0.5], [6.4, 0.4], [-8.4, -3], [9, -3], [-9, 4]];
   let at = 0;
   for (const item of wants) {
     const make: Partial<Record<Item, PlacedInput>> = {
@@ -256,8 +240,15 @@ function ground(q: z.infer<typeof requestSchema>, r: Random): Partial<PlaceInput
     if (item === 'car') parts.push({ part: 'car', at: paved ? [3 + at * 6, -0.14, 5] : [9 + at * 6, 0, -8], color: r.pick(['#c8443c', '#4d8a66', '#7a4a8f']), seed: at });
     const record = make[item];
     if (!record || at >= places.length) continue;
-    const [x, z] = places[at++];
-    parts.push({ ...record, at: [x, 0, z - (item === 'blossom_tree' || item === 'pond' ? 1.6 : 0)], seed: at } as PlacedInput);
+    if (item === 'pond' && paved) continue;
+    let [x, z] = places[at++];
+    // Keep it out of the acting area: sideways on a pavement, back on grass.
+    const [w, d] = halves[item] ?? [0.8, 0.8];
+    if (z + d > -2.7 && Math.abs(x) - w < 2.7) {
+      if (paved) x = (x < 0 ? -1 : 1) * (2.8 + w);
+      else z = -2.8 - d;
+    }
+    parts.push({ ...record, at: [x, 0, z], seed: at } as PlacedInput);
   }
   for (const turn of [0, 90, 180, 270]) {
     const a = (turn * Math.PI) / 180;

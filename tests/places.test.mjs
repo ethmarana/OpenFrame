@@ -5,6 +5,11 @@ import { generate, grounds, rooms, styles } from '../src/places/generate.ts';
 import { partNames, parts, placedSchema } from '../src/places/parts/index.ts';
 import { measure, stage } from '../src/places/stage.ts';
 import { layers } from '../src/places/builder.ts';
+import { requestSchema, contents } from '../src/places/request.ts';
+import { random } from '../src/places/random.ts';
+import { compile } from '../src/scene/compile.ts';
+import { checkAny } from '../src/scene/project.ts';
+import { locations, placeNames } from '../src/timeline.ts';
 
 const staged = (place) => stage(place, place.view && setOf(place.view.set));
 
@@ -89,4 +94,50 @@ test('the generator repeats itself exactly and always gives a usable place', () 
 test('the list for the AI is short', () => {
   assert.equal(placeList().length, placeIds.length);
   assert.ok(JSON.stringify(placeList()).length < 9000);
+});
+
+test('every built place is a location with a name', () => {
+  for (const id of placeIds) assert.ok(locations.includes(id) && placeNames[id], id);
+});
+
+test('any valid request can be drawn', () => {
+  const r = random('requests');
+  for (let i = 0; i < 120; i++) {
+    const list = (n) => Array.from({ length: r.int(0, n) }, () => r.pick(contents));
+    const request = { kind: r.pick([...rooms, ...grounds]), size: r.pick(['small', 'medium', 'large']), style: r.pick(styles), contents: list(16), without: list(4), name: 'NAME', seed: i };
+    requestSchema.parse(request);
+    assert.deepEqual(placeProblems(generate(request)), [], JSON.stringify(request));
+  }
+});
+
+const scene = (shots, more = {}) => ({
+  version: 2, title: 'Places', cast: [{ id: 'dino', model: 'dino' }], ...more,
+  shots: shots.map((s) => ({ frames: 60, ...s })),
+});
+test('a shot can use a place made for the project and stand people at its spots', () => {
+  const project = checkAny(scene(
+    [{ location: 'lab', characters: [{ id: 'dino', at: 'left' }] }, { location: 'park_bench', characters: [{ id: 'dino', at: 'bench_left' }] }, { location: 'park_bench', characters: [{ id: 'dino', at: 'bench_left', facing: 90 }] }],
+    { places: [{ id: 'lab', request: { kind: 'office', seed: 4 } }] },
+  ));
+  // The file keeps the names; positions are found when it plays.
+  assert.equal(project.shots[1].characters[0].at, 'bench_left');
+  const { shots, issues } = compile(project);
+  assert.deepEqual(issues, []);
+  assert.equal(shots[0].shot.place.name, 'Office');
+  const seat = spotsOf('park_bench').find((s) => s.name === 'bench_left');
+  assert.deepEqual(shots[1].actors.get('dino').position.initial, seat.at);
+  assert.ok(Math.abs(shots[1].actors.get('dino').facing.initial - (seat.facing * Math.PI) / 180) < 1e-9);
+  assert.ok(Math.abs(shots[2].actors.get('dino').facing.initial - Math.PI / 2) < 1e-9);
+});
+
+test('unknown places and spots are explained, and never stop a scene from compiling', () => {
+  const problem = (shots, more) => () => checkAny(scene(shots, more));
+  assert.throws(problem([{ location: 'moonbase' }]), /Shot 1: there is no place called "moonbase"/);
+  assert.throws(problem([{ location: 'park', characters: [{ id: 'dino', at: 'moon' }] }]), /cannot stand at "moon"\. Spots here: .*by_trunk/);
+  assert.throws(problem([{ location: 'harbor', characters: [{ id: 'dino', at: 'left' }] }]), /no named spots/);
+  assert.throws(problem([{ location: 'park' }], { places: [{ id: 'park', request: { kind: 'garden' } }] }), /Two places are called "park"/);
+  const place = { id: 'x', name: 'X', about: 'x', indoor: true, mood: 'lamp', view: { set: 'nowhere' } };
+  assert.throws(problem([{ location: 'x' }], { places: [{ id: 'x', place }] }), /cannot be built/);
+  const { shots } = compile({ ...checkAny(scene([{ location: 'park' }])), shots: [{ ...checkAny(scene([{ location: 'park' }])).shots[0], location: 'gone', characters: [{ id: 'dino', at: 'moon' }] }] });
+  assert.deepEqual(shots[0].actors.get('dino').position.initial, [0, 0, 0]);
 });

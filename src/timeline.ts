@@ -9,7 +9,8 @@ export const MAX_SHOTS = 60;
 export const MIN_SHOT = 15;
 export const MIN_CUT = 6; // shortest shot inside a running sentence
 export const actors = ['avi', 'echo', 'luna', 'kit', 'milo', 'chef', 'dino'] as const;
-export const locations = ['harbor', 'pines', 'roof', 'square', 'sunset', 'bakery'] as const;
+export const locations = ['harbor', 'pines', 'roof', 'square', 'sunset', 'bakery', 'street', 'shops', 'park', 'park_bench', 'school_front', 'town_above', 'school_corridor', 'school_lockers', 'classroom', 'classroom_board', 'kitchen', 'living_room', 'stairs', 'bedroom', 'cafe'] as const;
+export const moods = ['sunny', 'golden', 'lamp', 'moonlight', 'overcast', 'corridor', 'void'] as const;
 export const actions = [
   'idle',
   'walk',
@@ -31,6 +32,21 @@ export const placeNames = {
   harbor: 'Lighthouse pier',
   pines: 'Pine valley',
   bakery: 'Corner bakery',
+  street: 'Town street',
+  shops: 'Shopping street',
+  park: 'Maple Park',
+  park_bench: 'Park bench',
+  school_front: 'School entrance',
+  town_above: 'Town from above',
+  school_corridor: 'School corridor',
+  school_lockers: 'School lockers',
+  classroom: 'Classroom',
+  classroom_board: 'Classroom board',
+  kitchen: 'Family kitchen',
+  living_room: 'Living room',
+  stairs: 'House stairs',
+  bedroom: 'Bedroom',
+  cafe: 'Corner cafe',
 };
 
 export const effects = ['auto', 'none', 'pop', 'ding', 'boing', 'thump', 'whoosh'] as const;
