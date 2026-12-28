@@ -560,7 +560,8 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
     }
     // What leaves a throwing hand flies to its target. A character catches it.
     function launch(who: string, f: number, target?: Vec | string) {
-      const found = [...objects].find(([, o]) => o.holds.at(-1)!.holder === who);
+      // Only what can be seen in the hand, the last thing picked up first.
+      const found = [...objects].filter(([, o]) => o.holds.at(-1)!.holder === who && !o.holds.at(-1)!.worn && valueAt(o.visible, f)).sort((a, b) => b[1].holds.at(-1)!.start - a[1].holds.at(-1)!.start || 0)[0];
       const at = pointAt(actors.get(who)!.position, f);
       const angle = final(actors.get(who)!.facing);
       const catcher = typeof target === 'string' && actors.has(target) ? target : undefined;

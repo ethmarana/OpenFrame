@@ -444,3 +444,15 @@ test('people at work, at tables, giving, throwing and walking behave in random s
   assert.ok(sum('use', 'through', 'crowded') <= 12, left.join('\n'));
   assert.ok(sum('covered', 'unseen', 'cut') <= 40, JSON.stringify(count));
 });
+test('a throw lets go of what can be seen, and it stays where it lands', () => {
+  const things = [{ id: 'apple', prop: 'apple', holder: 'a' }, { id: 'ball', prop: 'ball', holder: 'a' }];
+  const s = compile(make(things, [
+    { location: 'park', frames: 90, events: [{ do: 'set', target: 'apple', visible: false }, { do: 'act', who: 'a', action: 'throw', target: [2, 0, 2.5] }] },
+    { location: 'park', characters: [{ id: 'a' }] },
+  ]));
+  const [end, later] = [89, 130].map((f) => evaluate(s, f).objects.find((o) => o.id === 'ball').at);
+  assert.ok(Math.hypot(end[0] - 2, end[2] - 2.5) < 0.6, String(end));
+  assert.deepEqual(end, later);
+  assert.deepEqual(evaluate(s, 89).actors[0].held, []);
+  assert.deepEqual(defectsOf(s), []);
+});
