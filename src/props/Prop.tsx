@@ -4,6 +4,8 @@ import {
   CanvasTexture,
   ConeGeometry,
   CylinderGeometry,
+  ExtrudeGeometry,
+  Shape,
   SphereGeometry,
   SRGBColorSpace,
   TorusGeometry,
@@ -16,12 +18,43 @@ import type { Part, PropItem } from '../library/schema';
 type Vec = [number, number, number];
 const radians = (turn: Vec = [0, 0, 0]) => turn.map((d) => (d * Math.PI) / 180) as Vec;
 
+// Flat outlines around the middle.
+function outlineOf(shape: 'wedge' | 'heart' | 'star', w: number, h: number) {
+  const s = new Shape();
+  if (shape === 'wedge') s.moveTo(-w / 2, -h / 2).lineTo(w / 2, -h / 2).lineTo(0, h / 2);
+  else if (shape === 'star')
+    for (let i = 0; i < 10; i++) {
+      const a = (i * Math.PI) / 5 + Math.PI / 2,
+        r = i % 2 ? 0.25 : 0.526;
+      s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r * w, (Math.sin(a) * r - 0.026) * h);
+    }
+  else
+    s.moveTo(0, -0.5 * h)
+      .bezierCurveTo(-0.16 * w, -0.3 * h, -0.5 * w, -0.1 * h, -0.5 * w, 0.2 * h)
+      .bezierCurveTo(-0.5 * w, 0.6 * h, -0.08 * w, 0.6 * h, 0, 0.27 * h)
+      .bezierCurveTo(0.08 * w, 0.6 * h, 0.5 * w, 0.6 * h, 0.5 * w, 0.2 * h)
+      .bezierCurveTo(0.5 * w, -0.1 * h, 0.16 * w, -0.3 * h, 0, -0.5 * h);
+  s.closePath();
+  return s;
+}
 function shapeOf({ shape, size: [w, h, d], round, taper }: Part): BufferGeometry {
   if (shape === 'box') return new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * round);
   // Small round parts need fewer triangles.
   if (shape === 'sphere') return new SphereGeometry(0.5, ...(Math.max(w, h, d) > 0.3 ? [32, 20] : [18, 12])).scale(w, h, d);
   if (shape === 'cone') return new ConeGeometry(0.5, 1, 32).scale(w, h, d);
   if (shape === 'cylinder') return new CylinderGeometry(0.5 * taper, 0.5, 1, 40).scale(w, h, d);
+  if (shape === 'wedge' || shape === 'heart' || shape === 'star') {
+    // Rounded edges stay inside the stated size.
+    const edge = Math.min(w, h, d) * Math.min(0.45, round);
+    return new ExtrudeGeometry(outlineOf(shape, w - 2 * edge, h - 2 * edge), {
+      depth: d - 2 * edge,
+      curveSegments: 14,
+      bevelEnabled: edge > 0,
+      bevelSize: edge,
+      bevelThickness: edge,
+      bevelSegments: 4,
+    }).translate(0, 0, edge - d / 2);
+  }
   // A ring lies flat. Its height is the thickness of the tube.
   const tube = Math.min(h, w * 0.45) / 2;
   return new TorusGeometry(w / 2 - tube, tube, 12, 40).rotateX(Math.PI / 2).scale(1, 1, d / w);

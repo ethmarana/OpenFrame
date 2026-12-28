@@ -44,6 +44,13 @@ test('hats cover the hair above their edge', () => {
           if (y > brim + 0.01) assert.ok(y < brim + 0.12 && Math.hypot(x, z) < 0.65, [hat, style, x, y, z].join(' '));
         }
 });
+test('long hair lies over a hood', () => {
+  const look = plain('long');
+  const p = hairOf({ ...look, top: { ...look.top, style: 'hoodie' } }).attributes.position.array;
+  // The hood reaches 0.78 behind the middle, below the neck.
+  for (let i = 0; i < p.length; i += 3)
+    if (p[i + 1] < -0.56 && p[i + 1] > -1 && p[i + 2] < 0) assert.ok(p[i + 2] < -0.75, String(p[i + 2]));
+});
 test("Dino's hair is short: it ends above the shoulders", () => {
   const p = underHat(() => 0.3, '#111111').attributes.position.array;
   let low = 0;
