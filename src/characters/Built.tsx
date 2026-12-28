@@ -180,7 +180,7 @@ export function BuiltTorso({ look, cloth, stride, lap = 0, rise = 0 }: { look: L
         </group>
       )}
       {parts.skirt && (
-        <mesh castShadow receiveShadow geometry={parts.skirt} position={[0, (open ? -0.96 : -0.86) + (rise - 0.08) * over90, 0]} rotation={[-lap, 0, 0]} scale={[1, 1, 1 + 0.42 * stride]}>
+        <mesh castShadow receiveShadow geometry={parts.skirt} position={[0, (open ? -0.96 : -0.86) + (rise - 0.08) * over90, 0]} rotation={[-lap, 0, 0]} scale={[1, 1, 1 + 0.62 * stride]}>
           <meshStandardMaterial map={cloth.bottom} roughness={0.92} side={2} />
         </mesh>
       )}
