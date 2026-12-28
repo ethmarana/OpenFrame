@@ -59,16 +59,16 @@ export const nature = {
       }
       if (p.kind === 'bare') return;
       if (!wide || b.low) tips.push([lean, h * 0.88, 0], [lean, h * 0.68, 0]);
-      const size = h * (wide ? 0.115 : tall ? 0.14 : 0.155) * (b.low ? 1.45 : 1);
+      const size = h * (wide ? 0.125 : tall ? 0.14 : 0.155) * (b.low ? 1.45 : 1);
       const clumps: { at: Vec; r: Vec }[] = [];
       for (const [i, tip] of tips.entries())
-        for (const k of seq(b.low ? 1 : wide ? 3 : 1)) {
+        for (const k of seq(b.low ? 1 : wide ? 2 : 1)) {
           const s = size * r.between(0.78, 1.2) * (k ? 0.72 : 1),
             jump = () => r.between(-1, 1) * size * 1.25;
           const at: Vec = k ? [tip[0] + jump(), tip[1] + r.between(-0.45, 0.9) * size, tip[2] + jump()] : tip,
             radius: Vec = [s * 1.12, s * 0.86, s * 1.12];
           clumps.push({ at, r: radius });
-          b.ball('leaf', tints[(i + k) % 3], radius, at, { detail: b.low ? 1 : wide ? 3 : 2, dent: 0.13, dark: 0.5 });
+          b.ball('leaf', tints[(i + k) % 3], radius, at, { detail: b.far ? 0 : b.low ? 1 : 2, dent: 0.13, dark: 0.5 });
         }
       if (b.low) return;
       // Loose leaves break up the outline.
@@ -105,7 +105,7 @@ export const nature = {
       for (const i of seq(16)) {
         const a = i * 2.4,
           k = i / 16;
-        b.ball('paint', p.flowers, [0.075, 0.075, 0.075], [Math.sin(a) * p.size * (0.72 - k * 0.45), p.size * (0.25 + k * 0.52), Math.cos(a) * p.size * (0.66 - k * 0.42)], { detail: 1 });
+        b.ball('paint', p.flowers, [0.075, 0.075, 0.075], [Math.sin(a) * p.size * (0.72 - k * 0.45), p.size * (0.25 + k * 0.52), Math.cos(a) * p.size * (0.66 - k * 0.42)], { detail: 0 });
       }
   }),
   hedge: part('A clipped hedge along x', { length: length(6, 0.5, 60), height: length(1.3, 0.3, 6), depth: length(0.9, 0.3, 4), color: color('#3f7a3f') }, (b, p) => {
@@ -141,7 +141,7 @@ export const nature = {
       const x = b.rand.between(-0.5, 0.5) * (w - 0.2),
         at = b.rand.between(-0.5, 0.5) * (d - 0.2),
         h = b.rand.between(0.22, 0.45);
-      b.ball('paint', p.colors[i % p.colors.length], [0.1, 0.06, 0.1], [x, y + h, at], { detail: b.low ? 0 : 1 });
+      b.ball('paint', p.colors[i % p.colors.length], [0.1, 0.06, 0.1], [x, y + h, at], { detail: 0 });
       if (b.low) continue;
       for (const s of sides) blades.push({ points: [[x - 0.05, y, at], [x + 0.05, y, at + 0.03], [x + s * 0.12, y + h * 0.95, at + s * 0.06]] as Vec[], normal: [0, 1, 0.3] as Vec, color: i % 2 ? '#4c8a3f' : '#6aa552' });
     }
@@ -187,7 +187,7 @@ export const nature = {
           v = b.rand.between(0.1, 0.6),
           y = h * Math.sqrt(Math.max(0, 1 - u * u - v * v)) - 0.4,
           s = b.rand.between(1.4, 2.6);
-        b.ball('leaf', k % 2 ? '#4f8a4b' : '#5d9a55', [s, s * 1.15, s], [x + u * w, y + s * 0.7, at + v * p.depth], { detail: 1, dent: 0.1, dark: 0.4 });
+        b.ball('leaf', k % 2 ? '#4f8a4b' : '#5d9a55', [s, s * 1.15, s], [x + u * w, y + s * 0.7, at + v * p.depth], { detail: 0, dent: 0.1, dark: 0.4 });
       }
     }
   }),

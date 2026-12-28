@@ -40,8 +40,8 @@ function pane(b: Builder, [w, h]: [number, number], at: Vec, look: { trim: strin
       b.box('wood', '#5a3823', [w + 0.2, 0.26, 0.34], [0, -0.42, 0.22]);
       for (const k of seq(9)) {
         const x = (k / 8 - 0.5) * w;
-        b.ball('leaf', '#4f8f49', [0.12, 0.12, 0.13], [x, -0.12, 0.24], { detail: 1 });
-        b.ball('paint', ['#e0574f', '#f6d35e', '#f3a5c0'][k % 3], [0.075, 0.075, 0.075], [x + 0.05, -0.02, 0.32], { detail: 1 });
+        b.ball('leaf', '#4f8f49', [0.12, 0.12, 0.13], [x, -0.12, 0.24], { detail: 0 });
+        b.ball('paint', ['#e0574f', '#f6d35e', '#f3a5c0'][k % 3], [0.075, 0.075, 0.075], [x + 0.05, -0.02, 0.32], { detail: 0 });
       }
     }
   });
