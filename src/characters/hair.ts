@@ -332,12 +332,13 @@ export function styleLocks(style: Look['hair']['style'], length = 1, volume = 1,
       if (style === 'bun')
         for (let i = 0; i < 14; i++) {
           const t = (i / 14) * Math.PI * 2;
-          const c: Vec = [0, 0.6, -0.42];
+          const r = 0.215 * v,
+            c: Vec = [0, 0.6 + 0.4 * (v - 1), -0.42 + 0.2 * (v - 1)];
           list.push({
             width: 0.1, thick: 0.6, blunt: 0.4, steps: 9,
             path: (u) => {
               const q = t + u * 2.2, e = -0.9 + u * 2.3;
-              return add(c, [Math.cos(q) * Math.cos(e) * 0.215, Math.sin(e) * 0.18, Math.sin(q) * Math.cos(e) * 0.215]);
+              return add(c, [Math.cos(q) * Math.cos(e) * r, Math.sin(e) * r * 0.84, Math.sin(q) * Math.cos(e) * r]);
             },
             face: (p) => unit(add(p, c, -1)),
           });
@@ -472,7 +473,7 @@ export function hairMesh(locks: Lock[], low: ((a: number) => number) | null, col
 }
 
 // Where each hat's edge sits on the head.
-export const brims: Record<string, number> = { cap: 0.3, beanie: 0.2, police: 0.34, sunhat: 0.3 };
+export const brims: Record<string, number> = { cap: 0.3, beanie: 0.2, police: 0.34, sunhat: 0.3, hardhat: 0.3 };
 
 export function hairOf(look: Look) {
   const { style, color, streak, length, volume } = look.hair;
@@ -523,7 +524,7 @@ export function beardMesh(kind: 'mustache' | 'full', color: string) {
         thick: 0.6,
         path: (u) => {
           const p = at(d * (0.012 + 0.2 * u + 0.018 * i * u), -0.142 - 0.007 * i - 0.05 * u * u * (1 + i * 0.12) + 0.012 * Math.sin(Math.PI * u));
-          return add(p, outward(p), 0.012 + 0.02 * Math.sin(Math.PI * u));
+          return add(p, outward(p), -0.012 + 0.018 * Math.sin(Math.PI * u)); // roots under the skin, so no air shows in profile
         },
       });
   if (kind === 'full')
@@ -537,7 +538,7 @@ export function beardMesh(kind: 'mustache' | 'full', color: string) {
           root: 0.12,
           path: (u) => {
             const p = at(a + 0.08 * wild(s + 1) * u, high + (low - high) * u);
-            return add(p, outward(p), 0.0 + 0.055 * Math.sin(Math.PI * Math.min(1, u * 1.1) * 0.8));
+            return add(p, outward(p), -0.045 + 0.085 * Math.sin(Math.PI * Math.min(1, u * 1.1) * 0.8));
           },
         });
       });

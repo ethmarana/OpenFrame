@@ -7,13 +7,13 @@ export const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a color like #43a8
 export const hairStyles = [
   'bald', 'buzz', 'fringe', 'short', 'messy', 'spiky', 'swept', 'curly', 'bob', 'long', 'ponytail', 'pigtails', 'bun',
 ] as const;
-export const headwearKinds = ['dino', 'cap', 'beanie', 'police', 'headphones', 'bow', 'headband', 'sunhat'] as const;
+export const headwearKinds = ['dino', 'cap', 'beanie', 'police', 'headphones', 'bow', 'headband', 'sunhat', 'hardhat'] as const;
 export const topStyles = ['tee', 'shirt', 'sweater', 'hoodie', 'blazer', 'jacket', 'vest'] as const;
 export const patterns = ['plain', 'plaid', 'stripes', 'dots', 'stars', 'knit', 'denim'] as const;
 export const prints = ['none', 'star', 'heart', 'bolt', 'flower', 'planet', 'smile', 'band', 'text'] as const;
 export const bottomStyles = ['trousers', 'shorts', 'skirt', 'overalls'] as const;
 export const shoeStyles = ['sneakers', 'boots', 'formal', 'slippers'] as const;
-export const accessoryKinds = ['apron', 'backpack', 'badge', 'belt', 'earrings', 'necklace', 'radio', 'scarf', 'watch'] as const;
+export const accessoryKinds = ['apron', 'backpack', 'badge', 'belt', 'earrings', 'necklace', 'radio', 'scarf', 'watch', 'coat', 'hivis', 'patches', 'shawl', 'stethoscope'] as const;
 
 // Names a scene can use for a face. The first three are what scenes accept today.
 export const faceExpressions = [
