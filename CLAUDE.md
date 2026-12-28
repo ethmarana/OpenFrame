@@ -34,26 +34,33 @@ script says so.
 **No API key required.** The default is the Claude Code or Codex the user is
 already signed in to. Provider API keys stay optional.
 
-**Visual target.** `references/style_target/` holds frames from the target
-video. Match its production quality and pacing:
-- About one cut per second, with many inserts of hands, objects, phones and photos
-- One bold uppercase word at a time, with key words colored by meaning
-- Dark, warm, directional light with glow, soft shadows and shallow focus
-- Characters with detailed hair, illustrated faces and textured clothing
-- Rooms filled with detailed, textured objects
-- Readable acting: gripping, reacting, looking
+**Visual target.** `references/style_target/` holds frames from four videos.
+DEVELOPMENT.md describes them under "Visual target". The three town videos
+(`lollipop_town`, `friday_loop`, `reaper`) are the everyday target. `closet/` is
+the stretch target for detail. Shared qualities:
+- A cut about every second, with inserts of hands, objects, clocks, notes and screens
+- One to three bold uppercase words at a time, key words colored by meaning
+- Light with a clear mood per place: sunny street, warm lamp, moonlight, gray void
+- Blocky bodies with smooth rounded heads, layered hair and simple drawn faces
+- Complete places with real depth: streets, school, house, park
+- Strong expression changes, and reactions held in close-up
 
-Match the style, not the content. Never copy that creator's characters, story
-or watermark.
+Match the style, not the content. Never copy those creators' characters,
+stories, logos or watermarks.
 
-**Models.** The user supplies the main characters as imported 3D models (GLB or
-GLTF). Use those first. Only when the library lacks something may the AI create
-it, as validated data, and the result is saved for reuse. Primitives cannot
-reach the target's hair and clothing, so detailed assets are imported. Every
-asset must be the user's own or licensed, with its source recorded.
+**Models.** Claude Code designs and builds the main characters while developing
+OpenFrame, and the user approves each one. They are original, saved in the
+library and used first. While making a video, the AI may create a model only
+when the library lacks something, as validated data, and the result is saved
+for reuse. Importing GLB or GLTF files stays supported. Every outside asset
+must be the user's own or licensed, with its source recorded.
 
-**Voice.** The narrator in the target video is unidentified. Do not guess a
-name. Do not clone a real person's voice without their permission.
+**Voice.** On hold until the user brings it up. Do not change the narrator,
+the voice model or the voice choices, and do not ask about them. Never clone a
+real person's voice without their permission.
+
+**Old samples.** Deleted at the user's request. Do not restore them. Saved
+version 1 projects must still open, but their look may change.
 
 **Order of work.** Follow the roadmap in DEVELOPMENT.md, not section 21.
 
@@ -69,8 +76,8 @@ and briefs are in DEVELOPMENT.md under "Parallel work plan".
 - Run at most three building agents at once, and only on packages whose
   dependencies are merged. Every agent uses the user's plan limits.
 - Own all shared files. Decide contract changes; agents only request them.
-- Merge one package at a time. After each merge run the checks and the old
-  project comparison, and look at a rendered preview yourself. An agent's
+- Merge one package at a time. After each merge run the checks and the
+  comparison, and look at a rendered preview yourself. An agent's
   report is not proof.
 - Update DEVELOPMENT.md, push, and tell the user what works and what does not.
 
@@ -327,7 +334,7 @@ hardcoded scene components.
 ## 6. Character engine
 
 Keep the Town and Classic characters working as built-in stand-ins.
-Main characters are the user's imported models.
+Main characters are the approved originals in the library.
 
 Target a polished, original, blocky 3D aesthetic with:
 
@@ -919,7 +926,7 @@ eventually becomes too tall to enter his own house."
 OpenFrame should automatically:
 
 1. Keep the user's words and scene order.
-2. Use the user's characters and keep them consistent.
+2. Use the library's main characters and keep them consistent.
 3. Construct the town.
 4. Populate the environment.
 5. Direct multiple characters.

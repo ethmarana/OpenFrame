@@ -11,6 +11,7 @@ import { evaluate } from '../src/scene/evaluate.ts';
 import { migrate } from '../src/scene/migrate.ts';
 import { checkAny, checkScene } from '../src/scene/project.ts';
 import { sceneSchema } from '../src/scene/schema.ts';
+import { short, film, long, treadmill } from './fixtures.mjs';
 
 const load = (n) => JSON.parse(readFileSync(new URL(`../episodes/${n}.json`, import.meta.url)));
 const flat = (x) => JSON.parse(JSON.stringify(x)); // drop the pose helper functions
@@ -38,8 +39,8 @@ const scene = (...args) => compile(checkScene(make(...args)));
 const actor = (snap, id) => snap.actors.find((a) => a.id === id);
 
 test('version 1 projects still load, and match their original poses in the new runtime', () => {
-  for (const name of ['episode01', 'episode02', 'signal', 'loop', 'bakery']) {
-    const ep = checkAny(load(name));
+  for (const project of [short, film, long, treadmill]) {
+    const ep = checkAny(project);
     assert.equal('version' in ep, false);
     const next = sceneSchema.parse(migrate(ep));
     const compiled = compile(next);

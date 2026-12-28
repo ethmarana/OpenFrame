@@ -244,7 +244,7 @@ import {
   splitFrames,
 } from '../src/timeline.ts';
 import { pose } from '../src/animation/Movement.ts';
-import film from '../episodes/signal.json' with { type: 'json' };
+import { film, long } from './fixtures.mjs';
 test('timing clamps to 15 frames per cut, rounds once and only once', () => {
   assert.deepEqual(splitFrames([1, 1, 1], 61), [21, 20, 20]);
   assert.deepEqual(splitFrames([1, 1, 50], 95), [15, 15, 65]);
@@ -281,7 +281,6 @@ test('motions are frame deterministic and jumps land on the floor', () => {
       assert.equal(pose(locate(shots, frames - 1)).altitude, 0);
     }
 });
-import long from '../episodes/loop.json' with { type: 'json' };
 test('the two-minute sample covers every frame, actor, action, scene and camera', () => {
   const film = checked(long);
   assert.equal(duration(film), 3600);
@@ -291,8 +290,8 @@ test('the two-minute sample covers every frame, actor, action, scene and camera'
     assert.equal(index, Math.floor(frame / 90));
     for (const key of Object.keys(sets)) sets[key].add(shot[key]);
   }
-  assert.equal(sets.actor.size, 5);
-  assert.equal(sets.scene.size, 5);
-  assert.equal(sets.action.size, 9);
+  assert.equal(sets.actor.size, 6);
+  assert.equal(sets.scene.size, 6);
+  assert.equal(sets.action.size, 10);
   assert.equal(sets.camera.size, 5);
 });

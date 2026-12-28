@@ -1,6 +1,6 @@
 // Explicit opt-in integration test. The first run fetches the model and both voices.
 import assert from 'node:assert/strict';
-import long from '../episodes/loop.json' with { type: 'json' };
+import { long } from './fixtures.mjs';
 import { prepareAudio } from '../src/audio/score.mjs';
 import { speak } from '../src/audio/kokoro.mjs';
 import { duration, FPS } from '../src/timeline.ts';

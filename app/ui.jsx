@@ -1,4 +1,3 @@
-import bakery from '../episodes/bakery.json';
 import React, { useRef, useState, useEffect, useLayoutEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Player } from '@remotion/player';
@@ -25,8 +24,7 @@ import {
   MIN_SHOT,
   MAX_SHOTS,
 } from '../src/timeline';
-import extended from '../episodes/loop.json';
-import sample from '../episodes/signal.json';
+import { blank } from '../src/blank';
 
 const display = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const count = (n, unit) => n + ' ' + unit + (n === 1 ? '' : 's');
@@ -209,11 +207,11 @@ function Director({ busy, run, accept, close, canReplace, projectAudio }) {
 }
 
 function Studio() {
-  const [ep, setEp] = useState(sample),
+  const [ep, setEp] = useState(blank),
     [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false),
-    [status, say] = useState('Select a shot, then change its cast, motion or setting.');
-  const [target, setTarget] = useState('30'),
+    [status, say] = useState('Click AI director and paste your script to begin.');
+  const [target, setTarget] = useState('5'),
     [quality, qualitySet] = useState('full'),
     [dirty, change] = useState(false);
   const [time, setTime] = useState('3'),
@@ -466,15 +464,8 @@ function Studio() {
       return r;
     });
   }
-  function blank() {
-    if (confirmReplace())
-      replace({
-        title: 'Untitled film',
-        actor: 'avi',
-        scene: 'harbor',
-        voice: null,
-        shots: [{ frames: 90, action: 'idle', camera: 'wide', caption: '', label: '' }],
-      });
+  function startOver() {
+    if (confirmReplace()) replace(blank);
   }
   const secondsField = (
     <label>
@@ -502,32 +493,8 @@ function Studio() {
           OpenFrame<span> / &nbsp; DIRECTOR LAB</span>
         </div>
         <div className="buttons">
-          <button
-            disabled={busy}
-            onClick={() => {
-              if (confirmReplace()) replace(bakery, false);
-            }}
-          >
-            Bakery
-          </button>
-          <button disabled={busy} onClick={blank}>
+          <button disabled={busy} onClick={startOver}>
             New
-          </button>
-          <button
-            disabled={busy}
-            onClick={() => {
-              if (confirmReplace()) replace(sample, false);
-            }}
-          >
-            30s sample
-          </button>
-          <button
-            disabled={busy}
-            onClick={() => {
-              if (confirmReplace()) replace(extended, false);
-            }}
-          >
-            2m sample
           </button>
           <button disabled={busy} onClick={load}>
             Open project

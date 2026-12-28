@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import sample from '../episodes/bakery.json' with { type: 'json' };
+import { treadmill as sample } from './fixtures.mjs';
 import { episodeSchema, audioKey } from '../src/timeline.ts';
 import { STEP_FRAMES, STRIDE, treadmillGait, earnings } from '../src/animation/treadmill.ts';
 import { cuesFor } from '../src/audio/effects.mjs';

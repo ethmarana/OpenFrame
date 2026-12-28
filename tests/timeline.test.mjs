@@ -1,13 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import a from '../episodes/episode01.json' with {type:'json'};
-import b from '../episodes/episode02.json' with {type:'json'};
+import { short as a, film as b } from './fixtures.mjs';
 import {episodeSchema, duration, locate} from '../src/timeline.ts';
 import {walk} from '../src/animation/walk.ts';
 
 test('examples parse and have distinct runtimes', () => {
   assert.equal(duration(episodeSchema.parse(a)),150);
-  assert.equal(duration(episodeSchema.parse(b)),165);
+  assert.equal(duration(episodeSchema.parse(b)),900);
 });
 test('every frame belongs to the intended shot', () => {
   for(let f=0; f<150; f++) {
@@ -18,8 +17,8 @@ test('every frame belongs to the intended shot', () => {
   }
 });
 test('the reveal starts at 90 and ends at 149', () => {
-  assert.equal(locate(a.shots,89).shot.label,'1 WISH');
-  assert.equal(locate(a.shots,90).shot.label,'999 WISHES');
+  assert.equal(locate(a.shots,89).shot.label,'TWO');
+  assert.equal(locate(a.shots,90).shot.label,'THREE');
   assert.equal(locate(a.shots,90).u, 0);
   assert.equal(locate(a.shots,149).u, 1);
   assert.throws(() => locate(a.shots,150));

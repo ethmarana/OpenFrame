@@ -1,11 +1,11 @@
 import { Composition, registerRoot } from 'remotion';
-import first from '../episodes/signal.json';
+import { blank } from './blank';
 import { duration } from './timeline';
 import { renderSchema } from './audio/captions';
 import { assertPlayable } from './scene/project';
 import { Reel } from './Reel';
 
-const defaults = renderSchema.parse(first);
+const defaults = renderSchema.parse(blank);
 
 const Root = () => (
   <Composition
@@ -17,7 +17,7 @@ const Root = () => (
     defaultProps={defaults}
     durationInFrames={duration(defaults)}
     calculateMetadata={({ props }) => {
-      // Remotion merges the default sample into every input. Its version 1 fields
+      // Remotion merges the blank default into every input. Its version 1 fields
       // do not belong in a scene.
       const { scene, actor, ...rest } = props as Record<string, unknown>;
       const episode = renderSchema.parse('version' in props ? rest : props);

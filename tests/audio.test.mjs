@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import film from '../episodes/signal.json' with { type: 'json' };
-import long from '../episodes/loop.json' with { type: 'json' };
+import { film, long } from './fixtures.mjs';
 import { audioKey, checkProject, duration } from '../src/timeline.ts';
 import { wordFrame, captionGroups, renderSchema } from '../src/audio/captions.ts';
 import { fitSpeech, prepareAudio, studioMixer } from '../src/audio/score.mjs';

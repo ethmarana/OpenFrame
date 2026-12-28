@@ -2,6 +2,8 @@
 
 Status: the scene runtime and the script pipeline are done (2026-12-28). Next is the foundation in the parallel work plan, then roadmap step 2. The audit sections below describe commit `418b550`, before that work.
 
+The old sample projects, their demo scripts and the example compositions were deleted on 2026-12-28. Tests use the small projects in `tests/fixtures.mjs`; `episodes/handover.json` is the test scene. Results below that name old episodes predate this.
+
 ## Scene runtime (step 1)
 
 ```
@@ -148,22 +150,32 @@ Limited comparison: its `SKILL.md`, QA script and part of the pipeline doc and h
 
 ## Visual target
 
-Set by the owner on 2026-12-28. Frames are in `references/style_target/` (local only, never committed). The clip carries the watermark @tsumazi and was posted by @stickman.deadzone.
+Set by the owner on 2026-12-28 from four videos. Contact sheets are in `references/style_target/` (local only, never committed). Timings come from an automatic cut count, so treat them as approximate. Audio was not assessed.
 
-| | Target video | OpenFrame now |
+| File | Length | Cuts | Median shot | What it shows |
+| --- | --- | --- | --- | --- |
+| `lollipop_town.png` | 109 s | 74 | 1.3 s | Sunny street and crossing, school corridor, canteen, classroom, office |
+| `friday_loop.png` | 119 s | 107 | 0.9 s | Park with a blossom tree, corridor, library, bedroom; a repeating day |
+| `reaper.png` | 110 s | 79 | 1.3 s | Shopping street, house, stairs, night, a gray afterlife; giant and skeletal characters |
+| `closet/` | 100 s | 85 | 0.9 s | Dark, warm interior with dense textured detail |
+
+**The three town videos are the everyday target.** Their characters and sets are simpler than the closet video and suit this engine better. The closet video is the stretch target for hair, fabric and room detail.
+
+| | Target | OpenFrame now |
 | --- | --- | --- |
-| Cuts | About 85 in 100 s (automatic count), median 0.9 s | One every 2–3 s |
-| Captions | One bold uppercase word, dark outline, moved to clear the subject | Up to 3 words, yellow highlight, fixed height |
-| Caption color | White by default. Green for objects, red for danger or emphasis, pink for the girlfriend, blue for the second character's lines | One highlight color |
-| Characters | Detailed hair, illustrated faces, knitted and stitched clothing | Plain blocks, simple faces |
-| Places | Dense textured interiors, plus a street, kitchen and bedroom | Six simple sets |
-| Light | Dark, warm, directional; glow, soft shadows, shallow focus | Flat and bright; shadows only in the bakery |
-| Shots | Inserts of hands, latch, phone screen, photos; views through a gap | Mostly full characters |
-| Acting | Gripping, handing over, reaching, small head and eye moves | Nine gestures, blocky hand-overs |
+| Captions | One to three bold uppercase words with a dark outline, usually just below the middle and moved when they would cover the subject. The key word is colored | Up to 3 words, spoken word in yellow, fixed height |
+| Caption colors | White by default. Yellow for quotes and numbers, pink for romance, red for danger or refusal, light blue for time and atmosphere, orange or green for objects | One highlight color |
+| Characters | Blocky bodies, smooth rounded heads, layered spiky or long hair, printed shirts, uniforms, hats, glasses | Blocks with simple hair and faces |
+| Faces | Flat drawn eyes, brows, blush and small mouths, with large changes: wide-eyed, smug, happy-closed, red with anger | Neutral, surprised, eyes closed |
+| Places | A connected town, school rooms, a house with stairs, a park; furniture, signs and readable boards | Six simple open sets |
+| Light | A mood per place: sun and tree shadows, window glow, lamp light, moonlight, fog | Flat and bright; shadows only in the bakery |
+| Shots | Over the shoulder, first person with hands in frame, close reactions, inserts of a clock, note, phone or prop, very low angles for giants | Mostly full characters |
+| Graphics | Day counter, rewind with faded color, comment cards, sound words, hearts, an end card with choices | One label, flash and shake |
+| Story | One rule or hook, first-person narrator, the same places revisited with changes | Supported by the script; places repeat |
 
-The color meanings are inferred from the frames.
+The color meanings are inferred from frames. `friday_loop` returns to an identical wide shot many times, so exact repeatability and reuse of accepted shots matter.
 
-**Limits.** An exact match is not promised. Hair, clothing and dense rooms at that level need imported assets; primitives and AI-written geometry will not reach it. Copy the style, never that creator's characters or story.
+**Limits.** An exact match is not promised. The target uses detailed sculpted models. Characters built in code can have layered hair, drawn faces and fabric textures, but may fall short of it; judge that on the first finished character before building more. Copy the style, never those creators' characters, stories or logos.
 
 ## Roadmap
 
@@ -175,26 +187,22 @@ Reordered on 2026-12-28 around the owner's pipeline and the visual target. It re
 | --- | --- | --- |
 | Runtime ✓ | Checks fixed, version 2 scenes, deterministic runtime | Old projects render unchanged |
 | 1 ✓ | Script to scenes in the app, one-button video, Claude Code or Codex instead of a key | A pasted script becomes a narrated video with its wording intact |
-| 2 | Captions, cutting and close-ups: one-word colored captions, several shots per line, inserts of hands and objects, phone and photo screens | A test script averages about one cut per second and captions never cover a face |
-| 3 | Narration: full-quality voice model, more voices, speech that flows across cuts, optional ElevenLabs | The owner approves a voice; cuts are not audible in the speech |
+| 2 | Captions, cutting and close-ups: one-to-three-word colored captions, on-screen graphics, several shots per line, inserts of hands and objects, phone and photo screens | A test script averages about one cut per second and captions never cover a face |
+| 3 (on hold) | Narration: full-quality voice model, more voices, optional ElevenLabs. The user will return to this | The owner approves a voice |
 | 4 | Lighting and materials: shadows everywhere, warm and dark presets, glow, shallow focus, fabric and wood | The same scene next to a target frame reads as the same style |
-| 5 | Model import and library: GLB/GLTF characters and props, checks on import, saved and reused by name | One imported character walks, holds, talks and reacts through a whole video |
-| 6 | Detailed rooms and places assembled from the library | A place described in a script is built, and is identical on every visit |
+| 5 | Main characters and library: original characters built by Claude Code, props, GLB/GLTF import, saved and reused by name | The owner approves the characters; one walks, holds, talks and reacts through a whole video |
+| 6 | Places assembled from the library: first a connected town with street, park, school and house, then others from the script | A place described in a script is built, and is identical on every visit |
 | 7 | Acting: gripping hands, expressions, reactions, eye direction, more actions such as typing | Hands meet objects and faces carry the emotion |
 | Later | Crowds, city-scale views, music, loudness, QA report, single-scene regeneration, render cancel | |
 
-**Library rule.** The owner supplies the main characters and the AI must use those first. It creates a model only when the script needs something the library lacks, and the result is saved for later videos.
+**Library rule.** Claude Code designs and builds the main characters, and the owner approves them. The AI must use those first when making a video. It creates a model only when the script needs something the library lacks, and the result is saved for later videos.
 
 **Architecture note.** A shot currently owns one line of narration. Fast cutting and flowing speech both need narration separated from shots. That is F1 in the parallel work plan.
 
 **Voice findings**
 - The app uses `model_quantized.onnx` (92 MB), a compressed Kokoro model. The full model is 325 MB. It offers 2 of 28 English voices and speaks each shot separately.
-- Samples comparing them are in `output/voices/` (local only). No default has been chosen.
-- The target's narrator is unidentified. The clip mixes music and several voices, so a pitch comparison was inconclusive, and web searches found nothing. Suggested to the owner: ask the creator, or use ElevenLabs' similar-voice search.
-
-**Open questions for the owner**
-- Are there existing character models, or can they be made in Blender?
-- Which narrator voice?
+- Samples comparing them are in `output/voices/` (local only). On hold at the owner's request.
+- The target's narrator is unidentified. The clip mixes music and several voices, so a pitch comparison was inconclusive, and web searches found nothing.
 
 ## Parallel work plan
 
@@ -202,15 +210,16 @@ How the roadmap splits between subagents. Rules for the lead and the agents are 
 
 ```
 Foundation (lead, alone)
-   ├─ A Captions ────────┐
-   ├─ B Narration        ├─ wave 1, in parallel
+   ├─ A Captions ────────┐ wave 1, in parallel
    ├─ C Light, materials ┘
    │
-   ├─ D Shots and cutting  (after A and B)  ┐ wave 2
-   ├─ E Model library      (after C)        ┘
+   ├─ D Shots and cutting       (after A)  ┐ wave 2
+   ├─ E Characters and library  (after C)  ┘
    │
    ├─ F Places             (after E)        ┐ wave 3
    └─ G Acting             (after E)        ┘
+
+B Narration is on hold and blocks nothing.
 ```
 
 ### Foundation: lead only, before any agent
@@ -219,11 +228,11 @@ Today almost every feature touches `Reel.tsx`, `evaluate.ts`, `schema.ts`, `dire
 
 | # | Work | Done when |
 | --- | --- | --- |
-| F1 | Separate narration from shots: a line of speech can span several shots, and words are addressed by line, not by shot | One line plays unbroken over three cuts; old projects are unchanged |
+| F1 | Separate narration from shots: a line of speech can span several shots, and words are addressed by line, not by shot | One line plays unbroken over three cuts; version 1 files still open |
 | F2 | Split `Reel.tsx` into camera, light, stage, caption and overlay files under `src/render/`; split `evaluate.ts` the same way | `Reel.tsx` only assembles them |
 | F3 | Let each area register what it offers the AI (actions, shots, places, models, light) in its own file under `src/ai/manifest/`; `director.mjs` assembles the prompt and schema | Adding an action needs no edit to `director.mjs` |
 | F4 | Split `ui.jsx` into one file per panel | A panel can change without touching the others |
-| F5 | Add `npm run compare` (old projects against saved stills) and `npm run sheet` (contact sheet of any project). Save one real test script | Both run with one command from a worktree |
+| F5 | Add `npm run compare` (the test scene and a version 1 fixture against saved stills) and `npm run sheet` (contact sheet of any project). Save one real test script | Both run with one command from a worktree |
 | F6 | Add the schema fields and types that A–G need, each ignored until its package renders it | The contracts below exist as types |
 
 F6 is a deliberate, temporary exception to "add a field together with its rendering". A field stays out of the AI manifest until it renders.
@@ -234,13 +243,13 @@ Paths marked * are created by the foundation or the package. Each package also o
 
 | Package | Roadmap | Owns | Finished when |
 | --- | --- | --- | --- |
-| A Captions | 2 | `src/audio/captions.ts`, `WordCaptions.tsx`, `src/render/captions*` | One bold word at a time, colored by meaning, and never over a face in the test script |
-| B Narration | 3 | `src/audio/kokoro.mjs`, `score.mjs`, `effects.mjs`, `src/audio/voices/*`, `app/Sound.jsx` | Full-quality model and more voices work; speech flows across cuts; ElevenLabs is optional and off by default |
+| A Captions | 2 | `src/audio/captions.ts`, `WordCaptions.tsx`, `src/render/captions*` | One to three bold words at a time, key words colored by meaning, and never over a face in the test script |
+| B Narration (on hold) | 3 | `src/audio/kokoro.mjs`, `score.mjs`, `effects.mjs`, `src/audio/voices/*`, `app/Sound.jsx` | Full-quality model and more voices work; speech flows across cuts; ElevenLabs is optional and off by default |
 | C Light and materials | 4 | `src/render/light*`, `src/render/materials*`, `Blocks.tsx`, `src/scenes/shared.tsx`, `Atmosphere.tsx` | Warm and dark presets, shadows, glow and shallow focus render in every set; render time is measured |
 | D Shots and cutting | 2 | `src/render/camera*`, `src/ai/manifest/shots*`, `src/ai/script.mjs` | The test script averages about one cut per second with inserts, and subjects stay in frame |
-| E Model library | 5 | `src/library/*`, `src/characters/`, `src/props/`, `app/Library*` | An imported character walks, holds, talks and reacts; a created model is saved and reused in a second project |
+| E Characters and library | 5 | `src/library/*`, `src/characters/`, `src/props/`, `app/Library*` | One original main character is approved from front, side, back and close-up renders, then the rest follow; each walks, holds, talks and reacts; a created model is saved and reused in a second project |
 | F Places | 6 | `src/places/*`, `src/scenes/` except C's files | A room described in a script is built from the library and is identical on each visit |
-| G Acting | 7 | `src/animation/`, `src/ai/manifest/actions*` | Hands meet objects, expressions read in close-up, typing works; Town and imported characters both perform them |
+| G Acting | 7 | `src/animation/`, `src/ai/manifest/actions*` | Hands meet objects, expressions read in close-up, typing works; library and Town characters both perform them |
 
 **Shared, lead only:** `src/scene/`, `src/timeline.ts`, `src/Reel.tsx`, `src/ai/director.mjs`, `src/ai/providers.mjs`, `src/ai/assistants.mjs`, `app/ui.jsx`, `app/main.mjs`, `app/preload.cjs`, `app/export.mjs`, `package.json`, `package-lock.json`, the docs, and existing tests.
 
@@ -249,12 +258,12 @@ Paths marked * are created by the foundation or the package. Each package also o
 Agents build against these. Only the lead changes them.
 
 - **Frames are pure.** Everything visible comes from the project and the frame number. No clocks, unseeded randomness or state kept between frames.
-- **Words** are `{ line, w, s, e }` in seconds, where `line` is the narration line (F1). A and D read them; B produces them.
+- **Words** are `{ line, w, s, e }` in seconds, where `line` is the narration line (F1). A and D read them; `score.mjs` produces them.
 - **Subjects:** the evaluator reports each character's position, scale and head box. A uses it to clear faces, D to frame, C to focus.
 - **Rig:** a character model exposes named joints and attachment points (head, eyes, both hands, seat). E guarantees them for every character; G animates only through them.
 - **Library item:** id, kind, source and license, size, attachment points, supported actions, and file or primitive parts. E defines it; F and D read it.
 - **AI data only.** The AI returns validated JSON. It never supplies code, paths or URLs.
-- **Old projects** must render the same unless the user approves a visual change. C will need that decision before changing how old projects look.
+- **Old files** in version 1 must still open and play. Their look may change. `npm run compare` shows what changed so that each difference is deliberate.
 
 ### Practical limits
 
@@ -281,7 +290,7 @@ Report: commit hash; what works, with evidence; what failed or was not tested;
 
 ### Merge order and gates
 
-1. Wave 1 merges B, then A, then C. Wave 2 merges E, then D. Wave 3 merges F, then G.
+1. Wave 1 merges A, then C. Wave 2 merges E, then D. Wave 3 merges F, then G.
 2. After each merge: `npm run check`, `npm run compare`, `npm run build`, and the test script's contact sheet beside the target frames.
 3. After each wave: one live script-to-MP4 run in the real app, shown to the user before the next wave starts.
 4. A package that fails its "finished when" goes back to its agent with the evidence. It is not merged half-working.
@@ -290,9 +299,7 @@ Report: commit hash; what works, with evidence; what failed or was not tested;
 
 | Before | Decision |
 | --- | --- |
-| B finishes | A narrator voice, or approval to try ElevenLabs |
-| C starts | Whether old sample projects may change look |
-| E starts | At least one character model to import, or a licensed stand-in |
+| E builds more than one character | Approval of the first one, and who the main characters are |
 
 ### Design constraints for step 1
 - Word anchors are only known after narration, so resolve in this order: narrate, fit durations, resolve anchors, evaluate.
