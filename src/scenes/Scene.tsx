@@ -18,7 +18,7 @@ export const Scene = memo(function Scene({ scene }: { scene: Episode['scene'] })
       return <PineValley />;
     case 'square':
     case 'sunset':
-      return <Market scene={scene} />;
+      return <Market />;
     default: {
       const missing: never = scene;
       throw new Error('Unknown location ' + missing);
