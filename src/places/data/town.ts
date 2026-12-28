@@ -182,7 +182,7 @@ export const town: SetInput = {
     }),
     ...[0, 90, 180, 270].map((turn): PlacedInput => {
       const a = (turn * Math.PI) / 180;
-      return { part: 'hills', at: [-Math.sin(a) * 150, -2, 26 - Math.cos(a) * 150], turn, width: 330, height: 26, depth: 34, count: 7, seed: turn };
+      return { part: 'hills', at: [-Math.sin(a) * 150, -2, 26 - Math.cos(a) * 150], turn, width: 330, height: 26, depth: 34, count: 6, seed: turn };
     }),
   ],
 };

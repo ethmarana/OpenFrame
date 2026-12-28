@@ -19,6 +19,8 @@ export function books(b: Builder, w: number, at: [number, number, number], tall 
     } else x += b.rand.between(0.2, 0.5);
   }
 }
+// Tall things along a wall would shade the whole room from the light outside it.
+const tallOnWall = (b: Builder) => void (b.shell = b.layer !== 'main');
 const legs = (b: Builder, tint: string, w: number, d: number, h: number, t = 0.12, metal = false) => {
   for (const x of sides) for (const zed of sides) b.box(metal ? 'metal' : 'wood', tint, [t, h, t], [x * (w / 2 - t), 0, zed * (d / 2 - t)]);
 };
@@ -235,6 +237,7 @@ export const furniture = {
         step = (p.height - 0.22) / shelves,
         bays = Math.max(1, Math.round(p.width / 2.6)),
         bay = p.width / bays;
+      tallOnWall(b);
       b.contact([p.width + 0.5, 1.2]);
       b.box('wood', shade(p.color, 0.72), [p.width - 0.05, p.height, 0.06], [0, 0, -0.28]);
       for (const i of seq(bays + 1)) b.box('wood', p.color, [0.11, p.height, 0.64], [(i / bays - 0.5) * (p.width - 0.11), 0, 0], { bevel: 0.015 });
@@ -322,6 +325,7 @@ export const furniture = {
   ),
   wardrobe: part('A tall wardrobe with two doors, optionally ajar with clothes inside', { width: length(2.7, 1.4, 6), height: length(4.3, 2, 7), color: color('#7a4a2b'), open: flag(false) }, (b, p) => {
     const { width: w, height: h } = p;
+    tallOnWall(b);
     b.contact([w + 0.5, 1.8]);
     b.box('wood', shade(p.color, 0.55), [w - 0.1, h, 0.08], [0, 0, -0.55]);
     for (const s of sides) b.box('wood', p.color, [0.12, h, 1.2], [s * (w / 2 - 0.06), 0, 0]);
@@ -526,6 +530,7 @@ export const furniture = {
   lockers: part('A row of tall school lockers with vents, handles and name plates', { count: count(6, 1, 40), width: length(1.05, 0.5, 3), height: length(4, 1, 6), color: color('#1d6170'), open: z.int().min(0).max(40).optional() }, (b, p) => {
     const h = p.height,
       w = p.width * p.count;
+    tallOnWall(b);
     b.contact([w + 0.3, 1.7], [0, 0, 0.15]);
     b.box('satin', shade(p.color, 0.72), [w, h - 0.24, 0.96], [0, 0.22, 0]);
     b.box('satin', '#1d2226', [w, 0.24, 0.86], [0, 0, 0]);

@@ -38,16 +38,16 @@ export type Staged = ReturnType<typeof stage>;
 export function stage(place: Place, set?: PlaceSet) {
   const view = place.view;
   const b = new Builder(view && viewMatrix(view));
+  const levels = (x: number, z: number, detail: number, reach: number, scale: number) => (at: [number, number, number], wide: number) => {
+    const d = Math.max(0, Math.hypot(at[0] - x, at[2] - z) - wide);
+    return d > reach ? null : d > detail * 2 + 4 / scale ? 'far' : d > detail ? 'low' : 'full';
+  };
   if (view) {
     if (!set) throw Error('Unknown set ' + view.set);
-    for (const p of set.parts)
-      add(b, p, set.id, (at, wide) => {
-        const d = Math.max(0, Math.hypot(at[0] - view.at[0], at[2] - view.at[2]) - wide);
-        return d > view.reach ? null : d > view.detail * 2 + 4 / view.scale ? 'far' : d > view.detail ? 'low' : 'full';
-      });
+    for (const p of set.parts) add(b, p, set.id, levels(view.at[0], view.at[2], view.detail, view.reach, view.scale));
     b.home();
   }
-  for (const p of place.parts) add(b, p, place.id, () => 'full');
+  for (const p of place.parts) add(b, p, place.id, place.indoor ? () => 'full' : levels(0, 0, 21, 600, 1));
   // Lamps far from the acting area never reach it.
   const near = new Vector3();
   const lamps = view && view.scale < 0.5 ? [] : b.lamps.filter((l) => near.set(...l.at).length() < 40);

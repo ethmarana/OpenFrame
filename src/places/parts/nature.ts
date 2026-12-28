@@ -6,7 +6,7 @@ const palettes = {
   green: ['#5d9f45', '#4c8a3f', '#7bb654'],
   fresh: ['#6fb58a', '#58a07a', '#93cba0'],
   dark: ['#3d7348', '#33633f', '#518a55'],
-  blossom: ['#e8a2d6', '#d68cc8', '#f4c0e4'],
+  blossom: ['#ec96d4', '#da7fc6', '#f5b4e0'],
   autumn: ['#e0902f', '#c96a28', '#efb23f'],
 };
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
@@ -59,10 +59,10 @@ export const nature = {
       }
       if (p.kind === 'bare') return;
       if (!wide || b.low) tips.push([lean, h * 0.88, 0], [lean, h * 0.68, 0]);
-      const size = h * (wide ? 0.085 : tall ? 0.14 : 0.155) * (b.low ? 1.45 : 1);
+      const size = h * (wide ? 0.085 : tall ? 0.115 : 0.12) * (b.low ? 1.75 : 1);
       const clumps: { at: Vec; r: Vec; tone: number }[] = [];
       for (const [i, tip] of tips.entries())
-        for (const k of seq(b.low ? 1 : wide ? 3 : 1)) {
+        for (const k of seq(b.low ? 1 : wide ? 3 : 2)) {
           const s = size * r.between(0.78, 1.2) * (k ? 0.72 : 1),
             jump = () => r.between(-1, 1) * size * 1.25;
           const at: Vec = k ? [tip[0] + jump(), tip[1] + r.between(-0.45, 0.9) * size, tip[2] + jump()] : tip,
@@ -76,7 +76,7 @@ export const nature = {
         leaf = wide ? h * 0.009 : h * 0.012,
         d = () => r.between(-1, 1) * leaf;
       for (const c of clumps)
-        for (const i of seq(wide ? 120 : 90)) {
+        for (const i of seq(wide ? 95 : 60)) {
           const y = r.between(-0.85, 1),
             a = r() * Math.PI * 2,
             q = Math.sqrt(1 - y * y);

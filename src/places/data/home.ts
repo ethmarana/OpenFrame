@@ -49,7 +49,7 @@ const downstairs: SetInput = {
 };
 const hall: PlaceInput = {
   id: 'stairs', name: 'House stairs', about: 'The hall of a family house with a wooden staircase climbing to a landing',
-  indoor: true, mood: 'lamp',
+  indoor: true, mood: 'golden', haze: 2,
   parts: [
     {
       part: 'room', at: [0, 0, -3], size: [9, 9.6, 17], floor: 'boards', floorColor: '#a26a3c', color: '#c9d3cc', wainscot: '#f1ebdc', wainscotFinish: 'boards', wainscotHeight: 1.8, skirting: '#f7f1e3', cornice: '#f7f1e3',

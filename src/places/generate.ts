@@ -131,7 +131,9 @@ function room(q: z.infer<typeof requestSchema>, r: Random): Partial<PlaceInput> 
   const free = (side: Side, d: number) => (side === 'north' ? back - d > 2.7 : side === 'south' ? front - d > 3 : W / 2 - d > 2.75);
   const counts = new Map<string, number>();
   let upper = 0;
-  for (const item of [...wants].sort((a, b) => Number(!!against[a]?.high || a === 'window') - Number(!!against[b]?.high || b === 'window'))) {
+  // Boards and signs get the middle of the back wall, then furniture, then the rest.
+  const turnOf = (c: Item) => (['chalkboard', 'menu', 'sign', 'whiteboard'].includes(c) ? 0 : against[c]?.high || c === 'window' ? 2 : 1);
+  for (const item of [...wants].sort((a, b) => turnOf(a) - turnOf(b))) {
     const n = counts.get(item) ?? 0;
     counts.set(item, n + 1);
     const id = item + (n ? '_' + (n + 1) : '');
@@ -193,7 +195,7 @@ function room(q: z.infer<typeof requestSchema>, r: Random): Partial<PlaceInput> 
     ceiling: wants.includes('ceiling_panels') ? 'panels' : q.style === 'old' || q.style === 'cozy' ? 'beams' : 'plain',
     ...openings,
   } as PlacedInput);
-  return { indoor: true, mood: q.mood ?? (kind === 'bedroom' || kind === 'living_room' || q.style === 'dark' ? 'lamp' : wants.includes('ceiling_panels') ? 'corridor' : 'sunny'), parts };
+  return { indoor: true, haze: wants.includes('ceiling_panels') ? 3 : 1, mood: q.mood ?? (kind === 'bedroom' || kind === 'living_room' || q.style === 'dark' ? 'lamp' : wants.includes('ceiling_panels') ? 'corridor' : 'sunny'), parts };
 }
 
 function ground(q: z.infer<typeof requestSchema>, r: Random): Partial<PlaceInput> {
@@ -216,13 +218,14 @@ function ground(q: z.infer<typeof requestSchema>, r: Random): Partial<PlaceInput
   const paved = q.kind === 'street' || q.kind === 'shopping_street';
   if (paved) {
     // People stand on the pavement with the row behind them and the road in front.
-    parts.push(lawn([0, 0, -54.2], [260, 100]), lawn([0, 0, 66.4], [260, 100]), { part: 'road', at: [0, 0, 7.4], length: 260, width: 8, pavement: 4.4 });
-    if (q.kind === 'shopping_street')
-      seqFrom(-reach, reach, 8.55, (x, i) => {
+    parts.push(lawn([0, 0, -51.2], [260, 100]), lawn([0, 0, 66], [260, 100]), { part: 'road', at: [0, 0, 7.4], length: 260, width: 8, pavement: 4.4 });
+    if (q.kind === 'shopping_street') {
+      parts.push({ part: 'floor', surface: 'paving', color: '#c2bcb0', at: [0, 0.004, -3.4], size: [reach * 2 + 9, 6] });
+      along(reach, 8.55, (x, i) => {
         const k = (((i + r.int(0, 1)) % 5) + 5) % 5;
         parts.push({ part: 'shop', at: [x, 0, -8.7], width: 8.5, floors: r.int(2, 3), goods: goods[k], name: q.name && Math.abs(x) < 4 ? q.name : names[k], color: r.pick(paints), wall: r.pick(['brick', 'plaster'] as const), front: r.pick(['#7c3b5e', '#2b5a4a', '#23405f', '#8a3a30', '#33313a']), awning: r.pick(['#d5718f', '#d8973a', '#3f7396', '#c8443c']), seed: i + 90 });
-      }, parts.push({ part: 'floor', surface: 'paving', color: '#c2bcb0', at: [0, 0.004, -3.4], size: [reach * 2 + 9, 6] }));
-    else row(-11.5, 0, 2.4);
+      });
+    } else row(-11.5, 0, 2.4);
     row(24, 180, 2.4);
     row(-32, 0, 5);
     parts.push({ part: 'street_lamp', at: [4.6, 0, 2.2] }, { part: 'street_lamp', at: [-9.4, 0, 2.2] }, { part: 'street_lamp', at: [18.6, 0, 2.2] });
@@ -260,10 +263,10 @@ function ground(q: z.infer<typeof requestSchema>, r: Random): Partial<PlaceInput
     const a = (turn * Math.PI) / 180;
     parts.push({ part: 'hills', at: [-Math.sin(a) * 110, -2, -Math.cos(a) * 110], turn, width: 260, height: 20, depth: 28, seed: turn });
   }
-  return { indoor: false, mood: q.mood ?? (q.style === 'dark' ? 'overcast' : 'sunny'), parts };
+  return { indoor: false, haze: 2.4, mood: q.mood ?? (q.style === 'dark' ? 'overcast' : 'sunny'), parts };
 }
-function seqFrom(from: number, to: number, step: number, use: (x: number, i: number) => void, _before?: unknown) {
-  const n = Math.floor((to - from) / step / 2);
+function along(reach: number, step: number, use: (x: number, i: number) => void) {
+  const n = Math.floor(reach / step);
   for (let i = -n; i <= n; i++) use(i * step, i);
 }
 
