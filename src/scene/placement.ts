@@ -8,7 +8,7 @@ import type { Staged } from '../places/stage.ts';
 import { drawnScale, numberAt, pointAt, valueAt, type CompiledScene, type CompiledShot, type Vec } from './compile.ts';
 import type { PlacedProject, PlacedShot } from './places.ts';
 import type { SceneObject } from './schema.ts';
-import { boxesOf, boxOf, boxOfSolid, covers, grown, join, laid, liesFlat, moved, overlap, piecesOf, reachOf, roomOfPieces, unfight, type Box, type Piece } from './shape.ts';
+import { boxesOf, boxOf, boxOfSolid, covers, grown, join, laid, liesFlat, moved, outside, overlap, piecesOf, reachOf, roomOfPieces, unfight, type Box, type Piece } from './shape.ts';
 
 // Puts every loose object on something and out of everything else, once per project.
 // The saved file keeps what its author wrote; only the compiled copy changes. An
@@ -113,16 +113,21 @@ const scaled = (v: Vec, k: number) => v.map((x) => x * k) as Vec;
 // People given marks inside each other step apart, each by half.
 export function spread(draft: CompiledScene): PlacedProject {
   let changed = false;
+  const known = new Set<string>();
   const shots = draft.shots.map(({ shot, actors }) => {
-    const given = shot.characters.filter((c) => c.at && !c.seat && actors.has(c.id));
+    // Whoever comes in without a mark is put in line, and may be moved like the others.
+    const fresh = new Set(shot.characters.filter((c) => !c.at && !c.seat && !known.has(shot.location + ':' + c.id)).map((c) => c.id));
+    for (const c of shot.characters) known.add(shot.location + ':' + c.id);
+    const given = shot.characters.filter((c) => (c.at || fresh.has(c.id)) && !c.seat && actors.has(c.id));
     if (!given.length || actors.size < 2) return shot;
     const people = [...actors].map(([id, t]) => {
       const c = shot.characters.find((x) => x.id === id);
       const scale = drawnScale(t, 0);
       const sits = c?.seat || shot.events.some((e) => e.do === 'act' && e.who === id && (moves[e.action].seat || moves[e.action].target === 'partner'));
-      return { id, free: given.some((g) => g.id === id) && !sits, busy: t.acts.some((a) => moves[a.action].object), at: [...pointAt(t.position, 0)] as Vec, facing: t.facing.initial, scale, down: t.acts.some((a) => moves[a.action].layer === 'body' && (a.start <= 0 || moves[a.action].posture)) };
+      return { id, free: given.some((g) => g.id === id) && !sits, busy: t.acts.some((a) => moves[a.action].object), at: [...pointAt(t.position, 0)] as Vec, facing: t.facing.initial, scale, down: t.acts.some((a) => moves[a.action].layer === 'body' && (a.start <= 0 || moves[a.action].posture)), settled: t.acts.some((a) => a.start < 0 && a.seat !== undefined && (a.action === 'sit' || a.action === 'rock')) };
     });
-    const body = (p: (typeof people)[number]) => boxOf({ min: [-0.95, 0, -0.32], max: [0.95, 2, p.busy ? 0.6 : 0.36] }, p);
+    // Knees, elbows and what is in the lap of someone on a chair take up room as well.
+    const body = (p: (typeof people)[number]) => boxOf(p.settled ? { min: [-1.1, 0, -1.2], max: [1.1, 2, 0.6] } : { min: [-0.95, 0, -0.32], max: [0.95, 2, p.busy ? 0.6 : 0.36] }, p);
     const { fixed } = groundOf(shot);
     const blocked = (b: Box) => fixed.some((x) => overlap(x, b) > 0.05);
     for (let round = 0; round < 12; round++) {
@@ -130,7 +135,7 @@ export function spread(draft: CompiledScene): PlacedProject {
       for (let i = 0; i < people.length; i++)
         for (let j = 0; j < i; j++) {
           const [a, b] = [people[i], people[j]];
-          if ((!a.free && !b.free) || a.down || b.down || overlap(body(a), body(b)) < 0.02) continue;
+          if ((!a.free && !b.free) || (a.down && !a.settled) || (b.down && !b.settled) || overlap(body(a), body(b)) < 0.02) continue;
           // Side by side people stay in line, and others keep one behind the other.
           const flip = b.at[0] > a.at[0] || (b.at[0] === a.at[0] && b.id > a.id) ? -1 : 1;
           const deep = b.at[2] > a.at[2] ? -1 : 1;
@@ -149,14 +154,23 @@ export function spread(draft: CompiledScene): PlacedProject {
         }
       if (!any) break;
     }
+    // Someone who joins one other person half turns to them, and half to the audience.
+    const turn = (c: (typeof shot.characters)[number]) => {
+      const [me, other] = [people.find((p) => p.id === c.id)!, people.find((p) => p.id !== c.id)!];
+      if (!fresh.has(c.id) || c.facing !== undefined || people.length !== 2 || !other.settled) return {};
+      changed = true;
+      const way = Math.atan2(other.at[0] - me.at[0], other.at[2] - me.at[2]);
+      return { facing: Math.round((Math.max(-0.75, Math.min(0.75, 0.6 * way)) * 180) / Math.PI) };
+    };
     const to = new Map(people.filter((p) => p.free).map((p) => [p.id, p.at.map((v) => +v.toFixed(3)) as Vec]));
-    return { ...shot, characters: shot.characters.map((c) => (c.at && to.has(c.id) ? { ...c, at: to.get(c.id)! } : c)) };
+    return { ...shot, characters: shot.characters.map((c) => ((c.at || fresh.has(c.id)) && to.has(c.id) ? { ...c, at: to.get(c.id)!, ...turn(c) } : c)) };
   });
   return changed ? { ...draft.project, shots } : draft.project;
 }
 
 // ---- Objects ----
 
+const KEYS = 0.68; // from the waist to the keyboard someone types on
 type Thing = { id: string; list: Piece[]; at: Vec; facing: number; scale: number; tops: { room: Piece; y: number }[]; glows: boolean };
 function thingOf(o: SceneObject, scene: Pick<CompiledScene, 'props'>, at: Vec, scale = 1): Thing {
   const item = scene.props.get(o.id);
@@ -316,11 +330,38 @@ export function settle(draft: CompiledScene): Placement {
         }
     return o;
   });
+  // A desk comes up to whoever sits at it, until the keyboard is under their hands.
+  const typists = new Set<string>();
+  const typing = new Map<string, { facing: number }>();
+  for (const s of draft.shots)
+    for (const { event, start } of s.timed)
+      if (event.do === 'act' && event.action === 'type' && typeof event.target === 'string' && s.actors.has(event.who) && !typing.has(event.target)) typing.set(event.target, { facing: numberAt(s.actors.get(event.who)!.facing, start + 12) });
+  const handsOf = (s: CompiledShot, who: string, start: number) => {
+    const t = s.actors.get(who)!;
+    const seat = t.acts.findLast((a) => a.seat !== undefined && moves[a.action].layer === 'body');
+    const [at, facing, scale] = [pointAt(t.position, start), numberAt(t.facing, start), drawnScale(t, start)];
+    const ahead = (seat ? KEYS - THIGH : KEYS + 0.09) * scale;
+    return { seated: Boolean(seat), x: at[0] + ahead * Math.sin(facing), z: at[2] + ahead * Math.cos(facing) };
+  };
+  objects = objects.map((o) => {
+    const top = draft.props.get(o.id)?.attach.top;
+    if (!o.at || o.at[1] > 0.15 || !top || draft.props.get(o.id)!.size[1] < 0.9) return o;
+    for (const s of draft.shots)
+      for (const { event, start } of s.timed)
+        if (event.do === 'act' && event.action === 'type' && event.target === o.id && s.actors.has(event.who)) {
+          const hands = handsOf(s, event.who, start);
+          const keys = outside(top, { at: o.at, facing: ((o.facing ?? 0) * Math.PI) / 180, scale: 1 });
+          if (!hands.seated || Math.hypot(hands.x - keys[0], hands.z - keys[2]) > 1.8) continue;
+          typists.add(event.who + '>' + o.id);
+          return { ...o, at: [o.at[0] + hands.x - keys[0], o.at[1], o.at[2] + hands.z - keys[2]] as Vec };
+        }
+    return o;
+  });
   const scene = { ...draft, project: { ...project, objects } };
 
   // Which shots each object is seen lying about in, and who is close to it there.
   const seen = new Map<string, Set<number>>();
-  const friends = new Set<string>();
+  const friends = new Set<string>(typists);
   draft.shots.forEach((s, line) => {
     for (const [id, t] of s.objects) {
       const loose = t.holds.some((h) => h.holder === null && h.start < s.shot.frames);
@@ -350,7 +391,18 @@ export function settle(draft: CompiledScene): Placement {
       // Follow whatever it was written to stand on.
       const middle = boxOf(roomOfPieces(t.list), t);
       const parent = low(t) > 0.15 ? together.find(({ thing, from }) => topsOf({ ...thing, at: from }).some((s) => Math.abs(s.y - low(t)) < 0.35 && covers(s.box, middle.x, middle.z, 0.1))) : undefined;
-      const start = parent ? { ...t, at: t.at.map((v, k) => v + parent.thing.at[k] - parent.from[k]) as Vec } : t;
+      const start: Thing = parent ? { ...t, at: t.at.map((v, k) => v + parent.thing.at[k] - parent.from[k]) as Vec } : { ...t };
+      // Something for a desk that is full there goes to its working side, by the keyboard.
+      const work = parent && scene.props.get(parent.thing.id)?.attach.top;
+      if (work && Math.hypot(work[0], work[2]) > 0.1 && boxesOfThing(start).some((b) => boxesOfThing(parent.thing).some((x) => overlap(b, x) > SLACK))) {
+        const [x, , z] = outside(work, parent.thing);
+        const foot = { ...boxOf(roomOfPieces(t.list), { ...t, at: [x, 0, z] }), y0: 0, y1: 1 };
+        const under = boxesOfThing(parent.thing).filter((b) => b.y1 < parent.thing.at[1] + work[1] + 0.12 && overlap({ ...b, y0: 0, y1: 1 }, foot) > 0.02);
+        const at: Vec = [x, Math.max(...under.map((b) => b.y1), 0) - roomOfPieces(t.list).min[1] * t.scale, z];
+        done.push({ thing: { ...t, at }, from: t.at });
+        final.set(t.id, at);
+        continue;
+      }
       // Given the same spot and no room of its own, it is a part of the other, such as
       // the light on a screen.
       const whole = done.find((d) => within(t, { ...d.thing, at: d.from }));
@@ -360,6 +412,19 @@ export function settle(draft: CompiledScene): Placement {
         continue;
       }
       const people = [...lines].flatMap((line) => bodiesAt(line).filter((b) => !friends.has(b.who + '>' + t.id)).flatMap((b) => b.boxes));
+      const user = typing.get(t.id);
+      if (user && low(t) > 0.5) {
+        // Within reach: by the edge of the table on the side of whoever types on it.
+        const back = [-Math.sin(user.facing), -Math.cos(user.facing)];
+        const own = boxOf(roomOfPieces(start.list), start);
+        const top = [...ground.tops, ...together.flatMap((d) => topsOf(d.thing))].find((s) => Math.abs(s.y - low(start)) < 0.35 && covers(s.box, own.x, own.z));
+        if (top) {
+          const slack = (top.box.x - own.x) * back[0] + (top.box.z - own.z) * back[1] + reachOf(top.box, back[0], back[1]) - reachOf(own, back[0], back[1]) - 0.05;
+          const by: Vec = [back[0] * slack, 0, back[1] * slack];
+          const free = !together.some((d) => boxesOfThing(d.thing).some((b) => b.y1 > own.y0 + 0.05 && overlap(b, moved(own, by)) > SLACK));
+          if (slack > 0.03 && slack < 1.2 && free) start.at = start.at.map((v, k) => v + by[k]) as Vec;
+        }
+      }
       const { at } = rest(start, { ground, others: together.map((d) => d.thing), bodies: people });
       done.push({ thing: { ...t, at }, from: t.at });
       final.set(t.id, at);
@@ -372,7 +437,22 @@ export function settle(draft: CompiledScene): Placement {
     }
   }
   objects = objects.map((o) => (final.has(o.id) ? { ...o, at: final.get(o.id)! } : o));
-  const shots = project.shots.map((s) => (cleared.has(s.location) ? { ...s, place: cleared.get(s.location)! } : s));
+  // Someone who types standing stands where their hands reach the keys.
+  const stepUp = (s: PlacedShot, line: number): PlacedShot => {
+    const marks = new Map<string, Vec>();
+    for (const { event, start } of draft.shots[line].timed) {
+      if (event.do !== 'act' || event.action !== 'type' || typeof event.target !== 'string' || !final.has(event.target) || low({ ...thingOf(objects.find((o) => o.id === event.target)!, scene, final.get(event.target)!) }) < 0.5) continue;
+      const mine = s.characters.find((c) => c.id === event.who);
+      const track = draft.shots[line].actors.get(event.who);
+      if (!mine?.at || mine.seat || !track || track.acts.some((a) => a.seat !== undefined) || track.position.segments.length) continue;
+      const hands = handsOf(draft.shots[line], event.who, start);
+      const keys = final.get(event.target)!;
+      const by = [keys[0] - hands.x, keys[2] - hands.z];
+      if (Math.hypot(by[0], by[1]) < 1.6) marks.set(event.who, [mine.at[0] + by[0], mine.at[1], mine.at[2] + by[1]]);
+    }
+    return marks.size ? { ...s, characters: s.characters.map((c) => (marks.has(c.id) ? { ...c, at: marks.get(c.id)! } : c)) } : s;
+  };
+  const shots = project.shots.map((s, line) => stepUp(cleared.has(s.location) ? { ...s, place: cleared.get(s.location)! } : s, line));
   const land: Land = (o, at, shot, others, people) =>
     rest(thingOf(o, scene, at), { ground: groundOf(shot), others: others.map((x) => thingOf(x.object, scene, x.at, x.scale)), bodies: people, small: true }).at;
   return { project: { ...project, objects, shots }, land };

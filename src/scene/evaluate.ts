@@ -1,3 +1,4 @@
+import { ramp } from '../animation/curves.ts';
 import { gaitOf } from '../animation/gaits.ts';
 import { library, rocking, type ActionName } from '../animation/library.ts';
 import { perform, type Act } from '../animation/Movement.ts';
@@ -7,7 +8,7 @@ import { boundsOf } from '../library/registry.ts';
 import type { CharacterItem, PropItem, ScreenKind } from '../library/schema.ts';
 import { tilesOf } from '../props/tiles.ts';
 import type { Tile } from '../props/screens.ts';
-import { laid, layOf, liesFlat, openOf, piecesOf, roomOfPieces } from './shape.ts';
+import { laid, layOf, liesFlat, openOf, outside, piecesOf, roomOfPieces } from './shape.ts';
 import { fitOf, HEAD_AT, type Worn } from './wear.ts';
 import { raisedBy } from '../places/stage.ts';
 import { stageOf } from '../places/registry.ts';
@@ -21,6 +22,7 @@ import {
   segmentAt,
   valueAt,
   type ActorTrack,
+  type Heed,
   type Hold,
   type CompiledScene,
   type CompiledShot,
@@ -48,10 +50,6 @@ const inside = (p: Vec, { at, facing, scale }: Spot): Vec => {
   const [x, y, z] = p.map((v, i) => (v - at[i]) / scale);
   const [sin, cos] = [Math.sin(facing), Math.cos(facing)];
   return [x * cos - z * sin, y, x * sin + z * cos];
-};
-const outside = ([x, y, z]: Vec, { at, facing, scale }: Spot): Vec => {
-  const [sin, cos] = [Math.sin(facing), Math.cos(facing)];
-  return [at[0] + scale * (x * cos + z * sin), at[1] + scale * y, at[2] + scale * (z * cos - x * sin)];
 };
 const underway = (t: ActorTrack, f: number) => {
   const step = segmentAt(t.position, f);
@@ -134,6 +132,8 @@ function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, sc
     load: item && (sized(item, f).map((v) => v / me.scale) as Vec),
     base: item && baseOf(item, props.get(item.id), numberAt(thingOf(item.id)!.scale, f) / me.scale),
     expression: valueAt(t.expression, f),
+    ...heeding(t, f, me, (target) => aim('look', target, me, f)),
+    ...(compiled.shot.speaker === id ? { speaking: listener(id, compiled, f, me) } : {}),
   });
   // Someone who grows or shrinks on a seat stays on it: their knees move, not their hips.
   const down = list.findLast((a) => a.size !== undefined && a.start <= f);
@@ -145,6 +145,28 @@ function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, sc
   return { m, me, treadmill: belt?.action === 'treadmill' ? f - belt.start : null };
 }
 
+// Whoever is on a seat keeps their body there and turns to others with their head.
+function heeding(t: ActorTrack, f: number, me: Spot, aim: (target: Vec | string) => Vec) {
+  const i = t.heeds.findLastIndex((h) => h.start <= f);
+  const seat = t.acts.findLast((a) => a.start <= f && f < a.end && library[a.action].layer === 'body');
+  if (i < 0 || seat?.seat === undefined) return {};
+  const [now, before] = [t.heeds[i], t.heeds[i - 1]];
+  const go = ramp(f - now.start, 0, 11);
+  const point = (h?: Heed) => h?.target && inside(aim(h.target), me);
+  const [a, b] = [point(before), point(now)];
+  if (a && b) return { heed: b.map((v, k) => mix(a[k], v, go)) as Vec, heeding: 1 };
+  return b ? { heed: b, heeding: go } : a ? { heed: a, heeding: 1 - go } : {};
+}
+// How far someone turns their head to the nearest other person; 0 when they are
+// alone or would have to look behind them.
+function listener(id: string, { actors }: CompiledShot, f: number, me: Spot) {
+  const [x, , z] = [...actors]
+    .filter(([other]) => other !== id)
+    .map(([, t]) => inside(standing(t, f).at, me))
+    .sort((a, b) => Math.hypot(a[0], a[2]) - Math.hypot(b[0], b[2]))[0] ?? [0, 0, 1];
+  const yaw = Math.atan2(x, z);
+  return Math.abs(yaw) > 1.7 ? 0 : Math.max(-0.6, Math.min(0.6, 0.8 * yaw));
+}
 // Whose hand something is in, if it is in one.
 const carried = ({ holder, worn }: Hold) => (worn ? null : holder);
 // How far a held object reaches below the point it is held by.
@@ -285,6 +307,22 @@ export function heldAt(a: Pick<Performer, 'm' | 'position' | 'facing' | 'scale'>
   return outside(fromTorso(a.m.held.at.map((v, k) => v + from[k]) as Vec, a.m.trunk), { at: a.position, facing: a.facing, scale: a.scale });
 }
 
+// The screen of something held, as it is in the world.
+function panelInHand(a: Performer, o: Performer['held'][number]): Panel | undefined {
+  const screen = roomOf(o).screen;
+  if (!screen) return;
+  const g = o.item?.attach.grip ?? [0, 0, 0];
+  const [pitch, yaw] = a.m.held.turn;
+  const world = (p: Vec) => {
+    const from = turnX(turnY(p.map((v, k) => ((v - g[k]) * o.scale) / a.scale) as Vec, yaw), pitch);
+    return outside(fromTorso(a.m.held.at.map((v, k) => v + from[k]) as Vec, a.m.trunk), { at: a.position, facing: a.facing, scale: a.scale });
+  };
+  const [x, y, z] = screen.center;
+  const center = world([x, y, z]);
+  const ahead = world([x, y, z + 1]).map((v, k) => v - center[k]);
+  return { center, size: screen.size.map((v) => v * o.scale) as [number, number], yaw: Math.atan2(ahead[0], ahead[2]), pitch: Math.atan2(ahead[1], Math.hypot(ahead[0], ahead[2])) };
+}
+
 // What the camera sees of the same stage. A shot is framed from several of its
 // frames, so each result is kept; it depends only on the project and the frame.
 const views = new WeakMap<CompiledShot, Shot['stage']>();
@@ -306,7 +344,11 @@ function viewOf(scene: CompiledScene, compiled: CompiledShot) {
           }),
           ...actors.flatMap((a) =>
             // Something held to read is turned towards its holder.
-            a.held.map((o) => objectOf(o.id, roomOf(o), { at: heldAt(a, o), facing: a.facing + a.m.held.turn[1], scale: o.scale }, a.id)),
+            a.held.map((o) => {
+              const it = objectOf(o.id, roomOf(o), { at: heldAt(a, o), facing: a.facing + a.m.held.turn[1], scale: o.scale }, a.id);
+              const screen = panelInHand(a, o);
+              return screen ? { ...it, object: { ...it.object!, screen } } : it;
+            }),
           ),
           ...actors.flatMap((a) =>
             a.worn.map((o) => ({ ...objectOf(o.id, roomOf(o), { at: wornAt(a, o), facing: a.facing, scale: o.scale * a.scale }, a.id), worn: true })),
@@ -349,6 +391,7 @@ export function evaluate(scene: CompiledScene, frame: number) {
         const people = [0, shot.frames >> 1, shot.frames - 1].flatMap((at) => stage(at).people);
         return top ? top + raisedBy(top, Math.max(1, ...people.map((s) => s.scale))) : Infinity;
       },
+      speaker: shot.speaker,
       round: Boolean(shot.place),
       storefront: shot.location === 'bakery',
     },

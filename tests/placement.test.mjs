@@ -3,6 +3,8 @@ import test from 'node:test';
 import { compile } from '../src/scene/compile.ts';
 import { defectsOf } from '../src/scene/defects.ts';
 import { evaluate, wornAt } from '../src/scene/evaluate.ts';
+import { perform } from '../src/animation/Movement.ts';
+import { toTorso } from '../src/animation/rig.ts';
 import { random } from '../src/places/random.ts';
 import { placeIds } from '../src/places/registry.ts';
 import { hiddenLayers } from '../src/places/stage.ts';
@@ -170,14 +172,79 @@ export function anyScene(seed) {
   return make(objects, [{ location, characters: [{ id: 'a', at: [near(1.5), 0, near(0.8)] }, { id: 'b', at: [near(1.5), 0, near(0.8)] }] }]);
 }
 test('random scenes in every kind of place come out clean', () => {
-  let [was, is] = [0, 0];
+  let [was, is, hidden] = [0, 0, 0];
   const left = [];
   for (let seed = 0; seed < 60; seed++) {
-    const [before, after] = both(anyScene(seed));
+    // What the camera makes of random clutter is counted apart from how things stand.
+    const picture = (d) => ['covered', 'unseen', 'cut'].includes(d.kind);
+    const all = both(anyScene(seed));
+    hidden += all[1].filter(picture).length;
+    const [before, after] = all.map((list) => list.filter((d) => !picture(d)));
     was += before.length;
     is += after.length;
     if (after.length) left.push(seed + ' ' + after.map((d) => [d.kind, ...d.ids, d.amount]).join(' / '));
   }
   assert.ok(was > 100, String(was));
   assert.ok(is <= 0.03 * was, `${is} of ${was} left\n` + left.join('\n'));
+  assert.ok(hidden <= 8, `${hidden} faces hidden or cut`);
+});
+
+test('hands stay off the face in reactions, and readers and knitters keep theirs up', () => {
+  for (const action of ['gasp', 'react', 'laugh', 'think', 'celebrate', 'talk', 'clap', 'cry'])
+    for (let f = 12; f < 45; f += 3) {
+      const m = perform([{ action, start: 0, end: 60 }], f);
+      for (const side of [-1, 1]) {
+        const [x, y, z] = toTorso(m.hand(side), m.trunk);
+        assert.ok(z < 0.2 || Math.abs(x) > 0.45 || y < 0.72, `${action} ${f} ${[x, y, z]}`);
+      }
+    }
+  for (const action of ['read', 'knit', 'phone']) assert.ok(perform([{ action, start: 0, end: 90 }], 40).pitch < 0.22, action);
+});
+
+test('someone on a chair turns their head, not their body, so the chair back stays behind them', () => {
+  const at = (shot) => {
+    const s = compile(make([{ id: 'seat', prop: 'chair', at: [0, 0, 0], facing: 180 }], [
+      { frames: 40, characters: [{ id: 'a', at: [0, 0, 0] }, { id: 'b', at: [2.2, 0, 0.4] }], events: [{ at: 0, do: 'act', who: 'a', action: 'sit', target: 'seat' }] },
+      { frames: 40, characters: [{ id: 'a' }, { id: 'b' }], events: [{ at: 0, do: 'face', who: 'a', to: 'b' }] },
+    ]));
+    return evaluate(s, shot * 40 + 30).actors.find((x) => x.id === 'a');
+  };
+  const [before, after] = [at(0), at(1)];
+  assert.ok(Math.abs(Math.cos(after.facing - Math.PI) - 1) < 1e-6);
+  assert.ok(Math.abs(after.m.headYaw - before.m.headYaw) > 0.5, 'looks round');
+});
+
+test('a desk comes to its typist, and a laptop on it stands on the working side, also in an insert', () => {
+  const scene = compile(make([
+    { id: 'desk', prop: 'trading-desk', at: [0, 0, -1.6] }, { id: 'seat', prop: 'chair', at: [0, 0, -0.1], facing: 180 }, { id: 'course', prop: 'laptop', at: [0, 1.12, -1.6] },
+  ], [
+    { location: 'bedroom', frames: 40, characters: [{ id: 'a', at: [0, 0, -0.1], facing: 180 }], events: [{ do: 'act', who: 'a', action: 'sit', target: 'seat' }, { do: 'act', who: 'a', action: 'type', target: 'desk' }] },
+    { location: 'bedroom', frames: 40, characters: [{ id: 'a' }], camera: { type: 'insert', target: ['course'] } },
+  ]));
+  const { actors: [a], objects } = evaluate(scene, 35);
+  const keys = objects.find((o) => o.id === 'desk').at;
+  for (const side of [-1, 1]) {
+    const [, y, z] = a.m.hand(side).map((v, i) => (i === 2 ? a.position[2] - v * a.scale : a.position[1] + v * a.scale));
+    assert.ok(Math.abs(z - (keys[2] + 0.42)) < 0.3 && y < keys[1] + 1.6, `hand ${side} at ${y} ${z}`);
+  }
+  assert.ok(evaluate(scene, 60).objects.some((o) => o.id === 'desk'), 'the desk stays under the laptop');
+  assert.deepEqual(defectsOf(scene).filter((d) => d.kind === 'floating'), []);
+});
+
+test('the checks notice a covered face, a speaker out of sight and somebody cut off by the edge', () => {
+  const kinds = (objects, shot) => new Set(defectsOf(compile(make(objects, [{ caption: 'hello there', speaker: 'a', ...shot }]), [], { place: false })).map((d) => d.kind));
+  const pillars = Array.from({ length: 12 }, (_, i) => ({ id: 'p' + i, at: [0.95 * Math.sin(i * 0.5236), 0, 0.5 + 0.95 * Math.cos(i * 0.5236)], parts: [box([0.6, 3.4, 0.6])] }));
+  assert.ok(kinds(pillars, {}).has('covered'));
+  const apart = { characters: [{ id: 'a', at: [-7, 0, 0.5] }, { id: 'b', at: [2, 0, 0.5] }], camera: { type: 'wide', target: ['b'] } };
+  assert.ok(kinds([], apart).has('unseen'));
+  const row = { location: 'square', characters: [{ id: 'a', at: [0, 0, 0.5] }, { id: 'b', at: [1.35, 0, 0.5] }], camera: { type: 'close', target: ['a'] } };
+  assert.ok(kinds([], row).has('cut'));
+  // And stay quiet about a plain picture of one person.
+  assert.equal(kinds([], {}).size, 0);
+});
+test('a wide keeps whoever talks in the picture, and a face is not filmed through a lid', () => {
+  const talk = compile(make([], [{ caption: 'hello there', speaker: 'b', characters: [{ id: 'a', at: [-1.2, 0, 0.5] }, { id: 'b', at: [1.2, 0, 0.5] }], camera: { type: 'wide', target: ['a'] } }]));
+  assert.deepEqual(defectsOf(talk).filter((d) => ['unseen', 'covered', 'cut'].includes(d.kind)), []);
+  const desk = compile(make([], [{ location: 'classroom', caption: 'is it?', speaker: 'a', characters: [{ id: 'a', at: 'desk_3' }], camera: { type: 'close', target: ['a'] } }]));
+  assert.deepEqual(defectsOf(desk).filter((d) => ['unseen', 'covered'].includes(d.kind)), []);
 });

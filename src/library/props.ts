@@ -1026,7 +1026,7 @@ export const props: Entry[] = [
           0.11, [d * 0.5, 0, 0], darkWood, { round: 0.2 },
         ),
       ),
-      ...both((d) => rod([d * 0.5, 0.1, 0.42], [d * 0.48, 1.12, 0.44], 0.1, darkWood)),
+      ...both((d) => rod([d * 0.5, 0.1, 0.42], [d * 0.48, 0.84, 0.44], 0.1, darkWood)),
       ...both((d) => rod([d * 0.5, 0.1, -0.44], [d * 0.48, 0.62, -0.44], 0.1, darkWood)),
       box([1.1, 0.09, 1.02], [0, 0.56, 0], wood, { round: 0.3 }),
       box([0.98, 0.1, 0.9], [0, 0.64, 0.03], '#5f8f8a', { round: 0.45 }),
@@ -1034,7 +1034,8 @@ export const props: Entry[] = [
       ...[-0.3, -0.1, 0.1, 0.3].map((x) => rod([x, 0.62, -0.46], [x, 1.85, -0.67], 0.055, wood)),
       mid('box', [1.1, 0.3, 0.09], [0, 1.95, -0.685], wood, { round: 0.4, turn: [-10, 0, 0] }),
       mid('box', [1.0, 0.1, 0.07], [0, 1.2, -0.555], wood, { round: 0.3, turn: [-10, 0, 0] }),
-      ...both((d) => box([0.17, 0.07, 1.08], [d * 0.5, 1.11, -0.02], wood, { round: 0.4 })),
+      // Low enough to pass under the thick arms of whoever knits in it.
+      ...both((d) => box([0.17, 0.07, 1.08], [d * 0.5, 0.83, -0.02], wood, { round: 0.4 })),
       ...both((d) => rod([d * 0.5, 0.24, -0.42], [d * 0.5, 0.24, 0.42], 0.06, darkWood)),
       rod([-0.5, 0.3, 0.42], [0.5, 0.3, 0.42], 0.06, darkWood),
     ],

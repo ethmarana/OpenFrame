@@ -76,7 +76,7 @@ export const street = {
       b.lamp([x, h + 0.35, 0.2], '#ffb868', 9);
     }
   }),
-  bench: part('A park bench with iron ends, seats for two', { width: length(4.2, 1.6, 10), color: color('#a5703c') }, (b, p) => {
+  bench: part('A park bench with iron ends, seats for two', { width: length(4.6, 1.6, 10), color: color('#a5703c') }, (b, p) => {
     const w = p.width,
       iron = '#22262a';
     b.contact([w + 0.4, 1.9]);
@@ -91,7 +91,7 @@ export const street = {
     }
     for (const i of seq(4)) b.box('wood', shade(p.color, 0.94 + (i % 2) * 0.08), [w, 0.09, 0.22], [0, 0.75, -0.34 + i * 0.26], { bevel: 0.025 });
     for (const i of seq(3)) b.box('wood', shade(p.color, 0.94 + (i % 2) * 0.08), [w, 0.27, 0.08], [0, 1.0 + i * 0.36, -0.53 - i * 0.09], { rot: [-14, 0, 0], bevel: 0.025 });
-    for (const s of sides) b.stand([s * w * 0.24, 0.86, 0.05], 0, 'sit', b.name && b.name + (s > 0 ? '_right' : '_left'));
+    for (const s of sides) b.stand([s * w * 0.22, 0.86, 0.05], 0, 'sit', b.name && b.name + (s > 0 ? '_right' : '_left'));
     b.rest([0, 0.86, 0], [w * 0.3, 0.8]);
   }),
   fence: part(
