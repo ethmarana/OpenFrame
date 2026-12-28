@@ -22,7 +22,7 @@ export type Subject = {
   drift?: [x: number, z: number]; // how far bending or lying down carries the head from `at`
   // Set when the subject is an object. `pieces` are its parts, when one can see
   // through between them, as with a window frame.
-  object?: { size: Vec; holder?: string; screen?: Panel; pieces?: Box[] };
+  object?: { size: Vec; holder?: string; lit?: boolean; screen?: Panel; pieces?: Box[] };
   worn?: boolean; // on its holder's body rather than in their hand
 };
 export type Box = { min: Vec; max: Vec };
@@ -125,7 +125,7 @@ export function objectOf(
     facing,
     tall: 0,
     hands: [],
-    object: holder ? { size, holder } : { size, ...(panel ? { screen: panel } : {}) },
+    object: holder ? { size, holder, ...(room.screen ? { lit: true } : {}) } : { size, ...(panel ? { screen: panel } : {}) },
   };
 }
 
@@ -598,14 +598,16 @@ function insert(shot: Set, when: number[], thing: string | undefined, person: st
   const changes = new Set(lead.map((s) => s.object?.holder)).size > 1;
   const flat = size[1] < 0.35 * Math.min(size[0], size[2]);
   const [, height] = spot(stages[0]);
-  const pitch = flat ? 58 : held ? 9 : height < 0.7 ? 26 : 14;
+  // Only its reader sees the screen of a phone, so look past their shoulder.
+  const reader = last.object?.lit && limit > 120 * deg ? find(stages.at(-1)!, last.object.holder!) : undefined;
+  const pitch = reader ? 40 : flat ? 58 : held ? 9 : height < 0.7 ? 26 : 14;
   // Loose objects face the audience unless they were turned; held ones face away from
   // their holder.
   const thin = !held && size[0] < 0.4 * size[2] ? 60 * deg : 0;
   // Something turned on purpose, such as a laptop towards its user, is seen from its
   // own front.
   const facing = mainFacing(lead);
-  const front = held ? facing + 14 * deg : thin || (shot.round && Math.abs(facing) > 0.1 ? facing - 16 * deg * Math.sign(facing) : -16 * deg);
+  const front = reader ? wrap(reader.facing + 180 * deg) : held ? facing + 14 * deg : thin || (shot.round && Math.abs(facing) > 0.1 ? facing - 16 * deg * Math.sign(facing) : -16 * deg);
   const points = (follow: boolean): Point[] =>
     framed.flatMap((s) => {
       const it = seenAt(s);
@@ -639,7 +641,7 @@ function insert(shot: Set, when: number[], thing: string | undefined, person: st
       const awkward = trouble(shot, [when[0], when.at(-1)!], (s) => ({
         eye: at(s),
         seen: thing ? [seenAt(s)].flatMap((x) => x ?? []) : [],
-        skip: [person],
+        skip: reader ? [] : [person],
         // Look at its edges too, so nothing covers half of it.
         spots: [-0.6, 0.6].flatMap((k) => [
           add(spot(s), right, k * Math.max(size[0], size[2])),
