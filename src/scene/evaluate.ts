@@ -1,6 +1,7 @@
 import { pose } from '../animation/Movement.ts';
 import { walk } from '../animation/walk.ts';
-import { locate, smooth, type Shot } from '../timeline.ts';
+import { headBoxes, shoot, type Subject } from '../render/camera.ts';
+import { locate, smooth } from '../timeline.ts';
 import {
   holdAt,
   numberAt,
@@ -10,7 +11,6 @@ import {
   type ActorTrack,
   type CompiledScene,
   type CompiledShot,
-  type Vec,
 } from './compile.ts';
 
 const REACH = 9; // frames to raise or lower a carrying arm
@@ -51,41 +51,6 @@ function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, sc
   return { m, treadmill: act?.action === 'treadmill' ? local : null };
 }
 
-export const VIEW = { fov: 36, aspect: 9 / 16 };
-const halfWidth = Math.tan((VIEW.fov * Math.PI) / 360) * VIEW.aspect;
-
-function shoot(mode: Shot['camera'], u: number, bakery: boolean, subjects: Subject[], shake: number, f: number) {
-  const ease = smooth(u);
-  const n = Math.max(1, subjects.length);
-  const [tx, ty, tz] = [0, 1, 2].map((i) => subjects.reduce((v, s) => v + s.at[i], 0) / n);
-  const size = subjects.length ? Math.max(...subjects.map((s) => s.scale)) : 1;
-  const town = subjects[0]?.town ?? false;
-  const running = subjects.some((s) => s.running);
-  const [x, y, distance, target] = {
-    wide: [0.92 - 0.84 * ease, 1.61, 8.48, 1.39],
-    push: [0.21, 1.86, 6.86 - 1.44 * ease, 1.76],
-    close: [-0.17, 2.08, 4.62 - 0.24 * ease, 2.01],
-    orbit: [-2.4 + 4.8 * ease, 1.49, 7.48, 1.39],
-    pull: [0.14 + 0.94 * ease, 1.62 + 0.86 * ease, 6.16 + 2.63 * ease, 1.5],
-  }[mode];
-  const shop = mode === 'wide' && (bakery || running);
-  const near = town && mode === 'close' ? 0.36 : 0;
-  const lift = town && !shop ? (running ? 0.19 : 0) + (mode === 'close' ? 0.18 : 0.11) : 0;
-  const view = shop ? [-0.48, 3.64, 10.35, 2.49] : [x, y + lift, distance + near, target + lift];
-  // Back away until a group fits the portrait frame.
-  const spread = Math.max(0, ...subjects.map((s) => Math.abs(s.at[0] - tx) + (n > 1 ? 1.05 * s.scale : 0)));
-  const back = Math.max(view[2] * size, spread / halfWidth);
-  const jx = shake * Math.sin(f * 2.9),
-    jy = shake * Math.sin(f * 3.7 + 1);
-  return {
-    // How far a group or giant pushed the camera beyond its usual distance.
-    extra: back - view[2],
-    position: [tx + view[0] + jx, ty + view[1] * size + jy, tz + back] as Vec,
-    target: [tx + (shop ? -0.48 : 0) + jx, ty + view[3] * size + jy, tz] as Vec,
-  };
-}
-type Subject = { at: Vec; scale: number; town: boolean; running: boolean };
-
 // Everything visible at one frame, computed from the compiled data alone.
 export function evaluate({ project, shots }: CompiledScene, frame: number) {
   const beat = locate(project.shots, frame);
@@ -123,10 +88,9 @@ export function evaluate({ project, shots }: CompiledScene, frame: number) {
     const { holder, at } = holdAt(t, f);
     return holder ? [] : [{ id: o.id, parts: o.parts, at, scale: numberAt(t.scale, f) }];
   });
-  const ids = shot.camera.target ? [shot.camera.target].flat() : actors.map((a) => a.id);
-  const subjects = ids.flatMap((id): Subject[] => {
+  const locateSubject = (id: string): Subject[] => {
     const object = objects.find((o) => o.id === id);
-    if (object) return [{ at: object.at, scale: 1, town: false, running: false }];
+    if (object) return [{ id, at: object.at, scale: 1, town: false, running: false }];
     const a =
       actors.find((x) => x.id === id) ?? actors.find((x) => x.held.some((o) => o.id === id));
     if (!a) return [];
@@ -134,13 +98,16 @@ export function evaluate({ project, shots }: CompiledScene, frame: number) {
     const travel = a.m.gait.z * a.scale;
     return [
       {
+        id: a.id,
         at: [x + travel * Math.sin(a.facing), y, z + travel * Math.cos(a.facing)],
         scale: a.scale,
         town: a.town,
         running: a.treadmill !== null,
       },
     ];
-  });
+  };
+  const everyone = actors.map((a) => a.id);
+  const subjects = (shot.camera.target ? [shot.camera.target].flat() : everyone).flatMap(locateSubject);
   const strength = (kind: 'flash' | 'shake') =>
     Math.max(
       0,
@@ -148,20 +115,24 @@ export function evaluate({ project, shots }: CompiledScene, frame: number) {
         event.do === 'effect' && event.effect === kind && f >= start ? 1 - (f - start) / (end - start) : 0,
       ),
     );
+  const camera = shoot(
+    shot.camera.type,
+    beat.u,
+    shot.location === 'bakery',
+    subjects,
+    0.12 * strength('shake'),
+    f,
+  );
   return {
     beat,
     actors,
     objects,
     labelAt: compiled.labelAt,
+    graphicsAt: compiled.graphicsAt,
     flash: strength('flash'),
-    camera: shoot(
-      shot.camera.type,
-      beat.u,
-      shot.location === 'bakery',
-      subjects,
-      0.12 * strength('shake'),
-      f,
-    ),
+    camera,
+    subjects, // who the camera is on; the first is the point of focus
+    heads: headBoxes(camera, everyone.flatMap(locateSubject)),
   };
 }
 export type Snapshot = ReturnType<typeof evaluate>;

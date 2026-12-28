@@ -197,7 +197,7 @@ Reordered on 2026-12-28 around the owner's pipeline and the visual target. It re
 
 **Library rule.** Claude Code designs and builds the main characters, and the owner approves them. The AI must use those first when making a video. It creates a model only when the script needs something the library lacks, and the result is saved for later videos.
 
-**Architecture note.** A shot currently owns one line of narration. Fast cutting and flowing speech both need narration separated from shots. That is F1 in the parallel work plan.
+**Architecture note.** One sentence can now span several shots (`continues`). Package D makes the director use it.
 
 **Voice findings**
 - The app uses `model_quantized.onnx` (92 MB), a compressed Kokoro model. The full model is 325 MB. It offers 2 of 28 English voices and speaks each shot separately.
@@ -215,33 +215,29 @@ He uses the Town rig, so every existing action works, and the director casts him
 How the roadmap splits between subagents. Rules for the lead and the agents are in CLAUDE.md under SUBAGENTS. Nothing here has started.
 
 ```
-Foundation (lead, alone)
-   ├─ A Captions ────────┐ wave 1, in parallel
-   ├─ C Light, materials ┘
+Foundation (lead) ✓
+   ├─ C Light and materials      ┐
+   ├─ E Characters and library   ├─ wave 1, in parallel
+   ├─ A Captions and graphics    ┘
    │
-   ├─ D Shots and cutting       (after A)  ┐ wave 2
-   ├─ E Characters and library  (after C)  ┘
+   ├─ D Shots, cutting, director  (after wave 1)
    │
-   ├─ F Places             (after E)        ┐ wave 3
-   └─ G Acting             (after E)        ┘
-
-B Narration is on hold and blocks nothing.
+   ├─ F Places   ┐ later, not started
+   └─ G Acting   ┘
 ```
 
-### Foundation: lead only, before any agent
+B Narration is on hold and blocks nothing.
 
-Today almost every feature touches `Reel.tsx`, `evaluate.ts`, `schema.ts`, `director.mjs` and `ui.jsx`. Parallel agents would collide there, so these come first:
+### Foundation (done 2026-12-28)
 
-| # | Work | Done when |
-| --- | --- | --- |
-| F1 | Separate narration from shots: a line of speech can span several shots, and words are addressed by line, not by shot | One line plays unbroken over three cuts; version 1 files still open |
-| F2 | Split `Reel.tsx` into camera, light, stage, caption and overlay files under `src/render/`; split `evaluate.ts` the same way | `Reel.tsx` only assembles them |
-| F3 | Let each area register what it offers the AI (actions, shots, places, models, light) in its own file under `src/ai/manifest/`; `director.mjs` assembles the prompt and schema | Adding an action needs no edit to `director.mjs` |
-| F4 | Split `ui.jsx` into one file per panel | A panel can change without touching the others |
-| F5 | Add `npm run compare` (the test scene and a version 1 fixture against saved stills) and `npm run sheet` (contact sheet of any project). Save one real test script | Both run with one command from a worktree |
-| F6 | Add the schema fields and types that A–G need, each ignored until its package renders it | The contracts below exist as types |
+| # | Result |
+| --- | --- |
+| F1 | A shot marked `continues` carries on the sentence of the shot before it. The narrator records the sentence once and each cut lands on a word. Such shots may be as short as 6 frames |
+| F2 | `Reel.tsx` only assembles layers. `src/render/` holds `camera.ts`, `CameraRig`, `Light`, `Stage`, `Captions` and `Overlay` |
+| F5 | `npm run sheet -- file.json` makes a contact sheet in `output/sheets/`. `npm run compare -- --save`, then `npm run compare`, shows every still that changed. `episodes/story.json` is the test story and `tests/story.txt` its script |
+| F6 | `schema.ts` has the shared fields: `mood`, `keywords`, `graphics`, extra camera types, `continues`. The snapshot has `subjects`, `heads` (screen boxes) and `graphicsAt` |
 
-F6 is a deliberate, temporary exception to "add a field together with its rendering". A field stays out of the AI manifest until it renders.
+F3 (AI manifest files) moved into package D, which owns the director. F4 (editor panels) is left until a package needs it.
 
 ### Packages
 
@@ -249,23 +245,23 @@ Paths marked * are created by the foundation or the package. Each package also o
 
 | Package | Roadmap | Owns | Finished when |
 | --- | --- | --- | --- |
-| A Captions | 2 | `src/audio/captions.ts`, `WordCaptions.tsx`, `src/render/captions*` | One to three bold words at a time, key words colored by meaning, and never over a face in the test script |
-| B Narration (on hold) | 3 | `src/audio/kokoro.mjs`, `score.mjs`, `effects.mjs`, `src/audio/voices/*`, `app/Sound.jsx` | Full-quality model and more voices work; speech flows across cuts; ElevenLabs is optional and off by default |
-| C Light and materials | 4 | `src/render/light*`, `src/render/materials*`, `Blocks.tsx`, `src/scenes/shared.tsx`, `Atmosphere.tsx` | Warm and dark presets, shadows, glow and shallow focus render in every set; render time is measured |
-| D Shots and cutting | 2 | `src/render/camera*`, `src/ai/manifest/shots*`, `src/ai/script.mjs` | The test script averages about one cut per second with inserts, and subjects stay in frame |
-| E Characters and library | 5 | `src/library/*`, `src/characters/`, `src/props/`, `app/Library*` | One original main character is approved from front, side, back and close-up renders, then the rest follow; each walks, holds, talks and reacts; a created model is saved and reused in a second project |
-| F Places | 6 | `src/places/*`, `src/scenes/` except C's files | A room described in a script is built from the library and is identical on each visit |
-| G Acting | 7 | `src/animation/`, `src/ai/manifest/actions*` | Hands meet objects, expressions read in close-up, typing works; library and Town characters both perform them |
+| A Captions and graphics | 2 | `src/audio/captions.ts`, `WordCaptions.tsx`, `src/render/Captions.tsx`, `Overlay.tsx`, new `src/render/captions/`, `graphics/` | One to three bold words at a time, key words colored by meaning, never over a face; the graphics in the contract render |
+| B Narration (on hold) | 3 | `kokoro.mjs`, `score.mjs`, `effects.mjs`, `app/Sound.jsx` | |
+| C Light and materials | 4 | `src/render/Light.tsx`, new `src/render/light/`, `Blocks.tsx`, `src/scenes/` | Every mood in the contract looks like the style frames: shaped light, soft shadows, glow, shallow focus. Render time is measured |
+| D Shots, cutting, director | 2 | `src/render/camera.ts`, `CameraRig.tsx`, `src/ai/director.mjs`, `script.mjs`, new `src/ai/manifest/` | The test story averages about one cut per second with inserts, subjects stay in frame, and the AI uses what A, C and E built |
+| E Characters and library | 5 | `src/characters/`, `src/props/`, new `src/library/` | Dino has shorter hair and is ready for approval; a varied supporting cast matches him; created or imported models are saved and reused by name |
+| F Places | 6 | later | |
+| G Acting | 7 | later | |
 
-**Shared, lead only:** `src/scene/`, `src/timeline.ts`, `src/Reel.tsx`, `src/ai/director.mjs`, `src/ai/providers.mjs`, `src/ai/assistants.mjs`, `app/ui.jsx`, `app/main.mjs`, `app/preload.cjs`, `app/export.mjs`, `package.json`, `package-lock.json`, the docs, and existing tests.
+**Shared, lead only:** `src/scene/`, `src/animation/`, `src/timeline.ts`, `src/Reel.tsx`, `src/render/Stage.tsx`, `src/ai/providers.mjs`, `assistants.mjs`, `app/`, `scripts/`, package files, `episodes/`, the docs, and existing tests. A package may update an existing test only for behavior it was asked to change.
 
 ### Contracts
 
 Agents build against these. Only the lead changes them.
 
 - **Frames are pure.** Everything visible comes from the project and the frame number. No clocks, unseeded randomness or state kept between frames.
-- **Words** are `{ line, w, s, e }` in seconds, where `line` is the narration line (F1). A and D read them; `score.mjs` produces them.
-- **Subjects:** the evaluator reports each character's position, scale and head box. A uses it to clear faces, D to frame, C to focus.
+- **Words** are `{ line, w, s, e }` in seconds, where `line` is the shot index. A sentence joined by `continues` has words in several shots.
+- **Subjects:** `evaluate()` returns `subjects` (who the camera is on) and `heads` (screen boxes for everyone). A uses it to clear faces, D to frame, C to focus.
 - **Rig:** a character model exposes named joints and attachment points (head, eyes, both hands, seat). E guarantees them for every character; G animates only through them.
 - **Library item:** id, kind, source and license, size, attachment points, supported actions, and file or primitive parts. E defines it; F and D read it.
 - **AI data only.** The AI returns validated JSON. It never supplies code, paths or URLs.
@@ -273,7 +269,7 @@ Agents build against these. Only the lead changes them.
 
 ### Practical limits
 
-- A new worktree has no `node_modules`, `output/`, `build/` or `references/`, because git ignores them. Link `node_modules` to the main folder, and give agents the absolute path to `references/style_target/`. Never add the link or the references to a commit.
+- A new worktree has no `node_modules`, `output/`, `build/` or `references/`, because git ignores them. Link `node_modules` to the main folder's. Style frames are read from the main folder by absolute path.
 - Full renders are heavy. Agents check with stills and 540p clips, and only one full render runs at a time.
 - Calls to Claude Code or Codex spend the user's plan. Agents use saved replies. The lead does the live runs.
 - Installing a package or downloading a model goes through the lead, because it changes shared files and the user's disk.
@@ -296,7 +292,7 @@ Report: commit hash; what works, with evidence; what failed or was not tested;
 
 ### Merge order and gates
 
-1. Wave 1 merges A, then C. Wave 2 merges E, then D. Wave 3 merges F, then G.
+1. Wave 1 merges E, then A, then C, because C changes how everything looks. D follows alone.
 2. After each merge: `npm run check`, `npm run compare`, `npm run build`, and the test script's contact sheet beside the target frames.
 3. After each wave: one live script-to-MP4 run in the real app, shown to the user before the next wave starts.
 4. A package that fails its "finished when" goes back to its agent with the evidence. It is not merged half-working.

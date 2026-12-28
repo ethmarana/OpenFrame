@@ -100,6 +100,25 @@ export const objectSchema = z
   })
   .refine((o) => (o.holder === undefined) !== (o.at === undefined), 'Give an object either holder or at');
 
+// Contract fields for the packages in DEVELOPMENT.md. The renderer accepts all of
+// them; the AI is offered one only once its manifest file lists it.
+export const moods = ['sunny', 'golden', 'lamp', 'moonlight', 'overcast', 'corridor', 'void'] as const;
+export const tones = ['quote', 'romance', 'danger', 'time', 'object'] as const;
+export const sceneCameras = [
+  ...cameras,
+  'insert', // close on an object, or on the hands holding it
+  'over-shoulder', // from behind the first target toward the second
+  'first-person', // through the first target's eyes
+  'low',
+  'high',
+  'reaction', // tighter than close, on the face
+] as const;
+export const graphicSchema = z.strictObject({
+  kind: z.enum(['counter', 'comment', 'sound-word', 'rewind', 'end-card']),
+  text: z.string().max(60),
+  detail: z.string().max(80).default(''),
+  at: anchorSchema.default(0),
+});
 export const lightings = ['natural', 'warm', 'cool', 'dim'] as const;
 export const sceneShotSchema = z.strictObject({
   location: z.enum(locations),
@@ -107,6 +126,9 @@ export const sceneShotSchema = z.strictObject({
   // The length follows the narration and actions instead of being fixed.
   auto: z.boolean().optional(),
   caption: z.string().max(MAX_CAPTION).default(''),
+  // The voice runs on from the previous shot without a pause, as one sentence
+  // cut across several shots.
+  continues: z.boolean().optional(),
   speaker: id.optional(), // whose mouth moves; omit for an off-screen narrator
   captionStyle: audioSchema.shape.captions.unwrap().optional(),
   label: shotSchema.shape.label.default(''),
@@ -125,9 +147,12 @@ export const sceneShotSchema = z.strictObject({
     .max(12)
     .default([]),
   camera: z
-    .strictObject({ type: z.enum(cameras), target: z.union([id, z.array(id).min(1).max(12)]).optional() })
+    .strictObject({ type: z.enum(sceneCameras), target: z.union([id, z.array(id).min(1).max(12)]).optional() })
     .default({ type: 'wide' }),
   lighting: z.enum(lightings).default('natural'),
+  mood: z.enum(moods).optional(), // full light setup; replaces `lighting` when set
+  keywords: z.array(z.strictObject({ word: z.string().min(1).max(44), tone: z.enum(tones) })).max(12).optional(),
+  graphics: z.array(graphicSchema).max(6).optional(),
   events: z.array(eventSchema).max(64).default([]),
 });
 
@@ -148,4 +173,7 @@ export type SceneShot = z.infer<typeof sceneShotSchema>;
 export type SceneEvent = z.infer<typeof eventSchema>;
 export type SceneObject = z.infer<typeof objectSchema>;
 export type Anchor = z.infer<typeof anchorSchema>;
+export type Mood = (typeof moods)[number];
+export type Tone = (typeof tones)[number];
+export type SceneCamera = (typeof sceneCameras)[number];
 export type Expression = (typeof expressions)[number];

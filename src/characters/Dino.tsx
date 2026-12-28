@@ -126,7 +126,7 @@ function messy() {
   // Uneven tufts poke out between the teeth, then puff out around the ears and back.
   for (let i = 0; i < 11; i++) {
     const a = -0.95 + i * 0.19;
-    rows.push([a, 0.42, 0.27 + 0.15 * rnd(i + 2), 0.13, 0.12, (rnd(i + 40) - 0.4) * 0.5]);
+    rows.push([a, 0.42, 0.22 + 0.11 * rnd(i + 2), 0.13, 0.12, (rnd(i + 40) - 0.4) * 0.5]);
   }
   for (let layer = 0; layer < 2; layer++)
     for (let i = 0; i < 26; i++) {
@@ -136,9 +136,9 @@ function messy() {
       rows.push([
         a + (rnd(n) - 0.5) * 0.16,
         0.45 - 0.41 * back - layer * 0.04,
-        0.4 - 0.02 * back + 0.17 * rnd(n + 70),
+        0.29 - 0.05 * back + 0.09 * rnd(n + 70),
         0.16,
-        0.2 + 0.24 * rnd(n + 110),
+        0.13 + 0.15 * rnd(n + 110),
         (rnd(n + 150) - 0.5) * 0.9,
       ]);
     }

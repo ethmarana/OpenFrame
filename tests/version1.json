@@ -1,0 +1,29 @@
+{
+ "title": "Three shots",
+ "actor": "avi",
+ "scene": "harbor",
+ "voice": null,
+ "shots": [
+  {
+   "frames": 60,
+   "action": "walk",
+   "camera": "wide",
+   "label": "ONE",
+   "caption": "One."
+  },
+  {
+   "frames": 30,
+   "action": "look",
+   "camera": "close",
+   "label": "TWO",
+   "caption": "Two."
+  },
+  {
+   "frames": 60,
+   "action": "react",
+   "camera": "push",
+   "label": "THREE",
+   "caption": "Three."
+  }
+ ]
+}

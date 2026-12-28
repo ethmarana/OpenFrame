@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { film, long } from './fixtures.mjs';
 import { audioKey, checkProject, duration } from '../src/timeline.ts';
 import { wordFrame, captionGroups, renderSchema } from '../src/audio/captions.ts';
-import { fitSpeech, prepareAudio, studioMixer } from '../src/audio/score.mjs';
+import { fitSpeech, prepareAudio, shareWords, studioMixer } from '../src/audio/score.mjs';
 import { cuesFor, perFrame } from '../src/audio/effects.mjs';
 
 const shot = { frames: 60, caption: 'Look here!', action: 'jump', camera: 'wide', label: '' };
@@ -174,4 +174,43 @@ test('reusing the master preserves visual edits and invalidates changed timing o
     { speed: 1.4 },
   ])
     assert.notEqual(audioKey(ep), audioKey(story([shot], { ...ep.audio, ...patch })));
+});
+
+test('one sentence runs unbroken across several cuts', async () => {
+  const base = { location: 'square', frames: 60, auto: true };
+  const project = {
+    version: 2,
+    title: 'Cuts',
+    audio: { narrator: 'af_heart', effects: false },
+    cast: [],
+    shots: [
+      { ...base, caption: 'One two' },
+      { ...base, caption: 'three four', continues: true },
+      { ...base, caption: 'five six.', continues: true },
+      { ...base, caption: 'Next.' },
+    ],
+  };
+  const calls = [];
+  const synth = async (text) => {
+    calls.push(text);
+    const list = text.split(' ');
+    return {
+      pcm: new Float32Array(24000 * list.length * 0.5).fill(0.1),
+      words: list.map((w, i) => ({ w, s: i * 0.5, e: i * 0.5 + 0.4 })),
+    };
+  };
+  const r = await prepareAudio(project, undefined, synth);
+  assert.deepEqual(calls, ['One two three four five six.', 'Next.']);
+  assert.deepEqual(r.words.map((w) => w.line), [0, 0, 1, 1, 2, 2, 3]);
+  // Words keep the spacing of the recording, and each cut lands on a word.
+  for (let i = 1; i < 6; i++) assert.ok(Math.abs(r.words[i].s - r.words[i - 1].s - 0.5) < 1e-9);
+  let start = 0;
+  r.episode.shots.slice(0, 3).forEach((s, i) => {
+    const first = r.words.find((w) => w.line === i);
+    assert.ok(first.s * 30 >= start - 1e-6 && first.s * 30 < start + 3);
+    start += s.frames;
+  });
+  assert.ok(r.episode.shots.every((s) => s.auto));
+  assert.deepEqual((await prepareAudio(r.episode, undefined, synth)).episode, r.episode);
+  assert.deepEqual(shareWords(['$3.50 now', 'ok'], [{ w: '$3.50' }, { w: 'now' }, { w: 'ok' }]).map((p) => p.length), [2, 1]);
 });

@@ -1,4 +1,4 @@
-import { checkProject, duration, MAX_FRAMES, MIN_SHOT, type Episode } from '../timeline.ts';
+import { checkProject, duration, MAX_FRAMES, MIN_CUT, type Episode } from '../timeline.ts';
 import type { Word } from '../audio/captions.ts';
 import { compile } from './compile.ts';
 import { sceneSchema, type SceneEvent, type SceneProject } from './schema.ts';
@@ -16,10 +16,10 @@ export function checkScene(data: unknown): SceneProject {
   const project = sceneSchema.parse(data);
   if (
     project.voice !== null ||
-    project.shots.some((s) => s.frames < MIN_SHOT) ||
+    project.shots.some((s) => s.frames < MIN_CUT) ||
     duration(project) > MAX_FRAMES
   )
-    throw Error('Use shots of at least half a second, at most 2 minutes total and no voice file.');
+    throw Error('Use shots of at least a fifth of a second, at most 2 minutes total and no voice file.');
   return assertPlayable(project);
 }
 // Remove events that cannot happen, for instance after a line was edited or a

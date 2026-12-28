@@ -81,12 +81,19 @@ and briefs are in DEVELOPMENT.md under "Parallel work plan".
   report is not proof.
 - Update DEVELOPMENT.md, push, and tell the user what works and what does not.
 
+- Answer agents' questions yourself, using this file, DEVELOPMENT.md and the
+  style frames. Ask the user only about things only they can decide.
+
 **Agent** (you were given a package)
 - Read your brief, your package and the contracts in DEVELOPMENT.md. Skip the
   long specification below except the sections your brief names.
 - Work only in your own worktree and edit only files your package owns. If you
   need a shared file changed, stop that part and put the exact change you need
   in your report.
+- When you face a choice your brief does not settle, or want to go outside your
+  files, do not guess. Finish what does not depend on it, then end your turn with
+  "QUESTION FOR LEAD:", the options and your recommendation. The lead replies and
+  you carry on with your context intact. Never address the user directly.
 - Do not start other agents, push, merge, edit CLAUDE.md or DEVELOPMENT.md, or
   add a dependency. Request these instead.
 - Commit to your worktree's branch, only with checks passing.

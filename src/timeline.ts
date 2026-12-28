@@ -7,6 +7,7 @@ export const MAX_SECONDS = 120;
 export const MAX_FRAMES = MAX_SECONDS * FPS;
 export const MAX_SHOTS = 60;
 export const MIN_SHOT = 15;
+export const MIN_CUT = 6; // shortest shot inside a running sentence
 export const actors = ['avi', 'echo', 'luna', 'kit', 'milo', 'chef', 'dino'] as const;
 export const locations = ['harbor', 'pines', 'roof', 'square', 'sunset', 'bakery'] as const;
 export const actions = [
@@ -79,7 +80,7 @@ export function audioKey(ep: Episode | SceneProject) {
     return JSON.stringify([
       { ...a, captions: null },
       ep.objects,
-      ep.shots.map(({ camera, lighting, captionStyle, ...s }) => s),
+      ep.shots.map(({ camera, lighting, mood, keywords, captionStyle, ...s }) => s),
     ]);
   return JSON.stringify([
     a.narrator,

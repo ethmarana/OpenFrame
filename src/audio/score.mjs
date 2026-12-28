@@ -1,5 +1,5 @@
 import { checkAny, isScene, settle } from '../scene/project.ts';
-import { duration, FPS, MIN_SHOT, MAX_FRAMES, audioKey } from '../timeline.ts';
+import { duration, FPS, MIN_SHOT, MIN_CUT, MAX_FRAMES, audioKey } from '../timeline.ts';
 import { speak, AudioError } from './kokoro.mjs';
 import { SR, perFrame, cuesFor, addEffects } from './effects.mjs';
 
@@ -41,10 +41,16 @@ export function fitSpeech(ep, lines) {
 function fitScene(ep, lines, wordsFor) {
   const shots = ep.shots.map((s, i) => {
     if (!lines[i]) return s;
-    const need = Math.max(MIN_SHOT, Math.ceil((lines[i].pcm.length / 24000 + lead + tail) * FPS));
+    const { need, fixed } = lines[i];
+    // Inside a running sentence the cut falls on a word, so the length is exact.
+    if (fixed) return { ...s, frames: need, auto: false };
     return { ...s, frames: s.auto ? need : Math.max(s.frames, need) };
   });
-  const next = settle({ ...ep, shots }, wordsFor);
+  const settled = settle({ ...ep, shots }, wordsFor);
+  const next = {
+    ...settled,
+    shots: settled.shots.map((s, i) => (ep.shots[i].auto === undefined ? s : { ...s, auto: ep.shots[i].auto })),
+  };
   if (duration(next) > MAX_FRAMES)
     throw new AudioError(
       'This script runs ' +
@@ -82,26 +88,72 @@ function encode(mix) {
   return bytes;
 }
 
+// Consecutive shots joined by `continues` are spoken as one sentence.
+export function utterances(ep) {
+  const groups = [];
+  ep.shots.forEach((shot, i) => {
+    if (!shot.caption.trim()) return;
+    const last = groups.at(-1);
+    if (shot.continues && last?.at(-1) === i - 1) last.push(i);
+    else groups.push([i]);
+  });
+  return groups;
+}
+// Share the words of one utterance between its shots by counting letters, which
+// survives a narrator that joins or splits words differently from the text.
+export function shareWords(captions, words) {
+  const size = (t) => t.replace(/[^\p{L}\p{N}]/gu, '').length;
+  const spoken = words.reduce((n, w) => n + size(w.w), 0),
+    written = captions.reduce((n, c) => n + size(c), 0) || 1;
+  const parts = captions.map(() => []);
+  const ends = captions.map((_, i) => (captions.slice(0, i + 1).reduce((n, c) => n + size(c), 0) * spoken) / written);
+  let seen = 0;
+  for (const w of words) {
+    const middle = seen + size(w.w) / 2;
+    seen += size(w.w);
+    const at = ends.findIndex((e) => middle <= e + 1e-6);
+    parts[at < 0 ? captions.length - 1 : at].push(w);
+  }
+  return parts;
+}
+
 export async function prepareAudio(input, progress = () => {}, synth = speak) {
   const ep = checkAny(input);
-  const lines = [];
-  for (const [i, shot] of ep.shots.entries()) {
-    const text = shot.caption.trim();
-    if (!ep.audio || ep.audio.narrator === 'off' || !text) {
-      lines.push(null);
-      continue;
+  // One entry per shot: its words from the start of the shot, plus the recording
+  // on the first shot of each utterance.
+  const lines = ep.shots.map(() => null);
+  if (ep.audio && ep.audio.narrator !== 'off')
+    for (const group of utterances(ep)) {
+      const captions = group.map((i) => ep.shots[i].caption.trim());
+      const where = 'shot ' + (group[0] + 1);
+      progress('Narrating ' + where + ' of ' + ep.shots.length + '…');
+      let voice;
+      try {
+        voice = await synth(captions.join(' '), ep.audio, progress);
+      } catch (cause) {
+        const detail =
+          cause instanceof AudioError
+            ? cause.message
+            : 'Narrator failed. Run npm ci with Node 24 and try again.';
+        throw new AudioError('S' + where.slice(1) + ' · ' + detail, { cause });
+      }
+      const parts = shareWords(captions, voice.words);
+      let from = 0; // frames from the start of the utterance
+      group.forEach((i, k) => {
+        const next = parts.slice(k + 1).find((p) => p.length);
+        const fixed = k < group.length - 1;
+        const end = fixed
+          ? Math.max(from + MIN_CUT, next ? Math.floor((lead + next[0].s) * FPS) : from + MIN_CUT)
+          : Math.max(from + (group.length > 1 ? MIN_CUT : MIN_SHOT), Math.ceil((voice.pcm.length / 24000 + lead + tail) * FPS));
+        lines[i] = {
+          pcm: k ? null : voice.pcm,
+          fixed,
+          need: end - from,
+          words: parts[k].map((w) => ({ ...w, s: w.s - from / FPS, e: w.e - from / FPS })),
+        };
+        from = end;
+      });
     }
-    progress('Narrating shot ' + (i + 1) + ' of ' + ep.shots.length + '…');
-    try {
-      lines.push(await synth(text, ep.audio, progress));
-    } catch (cause) {
-      const detail =
-        cause instanceof AudioError
-          ? cause.message
-          : 'Narrator failed. Run npm ci with Node 24 and try again.';
-      throw new AudioError('Shot ' + (i + 1) + ' · ' + detail, { cause });
-    }
-  }
   function place(project) {
     let frame = 0;
     const words = [];
@@ -123,7 +175,7 @@ export async function prepareAudio(input, progress = () => {}, synth = speak) {
   const mix = new Float32Array(frame * perFrame);
   const duck = new Float32Array(mix.length);
   lines.forEach((line, i) => {
-    if (!line) return;
+    if (!line?.pcm) return;
     const { pcm } = line;
     const start = offsets[i],
       end = start + pcm.length * 2;

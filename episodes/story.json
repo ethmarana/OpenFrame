@@ -1,0 +1,745 @@
+{
+  "version": 2,
+  "title": "Honest Lemonade",
+  "voice": null,
+  "cast": [
+    {
+      "id": "dino",
+      "model": "dino",
+      "color": "original"
+    },
+    {
+      "id": "luna",
+      "model": "luna",
+      "color": "original"
+    }
+  ],
+  "objects": [
+    {
+      "id": "stand",
+      "parts": [
+        {
+          "shape": "box",
+          "size": [
+            2.1,
+            1,
+            0.7
+          ],
+          "color": "#f6d743",
+          "at": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "size": [
+            2.2,
+            0.12,
+            0.8
+          ],
+          "color": "#ffffff",
+          "at": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.3,
+            0.9,
+            0.04
+          ],
+          "color": "#ffffff",
+          "at": [
+            -0.6,
+            0.05,
+            0.36
+          ]
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.3,
+            0.9,
+            0.04
+          ],
+          "color": "#ffffff",
+          "at": [
+            0,
+            0.05,
+            0.36
+          ]
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.3,
+            0.9,
+            0.04
+          ],
+          "color": "#ffffff",
+          "at": [
+            0.6,
+            0.05,
+            0.36
+          ]
+        },
+        {
+          "shape": "sphere",
+          "size": [
+            0.28,
+            0.28,
+            0.28
+          ],
+          "color": "#ffe14a",
+          "at": [
+            -0.8,
+            1.12,
+            0
+          ]
+        },
+        {
+          "shape": "sphere",
+          "size": [
+            0.28,
+            0.28,
+            0.28
+          ],
+          "color": "#ffe14a",
+          "at": [
+            -0.5,
+            1.12,
+            0.05
+          ]
+        }
+      ],
+      "at": [
+        1.2,
+        0,
+        -0.6
+      ],
+      "location": "square"
+    },
+    {
+      "id": "cup",
+      "parts": [
+        {
+          "shape": "cylinder",
+          "size": [
+            0.4,
+            0.5,
+            0.4
+          ],
+          "color": "#ffd21f",
+          "at": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "shape": "cylinder",
+          "size": [
+            0.44,
+            0.06,
+            0.44
+          ],
+          "color": "#fff3a6",
+          "at": [
+            0,
+            0.5,
+            0
+          ]
+        }
+      ],
+      "holder": "luna",
+      "location": "square"
+    },
+    {
+      "id": "phone",
+      "parts": [
+        {
+          "shape": "box",
+          "size": [
+            0.36,
+            0.6,
+            0.08
+          ],
+          "color": "#e23b34",
+          "at": [
+            0,
+            1.12,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.28,
+            0.48,
+            0.02
+          ],
+          "color": "#20242c",
+          "at": [
+            0,
+            1.18,
+            0.05
+          ]
+        }
+      ],
+      "at": [
+        1.8,
+        0,
+        -0.5
+      ],
+      "location": "square"
+    },
+    {
+      "id": "phone-glow",
+      "parts": [
+        {
+          "shape": "box",
+          "size": [
+            0.3,
+            0.5,
+            0.03
+          ],
+          "color": "#c9f4ff",
+          "at": [
+            0,
+            1.17,
+            0.07
+          ]
+        }
+      ],
+      "at": [
+        1.8,
+        0,
+        -0.5
+      ],
+      "location": "square"
+    },
+    {
+      "id": "note",
+      "parts": [
+        {
+          "shape": "box",
+          "size": [
+            0.6,
+            0.6,
+            0.04
+          ],
+          "color": "#fff8e1",
+          "at": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.4,
+            0.05,
+            0.02
+          ],
+          "color": "#3b4a6b",
+          "at": [
+            0,
+            0.36,
+            0.03
+          ]
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.28,
+            0.05,
+            0.02
+          ],
+          "color": "#3b4a6b",
+          "at": [
+            -0.06,
+            0.22,
+            0.03
+          ]
+        }
+      ],
+      "at": [
+        -0.6,
+        0,
+        0.9
+      ],
+      "location": "roof"
+    }
+  ],
+  "shots": [
+    {
+      "location": "square",
+      "frames": 255,
+      "auto": true,
+      "caption": "On Monday, I bought a cup of lemonade from my crush.",
+      "label": "MONDAY",
+      "labelStyle": "plain",
+      "characters": [
+        {
+          "id": "dino",
+          "at": [
+            -3,
+            0,
+            -0.8
+          ],
+          "facing": 90
+        },
+        {
+          "id": "luna",
+          "at": [
+            1.2,
+            0,
+            -1.9
+          ],
+          "facing": 0
+        }
+      ],
+      "camera": {
+        "type": "wide",
+        "target": [
+          "dino",
+          "luna"
+        ]
+      },
+      "lighting": "natural",
+      "events": [
+        {
+          "id": "e1",
+          "at": 0,
+          "do": "set",
+          "target": "phone-glow",
+          "visible": false
+        },
+        {
+          "id": "e2",
+          "at": 0,
+          "do": "move",
+          "who": "dino",
+          "to": [
+            -0.9,
+            0,
+            -0.9
+          ]
+        },
+        {
+          "id": "e3",
+          "at": {
+            "word": "crush"
+          },
+          "do": "act",
+          "who": "luna",
+          "action": "wave"
+        }
+      ]
+    },
+    {
+      "location": "square",
+      "frames": 66,
+      "auto": true,
+      "caption": "Careful. It makes you honest.",
+      "speaker": "luna",
+      "label": "",
+      "labelStyle": "plain",
+      "characters": [
+        {
+          "id": "dino"
+        },
+        {
+          "id": "luna"
+        }
+      ],
+      "camera": {
+        "type": "push",
+        "target": [
+          "luna",
+          "dino"
+        ]
+      },
+      "lighting": "natural",
+      "events": [
+        {
+          "id": "e1",
+          "at": 0,
+          "do": "give",
+          "who": "luna",
+          "object": "cup",
+          "to": "dino"
+        },
+        {
+          "id": "e2",
+          "at": {
+            "after": "e1"
+          },
+          "do": "face",
+          "who": "luna",
+          "to": "camera"
+        }
+      ]
+    },
+    {
+      "location": "square",
+      "frames": 158,
+      "auto": true,
+      "caption": "I laughed. Then I took one sip, and my mouth opened by itself.",
+      "label": "",
+      "labelStyle": "plain",
+      "characters": [
+        {
+          "id": "dino"
+        },
+        {
+          "id": "luna"
+        }
+      ],
+      "camera": {
+        "type": "close",
+        "target": [
+          "dino"
+        ]
+      },
+      "lighting": "natural",
+      "events": [
+        {
+          "id": "e1",
+          "at": 0,
+          "do": "face",
+          "who": "dino",
+          "to": "camera"
+        },
+        {
+          "id": "e2",
+          "at": {
+            "word": "mouth"
+          },
+          "do": "set",
+          "target": "dino",
+          "expression": "surprised"
+        },
+        {
+          "id": "e3",
+          "at": {
+            "word": "opened"
+          },
+          "do": "sound",
+          "sound": "pop"
+        }
+      ]
+    },
+    {
+      "location": "square",
+      "frames": 220,
+      "auto": true,
+      "caption": "I practise talking to you in the mirror!",
+      "speaker": "dino",
+      "label": "",
+      "labelStyle": "plain",
+      "characters": [
+        {
+          "id": "dino"
+        },
+        {
+          "id": "luna"
+        }
+      ],
+      "camera": {
+        "type": "push",
+        "target": [
+          "dino"
+        ]
+      },
+      "lighting": "natural",
+      "events": [
+        {
+          "id": "e1",
+          "at": 0,
+          "do": "face",
+          "who": "dino",
+          "to": "camera"
+        },
+        {
+          "id": "e2",
+          "at": {
+            "word": "mirror"
+          },
+          "do": "act",
+          "who": "dino",
+          "action": "react"
+        }
+      ]
+    },
+    {
+      "location": "square",
+      "frames": 100,
+      "auto": true,
+      "caption": "She went bright red. Then her phone buzzed.",
+      "label": "",
+      "labelStyle": "plain",
+      "characters": [
+        {
+          "id": "dino"
+        },
+        {
+          "id": "luna"
+        }
+      ],
+      "camera": {
+        "type": "push",
+        "target": [
+          "luna"
+        ]
+      },
+      "lighting": "warm",
+      "events": [
+        {
+          "id": "e1",
+          "at": 0,
+          "do": "face",
+          "who": "luna",
+          "to": "camera"
+        },
+        {
+          "id": "e2",
+          "at": 0,
+          "do": "set",
+          "target": "luna",
+          "expression": "surprised"
+        },
+        {
+          "id": "e3",
+          "at": {
+            "word": "phone"
+          },
+          "do": "set",
+          "target": "phone-glow",
+          "visible": true
+        },
+        {
+          "id": "e4",
+          "at": {
+            "word": "buzzed"
+          },
+          "do": "sound",
+          "sound": "ding"
+        }
+      ]
+    },
+    {
+      "location": "roof",
+      "frames": 181,
+      "auto": true,
+      "caption": "That night, I sat on the roof and waited for the ground to swallow me.",
+      "label": "",
+      "labelStyle": "plain",
+      "characters": [
+        {
+          "id": "dino",
+          "at": [
+            -0.6,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "camera": {
+        "type": "pull",
+        "target": [
+          "dino"
+        ]
+      },
+      "lighting": "cool",
+      "events": [
+        {
+          "id": "e1",
+          "at": 0,
+          "do": "set",
+          "target": "note",
+          "visible": false
+        },
+        {
+          "id": "e2",
+          "at": 0,
+          "do": "set",
+          "target": "dino",
+          "expression": "neutral"
+        },
+        {
+          "id": "e3",
+          "at": {
+            "word": "waited"
+          },
+          "do": "act",
+          "who": "dino",
+          "action": "look"
+        }
+      ]
+    },
+    {
+      "location": "roof",
+      "frames": 112,
+      "auto": true,
+      "caption": "But the note under the cup said something else.",
+      "label": "",
+      "labelStyle": "plain",
+      "characters": [
+        {
+          "id": "dino"
+        }
+      ],
+      "camera": {
+        "type": "push",
+        "target": [
+          "dino"
+        ]
+      },
+      "lighting": "cool",
+      "events": [
+        {
+          "id": "e1",
+          "at": 0,
+          "do": "put",
+          "who": "dino",
+          "object": "cup"
+        },
+        {
+          "id": "e2",
+          "at": {
+            "word": "note"
+          },
+          "do": "set",
+          "target": "note",
+          "visible": true
+        },
+        {
+          "id": "e3",
+          "at": {
+            "after": "e2"
+          },
+          "do": "take",
+          "who": "dino",
+          "object": "note"
+        }
+      ]
+    },
+    {
+      "location": "roof",
+      "frames": 60,
+      "auto": true,
+      "caption": "",
+      "label": "",
+      "labelStyle": "plain",
+      "characters": [
+        {
+          "id": "dino"
+        }
+      ],
+      "camera": {
+        "type": "close",
+        "target": [
+          "dino"
+        ]
+      },
+      "lighting": "cool",
+      "events": [
+        {
+          "id": "e1",
+          "at": 0,
+          "do": "face",
+          "who": "dino",
+          "to": "camera"
+        },
+        {
+          "id": "e2",
+          "at": 0,
+          "do": "set",
+          "target": "note",
+          "scale": 1.6,
+          "seconds": 0.8
+        },
+        {
+          "id": "e3",
+          "at": {
+            "after": "e2"
+          },
+          "do": "set",
+          "target": "dino",
+          "expression": "surprised"
+        }
+      ]
+    },
+    {
+      "location": "roof",
+      "frames": 50,
+      "auto": true,
+      "caption": "Me too.",
+      "label": "ME TOO",
+      "labelStyle": "plain",
+      "characters": [
+        {
+          "id": "dino"
+        },
+        {
+          "id": "luna",
+          "at": [
+            3,
+            0,
+            -2.4
+          ],
+          "facing": -60
+        }
+      ],
+      "camera": {
+        "type": "wide",
+        "target": [
+          "dino",
+          "luna"
+        ]
+      },
+      "lighting": "warm",
+      "events": [
+        {
+          "id": "e1",
+          "at": 0,
+          "do": "set",
+          "target": "luna",
+          "expression": "neutral"
+        },
+        {
+          "id": "e2",
+          "at": 0,
+          "do": "move",
+          "who": "luna",
+          "to": [
+            1.4,
+            0,
+            -1.3
+          ]
+        },
+        {
+          "id": "e3",
+          "at": {
+            "after": "e2"
+          },
+          "do": "face",
+          "who": "luna",
+          "to": "camera"
+        }
+      ]
+    }
+  ],
+  "audio": {
+    "narrator": "af_heart",
+    "effects": true
+  }
+}

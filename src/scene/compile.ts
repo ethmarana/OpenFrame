@@ -23,6 +23,7 @@ export type CompiledShot = {
   objects: Map<string, ObjectTrack>;
   timed: TimedEvent[];
   labelAt?: number;
+  graphicsAt: number[]; // start frame of each entry in shot.graphics
   wants: number; // frames needed to finish every action at its natural pace
 };
 export type CompiledScene = { project: SceneProject; shots: CompiledShot[]; issues: string[]; failed: Failure[] };
@@ -321,7 +322,8 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
     }
     // Before narration is timed, labels simply show from the start.
     const labelAt = shot.labelAt === undefined ? undefined : (resolve(shot.labelAt, false) ?? undefined);
-    return { shot, actors, objects, timed, labelAt, wants };
+    const graphicsAt = (shot.graphics ?? []).map((g) => resolve(g.at) ?? 0);
+    return { shot, actors, objects, timed, labelAt, graphicsAt, wants };
   });
   return { project, shots, issues, failed };
 }
