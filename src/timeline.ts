@@ -6,8 +6,8 @@ export const MAX_SECONDS = 120;
 export const MAX_FRAMES = MAX_SECONDS * FPS;
 export const MAX_SHOTS = 60;
 export const MIN_SHOT = 15;
-export const actors = ['avi', 'echo', 'luna', 'kit', 'milo'] as const;
-export const locations = ['harbor', 'pines', 'roof', 'square', 'sunset'] as const;
+export const actors = ['avi', 'echo', 'luna', 'kit', 'milo', 'chef'] as const;
+export const locations = ['harbor', 'pines', 'roof', 'square', 'sunset', 'bakery'] as const;
 export const actions = [
   'idle',
   'walk',
@@ -18,6 +18,7 @@ export const actions = [
   'dance',
   'wish',
   'react',
+  'treadmill',
 ] as const;
 export const cameras = ['wide', 'push', 'close', 'orbit', 'pull'] as const;
 export const colors = ['original', 'mango', 'ocean', 'berry', 'fern'] as const;
@@ -27,13 +28,14 @@ export const placeNames = {
   roof: 'Night skyline',
   harbor: 'Lighthouse pier',
   pines: 'Pine valley',
+  bakery: 'Corner bakery',
 };
 
 export const effects = ['auto', 'none', 'pop', 'ding', 'boing', 'thump', 'whoosh'] as const;
 export const audioSchema = z.strictObject({
   narrator: z.enum(['off', 'af_heart', 'am_michael']).default('off'),
   speed: z.number().min(0.85).max(1.4).default(1.1),
-  captions: z.enum(['classic', 'phrase', 'word', 'off']).default('phrase'),
+  captions: z.enum(['classic', 'phrase', 'word', 'bubble', 'off']).default('phrase'),
   effects: z.boolean().default(false),
   voiceLevel: z.number().min(0).max(1).default(1),
   fxLevel: z.number().min(0).max(1).default(0.65),
@@ -56,6 +58,7 @@ export const episodeSchema = z.strictObject({
   title: z.string().trim().min(1).max(96),
   scene: z.enum(locations),
   actor: z.enum(actors),
+  characterStyle: z.enum(['town', 'classic']).optional(),
   audio: audioSchema.optional(),
   voice: z
     .string()
@@ -81,6 +84,7 @@ export function audioKey(ep: Episode) {
       s.frames,
       s.caption,
       s.action,
+      s.action === 'treadmill' ? s.label : undefined,
       s.scene ?? ep.scene,
       s.effect ?? 'auto',
       s.cueWord,

@@ -66,9 +66,9 @@ export function instructions({ actor, scene, seconds }) {
       scene +
       '. Keep this lead consistent. Cut to other characters only if the story needs it.',
     'There is one visible character in each shot. Use successive shots to suggest conversations.',
-    'Cast: Avi the pilot, Echo the robot, Luna in a cat hood, Kit and Milo in baseball caps.',
-    'Sets: harbor is a lighthouse pier, roof is a rooftop at night, pines is a mountain forest, square and sunset are day and dusk versions of a market.',
-    'Use a clear opening, evolving action and a satisfying resolution. Vary actions and cameras. Change place for a reason.',
+    'Cast: Avi the pilot, Echo the robot, Luna in a cat hood, Kit and Milo in baseball caps, Chef the baker with a tall white toque.',
+    'Sets: harbor is a lighthouse pier, roof is a rooftop at night, pines is a mountain forest, bakery is a sunny yellow bakery with fresh bread, square and sunset are day and dusk versions of a market.',
+    'Use treadmill only for a character exercising on a moving belt. A label like $100 on that action adds a dollar per step. Use a clear opening, evolving action and a satisfying resolution. Vary actions and cameras. Change place for a reason.',
     'Use quick for a reaction, normal for a beat and hold for longer lines. Never repeat shots to fill time.',
     'Limit title to 96 characters. Labels are optional text up to 12 characters, captions up to 44. Use empty strings when silent.',
     'Each caption doubles as spoken narration or dialogue. Open with a hook, use natural speech and finish on a payoff. Write numbers as words and put signs or times in the label.',

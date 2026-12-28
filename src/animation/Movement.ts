@@ -1,4 +1,5 @@
 import { smooth, type Beat } from '../timeline.ts';
+import { treadmillGait } from './treadmill.ts';
 import { walk } from './walk.ts';
 
 // Everything is a function of the requested frame so playback, scrubbing and
@@ -8,7 +9,7 @@ export function pose({ shot: { action, frames }, local }: Beat) {
   const t = f / 30;
   const ease = (a: number, b: number) => smooth(Math.max(0, Math.min(1, (f - a) / (b - a))));
   const phase = Math.min(1, f / Math.min(84, Math.max(1, frames - 1)));
-  const gait = walk(action === 'walk' ? phase : 1);
+  const gait = action === 'treadmill' ? treadmillGait(f) : walk(action === 'walk' ? phase : 1);
   const up = ease(0, Math.min(9, frames * 0.3));
   const wave = action === 'wave' ? up : 0;
   const point = action === 'point' ? up : 0;

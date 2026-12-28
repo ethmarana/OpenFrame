@@ -8,7 +8,7 @@ type Vec = [number, number, number];
 export const Block = ({at, size, color, turn, radius = 0}: {
   at: Vec; size: Vec; color: string; turn?: Vec; radius?: number;
 }) => (
-  <mesh position={at} rotation={turn}>
+  <mesh position={at} rotation={turn} castShadow receiveShadow>
     {radius > 0 ? <Rounded args={[...size, 2, radius]} /> : <boxGeometry args={size} />}
     <meshLambertMaterial color={color} />
   </mesh>

@@ -420,7 +420,7 @@ aside p {
 .form h2 {
   font-size: 22px;
 }
-@media (max-width: 1080px) {
+@media (max-width: 1150px) {
   header {
     padding: 0 2%;
   }

@@ -1,3 +1,4 @@
+import { Bakery } from './Bakery';
 import { memo } from 'react';
 import type { Episode } from '../timeline';
 import { LighthousePier } from './LighthousePier';
@@ -7,6 +8,8 @@ import { Market } from './Market';
 
 export const Scene = memo(function Scene({ scene }: { scene: Episode['scene'] }) {
   switch (scene) {
+    case 'bakery':
+      return <Bakery />;
     case 'harbor':
       return <LighthousePier />;
     case 'roof':

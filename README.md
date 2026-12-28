@@ -1,11 +1,19 @@
 # OpenFrame
 
+## Try the bakery
+
+Open **Bakery** in the desktop toolbar. Click **Build audio for preview**, then play. This eight-second example uses the local Michael narrator, Bubble words and automatic sound effects. Export also builds the audio. Run `npm run demo:bakery` to render the same example to `output/bakery.mp4`.
+
+**Town** gives the cast chunkier limbs, rounded heads and animated expressions. Choose **Classic** above the storyboard to restore the earlier models. Chef and treadmill shots always use the Town rig. The mouth animation follows spoken word timing. For the moving counter use the **treadmill** action, a starting label such as `$1,245` and automatic effects. The counter resets to the label at each cut. Use a wide camera for the moving dollar popups.
+
 ## Find the file you want to edit
 
 | Change | Open |
 | --- | --- |
 | Character colors and accessories | [Avi](src/characters/Avi.tsx) · [Echo](src/characters/Echo.tsx) · [Luna](src/characters/Luna.tsx) · [Kit](src/characters/Kit.ts) · [Milo](src/characters/Milo.ts) |
-| Shared body, expressions and jackets | [Actor](src/characters/Actor.tsx) · [Head](src/characters/Head.tsx) · [Wardrobe](src/characters/wardrobe.ts) |
+| Town characters | [Body](src/characters/TownActor.tsx) · [Head](src/characters/TownHead.tsx) · [Face](src/characters/TownFace.tsx) · [Chef](src/characters/Chef.tsx) |
+| Bakery sample | [Episode](episodes/bakery.json) · [Bakery](src/scenes/Bakery.tsx) · [Treadmill](src/props/Treadmill.tsx) · [Steps and counter](src/animation/treadmill.ts) |
+| Classic body, expressions and jackets | [Actor](src/characters/Actor.tsx) · [Head](src/characters/Head.tsx) · [Wardrobe](src/characters/wardrobe.ts) |
 | Locations | [Lighthouse pier](src/scenes/LighthousePier.tsx) · [Pine valley](src/scenes/PineValley.tsx) · [Night skyline](src/scenes/NightSkyline.tsx) · [Market, day and dusk](src/scenes/Market.tsx) |
 | Light, sky and moving details | [Shared scenery](src/scenes/shared.tsx) · [Atmosphere](src/scenes/Atmosphere.tsx) |
 | AI instructions, pacing and API calls | [Director](src/ai/director.mjs) · [Providers](src/ai/providers.mjs) |

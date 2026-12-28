@@ -16,6 +16,7 @@
     "render": "remotion render src/index.tsx Reel output/signal.mp4 --codec=h264 --concurrency=2",
     "demo": "node scripts/demo.mjs",
     "demo:audio": "node scripts/demo.mjs --narrated",
+    "demo:bakery": "node scripts/demo.mjs --bakery",
     "build": "node scripts/build.mjs",
     "desktop": "npm run build && electron ."
   },

@@ -56,6 +56,7 @@ export function Sound({ initial, submit, close, busy, status }) {
             <select value={a.captions} onChange={(e) => change({ captions: e.target.value })}>
               <option value="phrase">Highlight each word</option>
               <option value="word">One word at a time</option>
+              <option value="bubble">Bubble words</option>
               <option value="classic">Full line</option>
               <option value="off">Hidden</option>
             </select>

@@ -1,3 +1,4 @@
+import { STEP_FRAMES, earnings } from '../animation/treadmill.ts';
 // Event table and synthesizers adapted from playlikemen's mix.py (MIT).
 // All event times are absolute video frames. No recorded audio dependencies.
 import { wordFrame } from './captions.ts';
@@ -31,6 +32,12 @@ export function cuesFor(ep, words) {
     } else {
       if (previous && previous !== location) put('whoosh', 0, 0.62);
       switch (shot.action) {
+        case 'treadmill':
+          for (let i = STEP_FRAMES; i < shot.frames; i += STEP_FRAMES) {
+            put('thump', i, 0.3);
+            if (earnings(shot.label, 0)) put('ding', i, 0.32);
+          }
+          break;
         case 'walk':
           // Five planted foot contacts, as in animation/walk.ts.
           for (let i = 1; i <= 5; i++) put('thump', (i * Math.min(84, shot.frames - 1)) / 5, 0.35);

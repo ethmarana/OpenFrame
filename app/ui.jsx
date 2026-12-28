@@ -1,3 +1,4 @@
+import bakery from '../episodes/bakery.json';
 import React, { useRef, useState, useEffect, useLayoutEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Player } from '@remotion/player';
@@ -466,6 +467,14 @@ function Studio() {
           OpenFrame<span> / &nbsp; DIRECTOR LAB</span>
         </div>
         <div className="buttons">
+          <button
+            disabled={busy}
+            onClick={() => {
+              if (confirmReplace()) replace(bakery, false);
+            }}
+          >
+            Bakery
+          </button>
           <button disabled={busy} onClick={blank}>
             New
           </button>
@@ -551,6 +560,18 @@ function Studio() {
             ))}
           </fieldset>
           <div className="facts">
+            <select
+              aria-label="Character style"
+              disabled={busy}
+              value={ep.characterStyle ?? 'town'}
+              onChange={(e) => {
+                setEp({ ...ep, characterStyle: e.target.value });
+                change(true);
+              }}
+            >
+              <option value="town">Town</option>
+              <option value="classic">Classic</option>
+            </select>
             <span>
               {shots.length} {shots.length === 1 ? 'SHOT' : 'SHOTS'} &nbsp; / &nbsp; {total} FRAMES
             </span>
@@ -802,6 +823,7 @@ function Studio() {
           close={() => showDirector(false)}
           projectAudio={ep.audio}
           accept={async (project) => {
+            project = { ...project, characterStyle: ep.characterStyle ?? 'town' };
             replace(project);
             if (project.audio && (project.audio.narrator !== 'off' || project.audio.effects)) {
               try {
