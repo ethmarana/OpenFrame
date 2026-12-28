@@ -357,11 +357,11 @@ function ringlets(length: number, v: number, clear: { front: number; back: numbe
     // Beside the cheeks, side by side on the chest.
     curl(d, { a: 1.32, root: 0.16, hang: [0.74, 0.6], end: -1.15, out: 0.2, lift: 0.03, from: 0.08, size: 1.12 });
     curl(d, { a: 1.13, root: 0.24, hang: [0.51, 0.62], end: -1.55, out: 0.11, lift: 0.022, from: 0.0, size: 0.98 });
-    curl(d, { a: 1.2, root: 0.33, end: -0.44, out: 0.16, lift: 0.012, from: -0.02, size: 1.05, flat: 0.17 });
+    curl(d, { a: 1.2, root: 0.33, end: -0.44, out: 0.16, lift: -0.012, from: -0.02, size: 1.05, flat: 0.17 });
     // Two loose waves beside the parting.
     for (const [i, z] of [0.1, -0.12].entries()) {
       const s = 5000 + i * 9 + d;
-      const high = (0.03 + 0.03 * rnd(s)) * v;
+      const high = (0.008 + 0.018 * rnd(s)) * v;
       const over: Vec[] = [[0.01, 0.58, z], [0.08, 0.6 + high, z + 0.02], [0.28, 0.6 + high * 0.9, z + 0.05 * wild(s + 1)], [0.52, 0.48, z - 0.05], [0.66, 0.2, z - 0.09], [0.71, -0.05, z - 0.11]];
       list.push(ringlet({ over: over.map(([x, y, w]) => [d * x, y, w]), r: 0.03, width: 0.09, flat: 0.12, pitch: 0.4, from: 0.05, hand: d, seed: s, shade: 1.02, clear }));
     }
@@ -371,7 +371,7 @@ function ringlets(length: number, v: number, clear: { front: number; back: numbe
       const s = 4900 + i * 7 + d;
       const over = ([[0.02, 0.5, 0], [0.23, 0.42, 0.03], [0.5, 0.26, 0.04], [far - 0.06, 0.06, 0.035], [far + 0.09, low / 2, 0.04], [far + 0.08, low, 0.04]] as const).map(
         ([a, y, o], j) => {
-          const p = at(d * (a + (j > 2 ? 0.05 * wild(s + j) : 0)), Math.min(0.56, y + (j && j < 4 ? up : 0)));
+          const p = at(d * (a + (j > 2 ? 0.05 * wild(s + j) : 0)), Math.min(0.585, y + (j && j < 4 ? up : 0)));
           return add(p, outward(p), o + 0.01 * i);
         },
       );
