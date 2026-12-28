@@ -31,7 +31,8 @@ export function SetBlock({
   const along = grain === 'wood' && size[1] > size[0];
   const paint = useMemo(() => surface(grain, along, lit), [grain, along, lit]);
   return (
-    <mesh position={at} rotation={turn} castShadow receiveShadow>
+    // Leaf shadows look like stains on a roof, so shingles take none.
+    <mesh position={at} rotation={turn} castShadow receiveShadow={grain !== 'shingle'}>
       {radius > 0 ? <Rounded args={[...size, 2, radius]} /> : <boxGeometry args={size} />}
       <meshStandardMaterial
         color={color}

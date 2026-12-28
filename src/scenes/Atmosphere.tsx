@@ -17,7 +17,7 @@ export function Atmosphere({ scene, frame }: { scene: Episode['scene']; frame: n
         <Glow
           at={[-2.07, 4.966, -6.82]}
           size={[0.81, 0.81, 0.037]}
-          color={Math.sin(t * 6) > 0 ? '#fff8cd' : '#fcaa26'}
+          color={Math.sin(t * 6) > 0 ? '#ffdc94' : '#fcaa26'}
         />
         {seq(3).map((i) => (
           <group key={i} position={[4.5 - ((t * 0.71 + i * 0.742) % 9), 4.91 + i * 0.416, -7.86 - i]}>

@@ -21,7 +21,8 @@ function litWindow(shader: Shader) {
   shader.uniforms.litLevel = scenery.windows;
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\nuniform float litLevel;')
-    .replace('#include <color_fragment>', '')
+    // Lit glass shows its own light, not what falls on it.
+    .replace('#include <color_fragment>', 'diffuseColor.rgb *= 1.0 - 0.8 * min(1.0, litLevel) * step(0.001, vColor.r);')
     .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * litLevel * (0.65 + 0.75 * vMapUv.y);');
 }
 // Ceiling panels, bulbs and screens: always on, brighter where the mood says so.

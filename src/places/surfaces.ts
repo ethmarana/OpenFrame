@@ -4,7 +4,7 @@
 // side of a piece instead of standing upright.
 export type Surface = {
   cut?: boolean; // the clear part of the picture is cut away
-  shade?: false; // light passes through, so other things cast no shadow on it
+  shade?: false; // takes no shadows: foliage lets light through, and dapples on roofs read as holes
   both?: boolean; // seen from both sides, shaded the same
   texture?: string;
   tile?: number;
@@ -25,7 +25,7 @@ export const surfaces = surface({
   brick: { texture: 'brick', tile: 2.4, bump: 1.6, rough: 0.92 },
   siding: { texture: 'siding', tile: 2.4, bump: 1.4, rough: 0.8 },
   stone: { texture: 'stone', tile: 3.2, bump: 1.6, rough: 0.92 },
-  shingle: { texture: 'shingle', tile: 2.6, bump: 1.4, rough: 0.85 },
+  shingle: { texture: 'shingle', tile: 2.6, bump: 1.4, rough: 0.85, shade: false },
   boards: { texture: 'boards', tile: 4, bump: 0.5, rough: 0.5 },
   wood: { texture: 'wood', tile: 2.4, grain: true, bump: 0.3, rough: 0.6 },
   tile: { texture: 'tile', tile: 2.4, bump: 0.5, rough: 0.3 },

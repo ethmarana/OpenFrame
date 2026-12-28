@@ -49,7 +49,9 @@ vec3 lit(vec2 uv, vec3 view) {
   float ao = pow(texture2D(aoMap, uv).r, pool.z);
   // Contact shadows keep a little of the surface color and spare glowing things.
   float bright = smoothstep(1.0, 2.5, max(color.r, max(color.g, color.b)));
-  color *= mix(vec3(ao), vec3(1.0), clamp(color * 0.35, 0.0, 0.5) + bright);
+  // Where they are set strong, bright ground takes them in full.
+  float spare = 1.0 - smoothstep(1.3, 1.8, pool.z);
+  color *= mix(vec3(ao), vec3(1.0), clamp(color * 0.35, 0.0, 0.5) * spare + bright);
   if (pool.x > 0.0 && view.z > -200.0) {
     vec3 at = (toWorld * vec4(view, 1.0)).xyz;
     float inside = 1.0 / (1.0 + pow(distance(at, lampAt) / pool.x, 4.0));
@@ -62,13 +64,14 @@ vec3 lit(vec2 uv, vec3 view) {
 // Radius of blur, in half-size pixels. Far things blur faster than near ones.
 float blurAt(float z) {
   float far = max(0.0, z - lens.y), near = max(0.0, lens.z - z);
-  return min(lens.w, lens.x * (far + near * 0.6) / (max(z, 0.1) * lens.y));
+  // Stars and the moon only soften; blurred further, a point breaks into dots.
+  return min(z > 200.0 ? lens.w * 0.3 : lens.w, lens.x * (far + near * 0.6) / (max(z, 0.1) * lens.y));
 }
 `;
 const shaders = {
   // Contact shadows from depth alone, at half size.
   ao: `${space}
-  uniform vec2 texel; uniform float focal;
+  uniform vec2 texel; uniform float focal, reach;
   // Half-size pixels sit between full-size ones; pick one side every time.
   vec3 spot(vec2 uv) { return viewAt((floor(uv / texel + 0.01) + 0.5) * texel); }
   void main() {
@@ -78,7 +81,6 @@ const shaders = {
     vec3 d = p - spot(vUv - vec2(0.0, texel.y)), u = spot(vUv + vec2(0.0, texel.y)) - p;
     vec3 n = normalize(cross(abs(l.z) < abs(r.z) ? l : r, abs(d.z) < abs(u.z) ? d : u));
     float turn = swirl(gl_FragCoord.xy) * 6.2831853, hidden = 0.0;
-    float reach = 0.62;
     vec2 radius = min(vec2(0.16, 0.09), vec2(focal * 1.7778, focal) * 0.5 * reach / -p.z);
     for (int i = 0; i < 14; i++) {
       float a = float(i) * 2.3999632 + turn, s = (float(i) + 0.5) / 14.0;
@@ -220,7 +222,7 @@ export class Pipeline {
     for (const name of ['unproject', 'toWorld']) v(name, new Matrix4());
     v('pool', [0, 0, 0]);
     v('lens', [0, 0, 0, 0]);
-    for (const name of ['focal', 'first', 'soften', 'exposure', 'bloom', 'veilSide', 'saturation', 'contrast', 'vignette'])
+    for (const name of ['focal', 'reach', 'first', 'soften', 'exposure', 'bloom', 'veilSide', 'saturation', 'contrast', 'vignette'])
       v(name, 0);
     for (const name of ['veil', 'shadowTint', 'lightTint']) v(name, new Color());
     v('lampAt', new Vector3());
@@ -265,7 +267,7 @@ export class Pipeline {
     scene: Scene,
     camera: Camera,
     setup: Setup,
-    focus: { near: number; far: number; lamp: Vector3; others: Practical[]; reach: number; veilSide: number },
+    focus: { near: number; far: number; lamp: Vector3; others: Practical[]; reach: number; small: number; veilSide: number },
   ) {
     this.resize(gl);
     const set = (name: string, value: unknown) => (this.values[name].value = value);
@@ -281,9 +283,10 @@ export class Pipeline {
       v.set(...(p?.at ?? [0, 0, 0]), Math.min(1, (p?.power ?? 0) / 6));
     });
     set('focal', (camera as PerspectiveCamera).projectionMatrix.elements[5]);
+    set('reach', 0.62 * focus.small); // contact shadows shrink with small characters
     set('pool', [focus.reach, setup.lamp.dark, setup.ao]);
     const pixels = this.size.y / 1920;
-    set('lens', [setup.blur * 72 * pixels, focus.far, focus.near, 13 * pixels]);
+    set('lens', [setup.blur * 72 * pixels * focus.small, focus.far, focus.near, 13 * pixels]);
     set('exposure', setup.exposure);
     set('bloom', setup.bloom);
     set('veilSide', focus.veilSide);

@@ -29,7 +29,7 @@ void main() {
   float face = 0.86 + 0.28 * (puffs(way.xy * 48.0) - 0.5);
   color = mix(color, disc * (glow > 0.5 ? 5.0 : 1.1 * face), body);
   vec2 cell = floor(way.xy * 190.0), at = fract(way.xy * 190.0) - 0.5;
-  float star = step(0.985, hash(cell)) * smoothstep(0.3, 0.0, length(at)) * (0.4 + 1.6 * hash(cell + 7.0));
+  float star = step(0.985, hash(cell)) * smoothstep(0.42, 0.0, length(at)) * (0.4 + 1.6 * hash(cell + 7.0));
   color += vec3(0.8, 0.88, 1.0) * star * stars * smoothstep(0.06, 0.3, up) * (1.0 - body);
   // Wide soft banks, lit from above.
   vec2 p = vec2(atan(way.x, -way.z) * 3.4, up * 8.5 / (0.55 + up));
@@ -54,7 +54,7 @@ export function Sky({ sky }: { sky: Setup['sky'] }) {
           disc: { value: new Color(sky.disc ?? '#000000') },
           discPower: { value: sky.disc ? 1 : 0 },
           discWay: { value: new Vector3(-0.13, 0.27, -1).normalize() },
-          glow: { value: sky.sun ? 1 : 0.35 },
+          glow: { value: sky.sun ? 1 : sky.stars ? 0.1 : 0.35 },
           cloud: { value: sky.cloud },
           stars: { value: sky.stars },
         },
