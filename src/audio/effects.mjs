@@ -3,7 +3,7 @@ import { STEP_FRAMES, earnings } from '../animation/treadmill.ts';
 // All event times are absolute video frames. No recorded audio dependencies.
 import { wordFrame } from './captions.ts';
 import { FPS } from '../timeline.ts';
-import { compile, numberAt } from '../scene/compile.ts';
+import { compile, drawnScale } from '../scene/compile.ts';
 import { strides } from '../animation/walk.ts';
 export const SR = 48000;
 export const perFrame = SR / FPS;
@@ -60,10 +60,10 @@ function sceneCues(project, words) {
     for (const [, { acts }] of actors)
       for (const a of acts)
         actionCues(a.action, a.end - a.start, shot.label, (kind, at, gain) => put(kind, a.start + at, gain));
-    for (const [, { position, scale }] of actors)
-      for (const s of position.segments) {
+    for (const [, actor] of actors)
+      for (const s of actor.position.segments) {
         // One planted foot per stride, as in animation/walk.ts.
-        const size = numberAt(scale, s.start);
+        const size = drawnScale(actor, s.start);
         const n = strides(Math.hypot(s.to[0] - s.from[0], s.to[2] - s.from[2]) / size) + 1;
         for (let i = 1; i <= n; i++) put('thump', s.start + (i * (s.end - s.start)) / n, 0.35);
       }

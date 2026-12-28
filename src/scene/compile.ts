@@ -1,4 +1,6 @@
-import { FPS, smooth } from '../timeline.ts';
+import { findCharacter, findProp, projectLibrary, statureOf } from '../library/registry.ts';
+import type { CharacterItem, PropItem } from '../library/schema.ts';
+import { actors as originals, FPS, smooth } from '../timeline.ts';
 import type { Word } from '../audio/captions.ts';
 import type { Anchor, Expression, SceneEvent, SceneProject, SceneShot } from './schema.ts';
 
@@ -11,7 +13,8 @@ type Act = { start: number; end: number; action: Extract<SceneEvent, { do: 'act'
 export type ActorTrack = {
   position: Track<Vec>;
   facing: Track<number>;
-  scale: Track<number>;
+  scale: Track<number>; // as the scene asks
+  stature: number; // the model's own height, which multiplies it
   expression: Track<Expression>;
   acts: Act[];
 };
@@ -26,7 +29,15 @@ export type CompiledShot = {
   graphicsAt: number[]; // start frame of each entry in shot.graphics
   wants: number; // frames needed to finish every action at its natural pace
 };
-export type CompiledScene = { project: SceneProject; shots: CompiledShot[]; issues: string[]; failed: Failure[]; absent: { line: number; id: string }[] };
+export type CompiledScene = {
+  project: SceneProject;
+  models: Map<string, CharacterItem>; // library characters by cast id; the original models have none
+  props: Map<string, PropItem>; // library props by object id
+  shots: CompiledShot[];
+  issues: string[];
+  failed: Failure[];
+  absent: { line: number; id: string }[];
+};
 // An event that cannot happen. `word` means only its spoken anchor is wrong.
 export type Failure = { line: number; event: SceneEvent; word: boolean };
 
@@ -50,6 +61,8 @@ export function pointAt(t: Track<Vec>, f: number): Vec {
   const u = progress(s, f);
   return u === 1 ? s.to : (s.from.map((v, i) => v + (s.to[i] - v) * u) as Vec);
 }
+// The size a character is drawn at. Feet, sound, camera and captions all use it.
+export const drawnScale = (a: ActorTrack, f: number) => numberAt(a.scale, f) * a.stature;
 export const valueAt = <T>(t: Track<T>, f: number) => segmentAt(t, f)?.to ?? t.initial;
 export const holdAt = (o: ObjectTrack, f: number) => o.holds.findLast((h) => h.start <= f) ?? o.holds[0];
 const final = <T>(t: Track<T>) => t.segments.at(-1)?.to ?? t.initial;
@@ -77,6 +90,24 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
     issues.push('A character and an object share an id');
   if (cast.size !== project.cast.length) issues.push('Duplicate character id');
   if (things.size !== project.objects.length) issues.push('Duplicate object id');
+
+  const library = projectLibrary(project.library);
+  if (new Set(project.library?.map((i) => i.id)).size !== (project.library?.length ?? 0))
+    issues.push('Two saved models in this project share an id');
+  const models: CompiledScene['models'] = new Map();
+  for (const { id, model } of project.cast) {
+    const item = findCharacter(library, model);
+    if (item) models.set(id, item);
+    else if (!(originals as readonly string[]).includes(model))
+      issues.push(`Character ${id} uses "${model}", which is not in the library`);
+  }
+  const props: CompiledScene['props'] = new Map();
+  for (const { id, prop } of project.objects) {
+    if (prop === undefined) continue;
+    const item = findProp(library, prop);
+    if (item) props.set(id, item);
+    else issues.push(`Object ${id} uses "${prop}", which is not a prop in the library`);
+  }
 
   const places = new Map<string, { at: Vec; facing: number }>(); // by location and character
   const looks = new Map<string, { scale: number; expression: Expression }>();
@@ -116,6 +147,7 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
         position: track(c.at ?? old?.at ?? slot),
         facing: track(c.facing === undefined ? (old?.facing ?? 0) : (c.facing * Math.PI) / 180),
         scale: track(look?.scale ?? 1),
+        stature: statureOf(models.get(c.id)),
         expression: track(look?.expression ?? 'neutral'),
         acts: [],
       });
@@ -333,5 +365,5 @@ export function compile(project: SceneProject, words: Word[] = []): CompiledScen
     const graphicsAt = (shot.graphics ?? []).map((g) => resolve(g.at) ?? 0);
     return { shot, actors, objects, timed, labelAt, graphicsAt, wants };
   });
-  return { project, shots, issues, failed, absent };
+  return { project, models, props, shots, issues, failed, absent };
 }
