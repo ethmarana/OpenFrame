@@ -106,8 +106,9 @@ export function director(offered = {}) {
     const takes = ordered.map((s) => {
       const caption = wording(script, s.say);
       const words = wordsOf(caption);
-      const speaker = person(s.speaker);
-      const stage = places.area.cast(s, { offer, person, speaker });
+      const onCall = callers(s, things, names);
+      const speaker = onCall.has(person(s.speaker)) ? undefined : person(s.speaker);
+      const stage = places.area.cast({ ...s, cast: s.cast.filter((c) => !onCall.has(person(c.id))) }, { offer, person, speaker });
       const planned = (s.shots.length ? s.shots : [{ on: '', camera: 'wide', focus: [] }]).map((x) => ({
         ...x,
         focus: [...new Set(x.focus.map((id) => names.get(id)).filter(Boolean))],
@@ -132,6 +133,7 @@ export function director(offered = {}) {
         people: here,
         things: things.filter((o) => near.includes(o) || used.includes(o.id)).map((o) => o.id),
       });
+      showSpeaker(varied, speaker);
       previous = varied.at(-1);
       const starts = varied.map((c) => c.from);
       const events = actions.area.events(scene, { offer, names, person, words, starts, objects: things });
@@ -140,6 +142,7 @@ export function director(offered = {}) {
         const said = words.slice(cut.from, words.length ? starts[index + 1] : 0);
         const last = index === varied.length - 1;
         const mine = ready(words.length ? events.shots[index] : index ? [] : events.shots.flat(), cut);
+        if (lingers(built.at(-1), scene, cut, said)) return;
         const camera = { type: cut.camera, ...(cut.focus.length ? { target: cut.focus.slice(0, 12) } : {}) };
         built.push({
           location: scene.place,
@@ -215,6 +218,25 @@ export function director(offered = {}) {
 export const { plan, instructions, direct } = director();
 
 // Frames of a shot without words, where two seconds is not the right length.
+// A pan that has just come to rest on something needs no second look at it.
+const lingers = (before, scene, cut, said) =>
+  !said.length && cut.camera === 'insert' && before?.camera.type === 'pan' && before.location === scene.place &&
+  [before.camera.target].flat().at(-1) === cut.focus[0];
+// Whoever talks is seen talking at least once. `cuts` is changed in place.
+function showSpeaker(cuts, speaker) {
+  if (!speaker || cuts.some((c) => c.focus.includes(speaker) || (!c.focus.length && !whole.has(c.camera)))) return;
+  const first = cuts.findIndex((c) => c.camera !== 'insert' && !whole.has(c.camera));
+  if (first >= 0) cuts[first] = { ...cuts[first], camera: 'push', focus: [speaker] };
+}
+const whole = new Set(shots.whole);
+// People who take part over a video call that the scene shows are on that screen, not
+// in the room as well. Whoever the camera also visits in the room stays there.
+function callers({ shots: cuts }, things, names) {
+  const seen = new Set(cuts.flatMap((c) => c.focus.map((id) => names.get(id))));
+  const calls = things.filter((o) => seen.has(o.id) && (o.drawn?.screen ?? o.screen) === 'class');
+  const listed = calls.flatMap((o) => (o.drawn?.text ?? o.text ?? '').split('|').map((t) => t.replace(/\(.*?\)/g, '').trim())).map((t) => names.get(t) ?? names.get(t.toLowerCase()));
+  return new Set(listed.filter((id) => id && !seen.has(id)));
+}
 const still = { fly: 110, black: 36 };
 // Nobody speaks, so the picture alone has to hold: about a second, or as long as it
 // takes to read what is written on the thing in view.

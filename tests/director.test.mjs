@@ -524,3 +524,20 @@ test('scenes without words are short, unless there is something to read', () => 
   assert.ok(quiet <= 45, 'a quiet look lasts ' + quiet);
   assert.ok(reading >= 70, 'a note stays up for ' + reading);
 });
+test('someone on a video call is on the screen, not in the room as well', () => {
+  const call = { id: 'call', ...custom, prop: 'laptop', screen: 'class', text: 'Kit | The Seller (muted)', where: '', place: 'square', at: [0, 0, 0], parts: [] };
+  const last = (shots) =>
+    direct({ ...demo, objects: [...demo.objects, call], scenes: [...demo.scenes.slice(0, -1), { ...demo.scenes.at(-1), speaker: 'Kit', cast: [kit, seller], actions: [], shots }] }, script).episode.shots.at(-1);
+  const online = last([cut('', 'insert', 'call'), cut('', 'close', 'The Seller')]);
+  assert.deepEqual(online.characters.map((c) => c.id), ['the-seller']);
+  assert.equal(online.speaker, undefined);
+});
+test('whoever talks is seen, and a pan is not followed by the same screen again', () => {
+  const page = { id: 'page', ...custom, prop: 'monitor', screen: 'title', text: 'Big news', where: '', place: 'square', at: [2, 0, 0], parts: [] };
+  const talk = { ...demo.scenes.at(-1), speaker: 'Kit', cast: [kit, seller], actions: [], shots: [cut('', 'wide', 'The Seller')] };
+  const pan = { ...base, cast: [kit], say: [], shots: [cut('', 'pan', 'Kit', 'page')] };
+  const { episode } = direct({ ...demo, objects: [...demo.objects, page], scenes: [...demo.scenes.slice(0, -1), talk, pan, { ...pan, shots: [cut('', 'insert', 'page')] }] }, script);
+  assert.equal(episode.shots.filter((s) => s.camera.type === 'insert' && [s.camera.target].flat()[0] === 'page').length, 0);
+  const said = episode.shots.filter((s) => s.speaker === 'kit');
+  assert.ok(said.some((s) => [s.camera.target].flat().includes('kit')));
+});
