@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { Euler, Matrix4, Vector3 } from 'three';
 import { brims, drape, hairline, hairOf, styleLocks, underHat } from '../src/characters/hair.ts';
-import { layOver, overLap, skirtMesh } from '../src/characters/cloth.ts';
+import { inSkirt, layOver, overLap, skirtMesh } from '../src/characters/cloth.ts';
 import { drawFace } from '../src/characters/face.ts';
 import { faceExpressions, hairStyles, lookSchema } from '../src/characters/look.ts';
 import { cast } from '../src/library/characters.ts';
@@ -162,9 +163,51 @@ test('a tiered skirt stays outside a raised knee, and covers the lap on a seat',
   assert.ok(buried === 0, 'cloth is ' + buried + ' inside the leg');
   layOver(g, rest, 1, []);
   assert.deepEqual(p, rest);
-  overLap(g, rest, 1, [0, 0], [-1, 0], 1);
-  assert.ok(p.every(Number.isFinite));
-  let far = 0, low = 0;
-  for (let i = 0; i < p.length; i += 3) (far = Math.min(far, p[i + 1])), (low = p[i + 1] < -1.5 ? Math.min(low, p[i + 2]) : low);
-  assert.ok(far < -1.5 && low < 0.3, [far, low].join());
+});
+test('on any seat a tiered skirt lies flat on the thighs and falls over the knees', () => {
+  const half = 0.4925; // of a leg, which is a square block
+  const poses = [];
+  for (const lean of [-0.2, 0, 0.35, 0.6]) // rocking back, upright, typing, bent over
+    for (const down of [-0.35, 0, 0.2]) // knees above the hips on a low seat, below on a high one
+      for (const tuck of [-0.3, 0, 0.25]) // shins under or before the knees
+        for (const yaw of [0, 0.4]) poses.push({ lean, down, tuck, yaw }); // turned to point at something
+  for (const { lean, down, tuck, yaw } of poses) {
+    const name = [lean, down, tuck, yaw].join();
+    const legs = [-0.5, 0.5].map((x) => {
+      const knee = [x, -Math.sin(down), Math.cos(down)];
+      return [[x, 0, 0], knee, [x, knee[1] - Math.cos(tuck), knee[2] + Math.sin(tuck)]];
+    });
+    // Into the turned torso and the skirt, as the body does it.
+    const body = new Matrix4().makeRotationFromEuler(new Euler(lean, yaw, 0)),
+      back = body.clone().transpose();
+    const [lap, hem] = [Math.PI / 2 - down + lean, -0.86];
+    const own = legs.map((leg) =>
+      leg.map((q) => {
+        const v = new Vector3(...q).applyMatrix4(back);
+        return [v.x, ...inSkirt(lap, hem)(v.y - 0.989, v.z)];
+      }),
+    );
+    const g = skirtMesh(1.02, 0.28, true);
+    overLap(g, 1, own, inSkirt(lap, hem), 1);
+    const p = g.attributes.position.array;
+    assert.ok(p.every(Number.isFinite), name);
+    let [cut, high, over] = [0, 0, 0];
+    for (let i = 0; i < p.length; i += 3) {
+      // And back out to where the legs are.
+      const [cos, sin] = [Math.cos(lap), Math.sin(lap)];
+      const v = new Vector3(p[i], cos * p[i + 1] + sin * p[i + 2] + hem + 0.989, cos * p[i + 2] - sin * p[i + 1]).applyMatrix4(body);
+      const [thigh, shin] = [0, 1].map((n) => {
+        const [, a1, a2] = legs[0][n],
+          [, b1, b2] = legs[0][n + 1];
+        const [w1, w2] = [b1 - a1, b2 - a2]; // of length 1
+        return { along: (v.y - a1) * w1 + (v.z - a2) * w2, out: (v.y - a1) * w2 - (v.z - a2) * w1 };
+      });
+      for (const { along, out } of [thigh, shin]) if (along > 0 && along < 1) cut = Math.max(cut, Math.min(half - Math.abs(out), 0.5 + half - Math.abs(v.x)));
+      if (thigh.along < 1) high = Math.max(high, thigh.out - half);
+      if (Math.abs(shin.out) > half) over = Math.max(over, shin.along);
+    }
+    assert.ok(cut < 0.02, name + ' cuts ' + cut);
+    assert.ok(high < 0.14, name + ' rises ' + high);
+    assert.ok(over > 0.35, name + ' falls ' + over);
+  }
 });

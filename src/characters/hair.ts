@@ -78,6 +78,8 @@ export type Lock = {
   taper?: (u: number) => number; // of the width along a ribbon
   deep?: (u: number) => number; // of the thickness along a ribbon
   ribbon?: boolean; // an even, rounded strand with painted light, for curls
+  axis?: (u: number) => Vec; // what a curl winds around
+  sheet?: (v: number) => (u: number) => Vec; // side by side strands as one surface, `v` across
 };
 
 // Grows out of the scalp at `d` from the crown and bends along it.
@@ -235,7 +237,7 @@ type Curl = {
   from: number; // height where it begins to wind
   hand: number; // 1 or -1, the way it turns
   clear: { front: number; back: number };
-  shade: number;
+  shade?: number;
   seed: number;
   phase?: number; // where on the turn it begins
 };
@@ -301,6 +303,7 @@ function ringlet({ over, r, width, flat, pitch, from, hand, clear, shade, seed, 
       const { at, radial, k } = along(u);
       return add(at, radial, r * k);
     },
+    axis: (u) => along(u).at,
     face: (_, u) => along(u).radial,
     taper: (u) => 1 + (width / flat - 1) * wound(place(u)),
     deep: (u) => 0.75 + 0.25 * wound(place(u)),
@@ -347,7 +350,7 @@ function ringlets(length: number, v: number, clear: { front: number; back: numbe
   for (const d of [-1, 1]) {
     // A soft body of hair that fills in behind the curls.
     for (const [i, x] of [0.1, 0.32, 0.54, 0.72].entries())
-      curl(d, { a: 3.02 - i * 0.36, root: -0.3 + i * 0.05, hang: [x, -clear.back - 0.02], end: -1.3 + 0.05 * i, size: 0.5, flat: 0.15, from: -0.15, shade: 0.9, pitch: 1.9 });
+      curl(d, { a: 3.02 - i * 0.36, root: -0.3 + i * 0.05, hang: [x, -clear.back - 0.02], end: -1.3 + 0.05 * i, size: 0.5, flat: 0.15, from: -0.15, shade: 0.9, pitch: 3 });
     // The back: long spirals side by side, longest in the middle, and shorter ones
     // that lie over them.
     for (const [i, x] of [0.13, 0.36, 0.58, 0.8].entries())
@@ -372,18 +375,23 @@ function ringlets(length: number, v: number, clear: { front: number; back: numbe
       const over: Vec[] = [[0.01, 0.58, z], [0.08, 0.6 + high, z + 0.02], [0.28, 0.6 + high * 0.9, z + 0.05 * wild(s + 1)], [0.52, 0.48, z - 0.05], [0.66, 0.2, z - 0.09], [0.71, -0.05, z - 0.11]];
       list.push(ringlet({ over: over.map(([x, y, w]) => [d * x, y, w]), r: 0.03, width: 0.09, flat: 0.12, pitch: 0.4, from: 0.05, hand: d, seed: s, shade: 1.02, clear }));
     }
-    // Swept from the parting across the corners of the forehead, in overlapping
-    // pieces that end in a point under the curls; the last ones are thin wisps.
-    for (const [i, [far, low, wide, up]] of ([[1.12, -0.3, 0.13, 0.19], [1.04, -0.3, 0.125, 0.1], [0.95, -0.26, 0.12, 0.02], [0.87, -0.22, 0.1, -0.05], [0.8, -0.34, 0.035, -0.07]] as const).entries()) {
-      const s = 4900 + i * 7 + d;
-      const over = ([[0.17 - 0.03 * i, 0.53, 0.004], [0.27, 0.43, 0.025], [0.5, 0.26, 0.04], [far - 0.06, 0.06, 0.035], [far + 0.09, low / 2, 0.04], [far + 0.08, low, 0.04]] as [number, number, number][]).map(
+    // Swept from the parting across the corners of the forehead: one smooth surface with
+    // the strands drawn in it, and a thin wisp that hangs free below.
+    const sweep = (i: number, lift: number, wide: number) => {
+      const s = 4900 + d;
+      // Up to 3 they follow one another down the forehead; past that lies the rim.
+      const [k, rim, high] = [Math.min(3, i), Math.max(0, i - 3) * 0.075, (1.6 - i + Math.hypot(1.6 - i, 0.9)) / 2];
+      const [far, up] = [1.12 - 0.083 * k, 0.19 - 0.08 * k];
+      const over = ([[0.17 - 0.03 * k + 0.2 * high, 0.53 - rim, 0.004], [0.27 + 0.12 * high, 0.43 - rim, 0.025], [0.5 - 0.5 * rim, 0.26 - rim, 0.04], [far - 0.06 - rim, 0.06 - 0.5 * rim, 0.035], [far + 0.09 - rim, -0.14, 0.04], [far + 0.08 - 0.3 * rim, -0.28, 0.04]] as [number, number, number][]).map(
         ([a, y, o], j) => {
-          const p = at(d * (a + (j > 2 ? 0.05 * wild(s + j) : 0)), Math.min(0.59, y + (j && j < 4 ? up : 0)));
-          return add(p, outward(p), o + 0.017 * i);
+          const p = at(d * (a + (j > 2 ? 0.05 * wild(s + j) : 0)), Math.min(0.59, y + (j < 3 ? up : j === 3 ? 0.6 * up : 0)));
+          return add(p, outward(p), o + lift);
         },
       );
-      list.push(ringlet({ over: [onScalp([d * 0.05, 0.6, 0.2]), ...over], r: 0.03, width: wide, flat: wide, pitch: 0.4, from: -1, hand: d, seed: s, clear, shade: 0.97 + 0.04 * wild(s) }));
-    }
+      return ringlet({ over: [onScalp([d * -0.012, 0.6, 0.16 + 0.06 * Math.min(4, i + 1)]), ...over], r: 0.03, width: wide, flat: wide, pitch: 0.4, from: -1, hand: d, seed: s, clear });
+    };
+    list.push({ ...sweep(2, 0.02, 0.1), steps: 17, sheet: (v) => sweep(-2.7 + 7.1 * v, 0.02, 0.1).path });
+    list.push(sweep(4, 0.045, 0.035));
   }
   // One down the middle of the back, over the parting.
   curl(1, { a: Math.PI, root: -0.2, hang: [0.0, -clear.back - 0.22], end: -1.5, out: 0.08, lift: 0.02, pitch: 1.5 });
@@ -617,6 +625,7 @@ export function hairline(style: Look['hair']['style']) {
 export function hairMesh(locks: Lock[], low: ((a: number) => number) | null, color: string, streak = color, open = false, roots?: string) {
   const p: number[] = [],
     c: number[] = [],
+    axes: number[] = [],
     index: number[] = [];
   const base = new Color(color),
     second = new Color(streak),
@@ -648,15 +657,47 @@ export function hairMesh(locks: Lock[], low: ((a: number) => number) | null, col
         index.push(a, b, a + 1, b, b + 1, a + 1);
       }
   }
+  axes.push(...p);
+  // Rounded strands side by side, with the edges tucked under.
+  const sheet = (across: NonNullable<Lock['sheet']>, steps: number) => {
+    const strands = 8,
+      wide = strands * 4,
+      start = p.length / 3;
+    const lines = Array.from({ length: wide + 1 }, (_, k) => across(k / wide));
+    const flip = cross(add(lines[wide](0.5), lines[0](0.5), -1), add(lines[0](0.7), lines[0](0.3), -1));
+    const out = outward(onScalp(lines[wide / 2](0.5)));
+    const inside = flip[0] * out[0] + flip[1] * out[1] + flip[2] * out[2] < 0;
+    for (let j = 0; j <= steps; j++)
+      for (let k = 0; k <= wide; k++) {
+        const grown = smooth(0, 0.35, j / steps);
+        const q = lines[k](j / steps),
+          edge = !k || k === wide;
+        const round = Math.sqrt(Math.sin(((k % 4) / 4) * Math.PI));
+        const point = add(q, outward(onScalp(q)), edge ? -0.05 * grown : 0.016 * round * grown);
+        p.push(...point);
+        axes.push(...point);
+        tint.copy(base).lerp(dark, 0.45 * smooth(-0.5, 0.5, q[1]));
+        paint(tint, edge ? 0.8 : 0.96 + 0.05 * round);
+        if (!j || !k) continue;
+        const [a, b, c1, d1] = [start + (j - 1) * (wide + 1) + k - 1, start + (j - 1) * (wide + 1) + k, start + j * (wide + 1) + k - 1, start + j * (wide + 1) + k];
+        index.push(...(inside ? [a, c1, b, b, c1, d1] : [a, b, c1, b, d1, c1]));
+      }
+  };
   locks.forEach((lock, n) => {
     const { path, width, thick = 0.38, blunt = 0, steps = 7, root = 0.55, face = outward } = lock;
     const start = p.length / 3;
     const own = lock.color ? new Color(lock.color) : null;
     const ring = lock.ribbon ? 8 : 6;
+    if (lock.sheet) {
+      sheet(lock.sheet, steps);
+      return;
+    }
     const tone = lock.shade ?? 0.86 + 0.3 * rnd(n * 3 + 1);
     for (let j = 0; j <= steps; j++) {
       const u = j / steps;
       const q = path(u);
+      const middle = lock.axis?.(u) ?? q;
+      for (let k = 0; k < ring; k++) axes.push(...middle);
       const flat = face(q, u);
       const t = unit(add(path(Math.min(1, u + 0.03)), path(Math.max(0, u - 0.03)), -1));
       const side = unit(cross(t, flat));
@@ -699,6 +740,7 @@ export function hairMesh(locks: Lock[], low: ((a: number) => number) | null, col
   g.setAttribute('position', new Float32BufferAttribute(p, 3));
   g.setAttribute('color', new Float32BufferAttribute(c, 3));
   g.setIndex(index);
+  g.userData.axis = Float32Array.from(axes); // the middle of the strand at each point
   g.computeVertexNormals();
   return g;
 }
@@ -722,6 +764,28 @@ export function hairOf(look: Look) {
 // Long hair hangs from the head but lies on the body. When the head turns or tips,
 // the lengths stay with the body, and a raised arm pushes them aside. `rest` holds
 // the points and normals of the mesh as it was made, so any frame can come first.
+// How far a point in front of a box, or just inside its front, goes back to be hidden
+// in it. Near the outline it stays, so that a curl seems to slip behind.
+function behind(q: number[], at: number[], r: ArrayLike<number>) {
+  const v = [q[0] - at[0], q[1] - at[1], q[2] - at[2]];
+  const local = [0, 1, 2].map((k) => r[k * 3] * v[0] + r[k * 3 + 1] * v[1] + r[k * 3 + 2] * v[2]);
+  const reach = [[-0.5, 0.5], [-1.55, 0.47], [-0.5, 0.5]];
+  let [enter, leave] = [-Infinity, Infinity];
+  for (const k of [0, 1, 2]) {
+    const go = -r[k * 3 + 2] || 1e-6;
+    const [a, b] = reach[k].map((edge) => (edge - local[k]) / go);
+    enter = Math.max(enter, Math.min(a, b));
+    leave = Math.min(leave, Math.max(a, b));
+  }
+  if (enter >= leave || leave < 0 || enter > 0.6 || enter < -0.4) return 0;
+  const inside = Math.min(
+    ...[0, 1, 2].map((k) => {
+      const deep = local[k] - r[k * 3 + 2] * (enter + 0.25);
+      return Math.min(deep - reach[k][0], reach[k][1] - deep);
+    }),
+  );
+  return (enter + 0.4) * smooth(-0.02, 0.1, inside);
+}
 type Pushed = { swing: number; spread: number; shift: number[]; side: number };
 export function drape(g: BufferGeometry, rest: { p: Float32Array; n: Float32Array }, size: number, turn: Vec, arms: Pushed[]) {
   const p = g.attributes.position.array as Float32Array,
@@ -730,33 +794,46 @@ export function drape(g: BufferGeometry, rest: { p: Float32Array; n: Float32Arra
   const m = new Matrix3().setFromMatrix4(new Matrix4().makeRotationFromEuler(new Euler(...turn))).elements;
   const boxes = arms.map(({ swing, spread, shift, side }) => ({
     side,
+    raised: smooth(1.5, 1.9, -swing),
     at: [side * 1.49 + shift[0], 1.538 - 2.492 + shift[1], shift[2]],
     m: new Matrix3().setFromMatrix4(new Matrix4().makeRotationFromEuler(new Euler(swing, 0, spread - 0.068 * side))).elements,
   }));
-  for (let i = 0; i < p.length; i += 3) {
-    const x = rest.p[i] * size,
-      y = rest.p[i + 1] * size + lift,
-      z = rest.p[i + 2] * size;
-    // Where the head takes it, and how much of that the body undoes.
-    const w = smooth(-0.1, -0.72, rest.p[i + 1]);
+  // Where the head takes a point, and how much of that the body undoes.
+  const hang = (x0: number, y0: number, z0: number) => {
+    const [x, y, z] = [x0 * size, y0 * size + lift, z0 * size];
+    const w = smooth(-0.1, -0.72, y0);
     const h = [m[0] * x + m[3] * y + m[6] * z, m[1] * x + m[4] * y + m[7] * z, m[2] * x + m[5] * y + m[8] * z];
-    const q = [h[0] + (x - h[0]) * w, h[1] + (y - h[1]) * w, h[2] + (z - h[2]) * w];
-    for (const { side, at, m: r } of boxes) {
-      // Through the arm toward the middle of the body: how far to the way out.
-      const v = [q[0] - at[0], q[1] - at[1], q[2] - at[2]];
-      let far = Infinity;
-      for (let k = 0; k < 3 && far > 0; k++) {
-        const e = k * 3;
-        const l = r[e] * v[0] + r[e + 1] * v[1] + r[e + 2] * v[2],
-          go = -side * r[e];
-        const [low, high] = k === 1 ? [-1.55, 0.47] : [-0.5, 0.5];
-        if (l <= low || l >= high) far = 0;
-        else if (Math.abs(go) > 1e-6) far = Math.min(far, ((go > 0 ? high : low) - l) / go);
+    return { w, q: [h[0] + (x - h[0]) * w, h[1] + (y - h[1]) * w, h[2] + (z - h[2]) * w] };
+  };
+  // An arm moves a whole turn of a curl at once, so that its shape stays.
+  const axis = g.userData.axis as Float32Array;
+  let [dx, dz] = [0, 0];
+  for (let i = 0; i < p.length; i += 3) {
+    if (!i || axis[i] !== axis[i - 3] || axis[i + 1] !== axis[i - 2] || axis[i + 2] !== axis[i - 1]) {
+      const { q } = hang(axis[i], axis[i + 1], axis[i + 2]);
+      const [x, z] = [q[0], q[2]];
+      for (const { side, raised, at, m: r } of boxes) {
+        // Through the arm toward the middle of the body: how far to the way out.
+        const v = [q[0] - at[0], q[1] - at[1], q[2] - at[2]];
+        let far = Infinity;
+        for (let k = 0; k < 3 && far > 0; k++) {
+          const e = k * 3;
+          const l = r[e] * v[0] + r[e + 1] * v[1] + r[e + 2] * v[2],
+            go = -side * r[e];
+          const [low, high] = k === 1 ? [-1.55, 0.47] : [-0.5, 0.5];
+          if (l <= low || l >= high) far = 0;
+          else if (Math.abs(go) > 1e-6) far = Math.min(far, ((go > 0 ? high : low) - l) / go);
+        }
+        // Hair near the edge moves aside. What is deep inside stays behind the arm.
+        if (far < 0.45) q[0] -= side * far * (1 - smooth(0.15, 0.45, far));
+        // A curl in front of a hand raised to the face goes behind it.
+        if (raised) q[2] -= raised * behind(q, at, r);
       }
-      // Hair near the edge moves aside. What is deep inside stays behind the arm,
-      // because moving it that far would smear the curl.
-      if (far < 0.45) q[0] -= side * far * (1 - smooth(0.15, 0.45, far));
+      [dx, dz] = [q[0] - x, q[2] - z];
     }
+    const { w, q } = hang(rest.p[i], rest.p[i + 1], rest.p[i + 2]);
+    q[0] += dx;
+    q[2] += dz;
     p[i] = (m[0] * q[0] + m[1] * q[1] + m[2] * q[2]) / size;
     p[i + 1] = (m[3] * q[0] + m[4] * q[1] + m[5] * q[2] - lift) / size;
     p[i + 2] = (m[6] * q[0] + m[7] * q[1] + m[8] * q[2]) / size;
