@@ -2,12 +2,21 @@
 
 Status (2026-12-28): packages A, C, D, E, F and G, object placement (`src/scene/placement.ts`, `defects.ts`, `wear.ts`) and the second set of models, screens, places and cameras are merged. 182 tests pass. The user's one-minute script staged live as 62 shots with nothing reported missing; its 1080p render took about 95 seconds.
 
-In progress on branches, resume in this order:
-1. `quant-mesh`: seated faces hidden by chairs, screens or hands, head tilt while knitting, phone inserts, blocked cameras, half-empty room wides.
-2. Restage and render the script, with sound effects on, and inspect it. The masterclass screen is held about 3 seconds too long (a pan followed by an insert of the same screen).
-3. `quant-sophie` (`3af2e7b`): first rebuild of Sophie's hair, face and dress; not yet reviewed. Also fix the hole on top of the bun style.
+Main goal, set by the user on 2026-12-28: solidify the reasoning and physics of the engine, so nothing looks out of place, floats or defies common sense (someone at a laptop looks at its screen). Models, Sophie included, are made with Codex on another computer; this session only reviews, connects and merges them.
 
-Polish phase, asked for by the user on 2026-12-28, after the three steps above. The user likes the lighting; its standard is the reference videos in `references/style_target/`. Change it only to get closer to them.
+In progress on branches, resume in this order:
+1. `quant-mesh`, round 2: seated faces hidden by chairs, screens or hands, head tilt while knitting, phone inserts, blocked cameras, half-empty room wides.
+2. `quant-mesh`, common sense. Each rule is behaviour in the engine plus an independent check in `src/scene/defects.ts`:
+   - Attention: eyes, head and shoulders follow what a person uses, talks to or listens to.
+   - Use: people face, reach and touch what they use, and sit on their seats.
+   - Support: things rest with their centre of mass on what holds them; dropped and thrown things fall, land and stay.
+   - Paths: nobody walks through furniture, walls or people, and feet do not slide.
+   - Continuity: people and things stay where the last shot left them.
+3. Restage and render the quant script with sound effects on, and inspect it.
+
+`quant-sophie` (`3af2e7b`) is paused and unreviewed; Codex owns the models now.
+
+Polish phase, asked for by the user on 2026-12-28, after the steps above. The user likes the lighting; its standard is the reference videos in `references/style_target/`. Change it only to get closer to them.
 4. Write at least five sample scripts of different kinds in `tests/samples/` (original stories; home, school, street, shop, office, outdoors; dialogue, crowds, held, worn and carried things, sitting, eating, giving, vehicles, screens, a giant). Stage each live, run `defects.ts` on it, and render it.
 5. The review agent goes through every sample video shot by shot. Each error is traced to its cause and fixed in the engine, never in the sample, with a test. Render and review all samples again. Repeat until a full round finds no blocker or obvious error, then try new scripts that were not used for fixing.
 6. Then continue the roadmap below with the next unfinished steps: importing and saving models in the app, regenerating one scene, the automatic quality report, background people, music and loudness. Narration stays on hold.
@@ -23,6 +32,7 @@ Known flaws, not started:
 - A flash can white out an insert, captions can cover a held object in an insert, and the last wide shot may show someone from behind.
 - Some shots are under 0.8 s, and conversations do not return to the same angle.
 - The AI may pick an older character (luna) over the new cast when the script uses that name.
+- The AI sometimes leaves out a worn item the script names: in one of two stagings Dino had no chain in the mansion scene.
 - Notes from `compile()`, such as nothing in hand to drink, do not reach the user.
 - The app cannot yet import or save models; the library code for it exists in `src/library/store.ts`.
 - The Electron window has not been tested by hand since these merges.
