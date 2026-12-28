@@ -11,8 +11,16 @@ import type { Snapshot } from '../scene/evaluate';
 // Imported model files are served beside the bundle.
 const fileOf = (item?: LibraryItem) =>
   item?.model.type === 'gltf' ? staticFile('library/' + item.model.file) : undefined;
-type Shown = Pick<Snapshot['objects'][number], 'parts' | 'item' | 'text'>;
-function SceneThing({ parts, item, text, held }: Shown & { held?: boolean }) {
+type Shown = Pick<Snapshot['objects'][number], 'parts' | 'item' | 'text' | 'lay'>;
+function SceneThing({ lay, ...thing }: Shown & { held?: boolean }) {
+  if (!lay) return <Standing {...thing} />;
+  return (
+    <group position={lay} rotation={[-Math.PI / 2, 0, 0]}>
+      <Standing {...thing} />
+    </group>
+  );
+}
+function Standing({ parts, item, text, held }: Omit<Shown, 'lay'> & { held?: boolean }) {
   if (!item) return parts ? <Thing parts={parts} /> : null;
   return (
     <ModelGuard key={item.id} size={item.size}>
@@ -34,12 +42,21 @@ export function Stage({ snapshot, open }: { snapshot: Snapshot; open: number }) 
       ))}
       {actors.map((a) => {
         const running = a.treadmill !== null;
+        const wornOn = (bone: 'torso' | 'head') =>
+          a.worn
+            .filter((o) => o.bone === bone)
+            .map((o) => (
+              <group key={o.id} position={o.at} scale={o.scale}>
+                <SceneThing {...o} />
+              </group>
+            ));
         const rig = {
           m: a.m,
           frame: local,
           label: shot.label,
           actor: a.model,
           color: a.color,
+          worn: a.worn.length ? { torso: wornOn('torso'), head: wornOn('head') } : undefined,
           held: a.held.length ? (
             // Objects keep their own size in a larger or smaller hand.
             <group scale={1 / a.scale}>

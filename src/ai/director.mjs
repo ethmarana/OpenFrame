@@ -121,7 +121,7 @@ export function director(offered = {}) {
     let previous;
     takes.forEach(({ scene, words, speaker, stage, cuts }, t) => {
       const here = stage.map((c) => c.id);
-      const near = things.filter((o) => (o.holder ? here.includes(o.holder) : o.location === scene.place));
+      const near = things.filter((o) => (o.holder ?? o.wornBy ? here.includes(o.holder ?? o.wornBy) : o.location === scene.place));
       const used = scene.actions.map((a) => names.get(a.with));
       const varied = shots.vary(cuts, {
         words,
@@ -338,7 +338,7 @@ function oneInHand(project) {
         const entry = there?.timed.find((t) => t.event === e);
         for (const [id, { holds }] of there?.objects ?? []) {
           const now = entry && holds.findLast((h) => h.start <= entry.start);
-          if (id !== e.object && now?.holder === who) extra.set(e, { id: 'free' + ++made, do: 'put', who, object: id, at: e.at });
+          if (id !== e.object && now?.holder === who && !now.worn) extra.set(e, { id: 'free' + ++made, do: 'put', who, object: id, at: e.at });
         }
       }
       return extra.size ? { ...s, events: s.events.flatMap((e) => (extra.has(e) ? [extra.get(e), e] : [e])) } : s;

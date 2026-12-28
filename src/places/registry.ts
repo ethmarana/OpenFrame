@@ -47,7 +47,7 @@ export function placeProblems(input: unknown): string[] {
   return problems;
 }
 const staged = new Map<string, Staged>();
-const KEEP = 4;
+const KEEP = 8;
 // Shapes for a place, remembered for the few most recent ones. Rooms rise for a
 // character who would not fit under the ceiling.
 export function stageOf(built: Place, tallest = 1): Staged {

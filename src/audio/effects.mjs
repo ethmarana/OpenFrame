@@ -121,7 +121,7 @@ function sceneCues(project, words) {
       }
     for (const { event, start: at, end } of timed) {
       if (event.do === 'sound') inside(event.sound, at, event.gain);
-      if (event.do === 'take' || event.do === 'give' || event.do === 'put') inside('pop', (at + end) / 2, 0.5);
+      if (event.do === 'take' || event.do === 'give' || event.do === 'put' || event.do === 'wear') inside('pop', (at + end) / 2, 0.5);
     }
     previous = shot.location;
     start += shot.frames;

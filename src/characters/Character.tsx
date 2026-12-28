@@ -10,7 +10,7 @@ type Props = ComponentProps<typeof TownActor>;
 
 // An imported model posed by the same motion as the built cast. Its six named
 // parts turn around their own origins; see src/library/gltf.ts for the rules.
-function ModelActor({ url, m, held }: Props & { url: string }) {
+function ModelActor({ url, m, held, worn }: Props & { url: string }) {
   const model = useModel(url);
   const rig = useMemo(() => {
     const box = new Box3().setFromObject(model);
@@ -31,7 +31,8 @@ function ModelActor({ url, m, held }: Props & { url: string }) {
     const scale = STANDING / Math.max(1e-6, box.max.y - box.min.y);
     const shift: Vec = [(-scale * (box.min.x + box.max.x)) / 2, -scale * box.min.y, (-scale * (box.min.z + box.max.z)) / 2];
     const shoulder = arm.origin.clone().multiplyScalar(scale).add(new Vector3(...shift));
-    return { parts, scale, shift, shoulder, length: length * scale };
+    const crown = parts.get('head')!.origin.clone().multiplyScalar(scale).add(new Vector3(...shift));
+    return { parts, scale, shift, shoulder, crown, length: length * scale };
   }, [model]);
   // The engine's side -1, which carries things, is the character's right.
   const right = m.arm(-1),
@@ -57,7 +58,7 @@ function ModelActor({ url, m, held }: Props & { url: string }) {
     turn('right_leg', legOf(-1));
     turn('left_leg', legOf(1));
   });
-  const { scale, shift, shoulder, length } = rig;
+  const { scale, shift, shoulder, crown, length } = rig;
   const hand = new Vector3(0, -length, 0).applyEuler(new Euler(right.swing, 0, right.spread)).add(shoulder);
   return (
     <group position={[0, 0, m.gait.z]}>
@@ -78,6 +79,17 @@ function ModelActor({ url, m, held }: Props & { url: string }) {
           <primitive object={model} dispose={null} />
         </group>
         {held && <group position={hand}>{held}</group>}
+        {/* The neck is where the head turns; what is worn there is given from the waist. */}
+        {worn && (
+          <>
+            <group position={crown} rotation={m.torso.map(small) as Vec}>
+              <group position={[0, -0.95, 0]}>{worn.torso}</group>
+            </group>
+            <group position={crown} rotation={[m.pitch, m.headYaw, m.tilt]}>
+              <group position={[0, (STANDING - crown.y) / 2, 0]}>{worn.head}</group>
+            </group>
+          </>
+        )}
       </group>
     </group>
   );

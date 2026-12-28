@@ -5,11 +5,21 @@ import { surfaces, type SurfaceName } from './surfaces.ts';
 
 export type Vec = [number, number, number];
 // What can hide so the camera sees into a room: a wall or ceiling, the furniture
-// by a wall, and the floor that carries on where a wall was.
+// by a wall, and the room that carries on where a wall was: `beyond_south_east` is
+// the rest of the east wall behind a hidden south one, and `corner_south_east` the
+// floor and ceiling out where both are hidden.
 export const surroundings = ['main', 'north', 'south', 'east', 'west', 'top'] as const;
 type Side = Exclude<(typeof surroundings)[number], 'main' | 'top'>;
-export type Layer = (typeof surroundings)[number] | `by_${Side}` | `beyond_${Side}`;
-export const layers: Layer[] = [...surroundings, ...(['north', 'south', 'east', 'west'] as const).flatMap((s): Layer[] => [`by_${s}`, `beyond_${s}`])];
+type Across = 'north' | 'south';
+type Along = 'east' | 'west';
+export type Layer = (typeof surroundings)[number] | `by_${Side}` | `beyond_${Side}` | `beyond_${Across}_${Along}` | `beyond_${Along}_${Across}` | `corner_${Across}_${Along}`;
+export const layers: Layer[] = [
+  ...surroundings,
+  ...(['north', 'south', 'east', 'west'] as const).flatMap((s): Layer[] => [`by_${s}`, `beyond_${s}`]),
+  ...(['north', 'south'] as const).flatMap((a) => (['east', 'west'] as const).flatMap((b): Layer[] => [`beyond_${a}_${b}`, `beyond_${b}_${a}`, `corner_${a}_${b}`])),
+];
+// Pieces that only fill the view past a hidden wall. Nothing stands on them.
+export const filler = (layer: Layer) => layer.startsWith('beyond') || layer.startsWith('corner');
 export type Bucket = {
   surface: SurfaceName;
   layer: Layer;
@@ -24,7 +34,11 @@ export type Bucket = {
 export type Lamp = { at: Vec; color: string; power: number };
 export type Stand = { name: string; at: Vec; facing: number; pose: 'stand' | 'sit' | 'lie' };
 export type Rest = { name: string; at: Vec; size: [number, number] };
-export type Solid = { part: string; item: number; layer: Layer; min: Vec; max: Vec };
+// `loose` numbers the small things on tops of furniture, which can be cleared away.
+export type Solid = { part: string; item: number; layer: Layer; min: Vec; max: Vec; loose?: number; own?: Turned };
+// The same piece measured along its own sides, when it stands at an angle: `min` and
+// `max` in a space turned by the angle with this sine and cosine.
+export type Turned = { sin: number; cos: number; min: Vec; max: Vec };
 type Turn = { rot?: Vec; bevel?: number; open?: boolean; seg?: number; uv?: number };
 
 const rad = Math.PI / 180;
@@ -86,6 +100,10 @@ export class Builder {
   item = -1; // which of the place's own parts is being drawn
   triangles = 0;
   name = '';
+  // Small things, counted in the order they are drawn, and the ones to leave out.
+  cleared: ReadonlySet<number> = new Set();
+  private count = 0;
+  private loose = 0;
   private matrix = new Matrix4();
   private origin = new Matrix4();
   private stack: Matrix4[] = [];
@@ -102,6 +120,15 @@ export class Builder {
   // A wall of the room at `at`, facing inward along `into`.
   wall(layer: Layer, at: Vec, into: Vec) {
     this.walls.push({ layer, at: this.point(at), into: new Vector3(...into).transformDirection(this.matrix).toArray() as Vec });
+  }
+  // Draw a small thing that stands on something. Left out, it still uses up its
+  // random numbers, so everything else stays as it was.
+  small(draw: () => void) {
+    const id = ++this.count;
+    if (this.loose) return draw();
+    this.loose = id;
+    draw();
+    this.loose = 0;
   }
   seed(text: string) {
     this.rand = random(hash(text));
@@ -145,6 +172,7 @@ export class Builder {
     index: ArrayLike<number>,
     local?: Matrix4,
   ) {
+    if (this.loose && this.cleared.has(this.loose)) return;
     const b = this.bucket(surface),
       base = b.position.length / 3;
     const m = local ? this.matrix.clone().multiply(local) : this.matrix;
@@ -152,6 +180,11 @@ export class Builder {
       flat = typeof color === 'string' ? rgb(color) : null;
     const min: Vec = [Infinity, Infinity, Infinity],
       max: Vec = [-Infinity, -Infinity, -Infinity];
+    // The way it faces on the floor plan, whichever axis lies flattest.
+    const [ax, az] = Math.hypot(e[0], e[2]) >= Math.hypot(e[8], e[10]) ? [e[0], e[2]] : [e[10], -e[8]];
+    const far = Math.hypot(ax, az) || 1,
+      [cos, sin] = [ax / far, -az / far];
+    const own: Turned | undefined = Math.min(Math.abs(sin), Math.abs(cos)) > 0.02 ? { sin, cos, min: [Infinity, 0, Infinity], max: [-Infinity, 0, -Infinity] } : undefined;
     for (let i = 0; i < p.length; i += 3) {
       const [x, y, z] = [p[i], p[i + 1], p[i + 2]];
       for (let k = 0; k < 3; k++) {
@@ -159,6 +192,14 @@ export class Builder {
         b.position.push(v);
         if (v < min[k]) min[k] = v;
         if (v > max[k]) max[k] = v;
+      }
+      if (own) {
+        const [wx, wz] = [b.position[b.position.length - 3], b.position[b.position.length - 1]];
+        const [u, v] = [wx * cos - wz * sin, wx * sin + wz * cos];
+        own.min[0] = Math.min(own.min[0], u);
+        own.max[0] = Math.max(own.max[0], u);
+        own.min[2] = Math.min(own.min[2], v);
+        own.max[2] = Math.max(own.max[2], v);
       }
       const [nx, ny, nz] = [n[i], n[i + 1], n[i + 2]];
       const v = [0, 1, 2].map((k) => e[k] * nx + e[4 + k] * ny + e[8 + k] * nz);
@@ -169,7 +210,7 @@ export class Builder {
       b.color.push(c[0], c[1], c[2]);
     }
     for (let i = 0; i < index.length; i++) b.index.push(base + index[i]);
-    if (surfaces[surface].kind !== 'decal') this.solids.push({ part: this.part, item: this.item, layer: this.layer, min, max });
+    if (surfaces[surface].kind !== 'decal') this.solids.push({ part: this.part, item: this.item, layer: this.layer, min, max, ...(this.loose ? { loose: this.loose } : {}), ...(own ? { own } : {}) });
     this.triangles += index.length / 3;
   }
   private local(at: Vec, rot?: Vec) {

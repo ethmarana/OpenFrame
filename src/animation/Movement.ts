@@ -1,7 +1,7 @@
 import { bump, ramp } from './curves.ts';
 import { beltGait, gaitOf, type Gait } from './gaits.ts';
 import { blendFoot, entries, GRIP, isGait, library, type ActionName, type ArmGoal, type Body, type Context, type Feeling } from './library.ts';
-import { clamp, fromTorso, handOf, HIP, legOf, mix, reach, toTorso, turnX, type Arm, type Foot, type Trunk, type Vec } from './rig.ts';
+import { clamp, clearOf, fromTorso, handOf, HIP, legOf, mix, reach, toTorso, turnX, type Arm, type Foot, type Trunk, type Vec } from './rig.ts';
 
 // Everything is a function of the requested frame so playback, scrubbing and
 // multi-worker export agree. Actions stack: a posture or gait for the legs, a
@@ -14,6 +14,7 @@ export type Act = {
   target?: Vec; // in the character's own space, at this frame
   side?: number; // hand to use for the target; decide it once per action
   seat?: number; // height of the seat or bed
+  desk?: number; // height of a table top in front of the seat, for the hands
   partner?: { distance: number; scale: number };
   leads?: boolean;
 };
@@ -24,6 +25,7 @@ type Layers = {
   clock?: number; // keeps breathing and blinking steady when an action starts mid-shot
   hold?: number; // 0..1, right arm raised to carry
   load?: Vec; // size of what is held
+  base?: { min: Vec; max: Vec }; // the room it takes up around the point it is held by
   release?: number; // 1..0, lets a gesture settle before it ends
   expression?: string;
 };
@@ -179,6 +181,11 @@ export function perform(acts: Act[], f: number, layers: Layers = {}) {
     air = mix(air, part.air ?? 0, w);
     feet = both(feet, part.feet, w);
     want(part, w);
+    // Someone at a desk rests their hands on it, or the arms would hang through it.
+    if (act.desk !== undefined) {
+      const on = (d: number): ArmGoal => ({ to: [d * 0.52, act.desk! + 0.23, 0.06] });
+      want({ arms: { right: on(-1), left: on(1) } }, w * ramp(context.f, 12, 24));
+    }
     const { posture: stays, feeling: mood } = library[act.action];
     if (w > 0.5) feeling = mood;
     weights[act.action] = Math.max(weights[act.action] ?? 0, w);
@@ -203,6 +210,9 @@ export function perform(acts: Act[], f: number, layers: Layers = {}) {
     const { play, feeling: mood } = library[act.action];
     const part = play(context);
     const w = into * out;
+    // A hand with something in it stays out of gestures that bring it to the body or
+    // the face, unless they are about what it holds.
+    if (hold > 0.5 && !library[act.action].object && !act.target && part.arms?.right && 'at' in part.arms.right) part.arms = { ...part.arms, right: undefined };
     hip = add(hip, part.hip, w * free);
     torso = add(torso, part.torso, w);
     head = add(head, part.head, w);
@@ -251,6 +261,18 @@ export function perform(acts: Act[], f: number, layers: Layers = {}) {
   const upright = -clamp(torso[0], -0.5, 1.2);
   const offset = turnX([grip[1], grip[2], grip[3]], upright);
 
+  // Things held by their lower end stand on the hands instead of cutting through
+  // them. A handle or a stem goes through the fist, and a bag hangs below it.
+  const heldAt = hands[0].map((v, i) => mix(v, (v + hands[1][i]) / 2, grip[0]) + offset[i]) as Vec;
+  const { base } = layers;
+  if (base && -base.min[1] < 0.5 * base.max[1] + 0.1 && Math.max(base.max[0] - base.min[0], base.max[2] - base.min[2]) > 0.16) {
+    const busy = Math.max(0, ...(['drink', 'eat', 'throw', 'catch', 'carry'] as const).map((a) => weights[a] ?? 0));
+    const turn = [grip[4] + upright, grip[5]];
+    const up = Math.max(clearOf(right, -1, heldAt, turn, base), clearOf(left, 1, heldAt, turn, base));
+    const way = turnX([0, 1, 0], turn[0]);
+    for (const i of [0, 1, 2]) heldAt[i] += way[i] * Math.min(0.6, up) * (1 - clamp(busy));
+  }
+
   const gait: Gait = layers.gait ?? belt ?? { z: 0, bounce: 0, swing: 0, foot: () => ({ z: 0, y: 0 }) };
   const footOf = (s: number) => feet[s === 1 ? 1 : 0];
   const blinking = clock % 98 >= 64 && clock % 98 <= 66;
@@ -280,7 +302,7 @@ export function perform(acts: Act[], f: number, layers: Layers = {}) {
     leg: (s: number) => legOf({ ...footOf(s), y: footOf(s).y + air }, waist, s),
     // Base of a held object in torso space, and its pitch and yaw.
     held: {
-      at: hands[0].map((v, i) => mix(v, (v + hands[1][i]) / 2, grip[0]) + offset[i]) as Vec,
+      at: heldAt,
       turn: [grip[4] + upright, grip[5], 0] as Vec,
     },
     gaze: [clamp(gaze[0], -1, 1), clamp(gaze[1], -1, 1)] as [number, number], // left and up

@@ -25,8 +25,8 @@ const legs = (b: Builder, tint: string, w: number, d: number, h: number, t = 0.1
   for (const x of sides) for (const zed of sides) b.box(metal ? 'metal' : 'wood', tint, [t, h, t], [x * (w / 2 - t), 0, zed * (d / 2 - t)]);
 };
 // Everyday things for tops of tables and shelves.
-export function thing(b: Builder, kind: string, at: [number, number, number]) {
-  b.put(at, 0, () => {
+export const thing = (b: Builder, kind: string, at: [number, number, number]) =>
+  b.small(() => b.put(at, 0, () => {
     const tint = b.rand.pick(['#d9544d', '#3f7fae', '#e6b84c', '#5b9a68', '#efe9dc', '#7a5b93']);
     if (kind === 'mug') {
       b.tube('satin', tint, [0.12, 0.11, 0.25], [0, 0, 0], { seg: 14 });
@@ -118,8 +118,7 @@ export function thing(b: Builder, kind: string, at: [number, number, number]) {
       b.box('satin', '#23262d', [0.24, 0.03, 0.46], [0, 0, 0], { bevel: 0.012 });
       b.sheet('glow', '#7fb6d9', [0.2, 0.4], [0, 0.032, 0], [-90, 0, 0]);
     }
-  });
-}
+  }));
 export const things = ['mug', 'plate', 'bowl', 'books', 'papers', 'laptop', 'monitor', 'plant', 'flowers', 'pencils', 'bottle', 'jar', 'box', 'cake', 'bread', 'toy', 'trophy', 'globe', 'phone'] as const;
 export function leaves(b: Builder, y: number, n: number, reach: number, greens = ['#4c8a45', '#3f7a3f', '#6aa552']) {
   const list = [];

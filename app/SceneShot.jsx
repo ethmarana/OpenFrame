@@ -17,6 +17,8 @@ function describe(e) {
       return `${e.who} gives ${e.object} to ${e.to}`;
     case 'put':
       return `${e.who} puts down ${e.object}`;
+    case 'wear':
+      return `${e.who} puts on ${e.object}`;
     case 'set':
       return [
         e.target,
