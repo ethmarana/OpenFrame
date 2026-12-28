@@ -1,3 +1,4 @@
+import type { FaceExpression } from '../characters/look.ts';
 import { smooth, type Beat } from '../timeline.ts';
 import { treadmillGait } from './treadmill.ts';
 import { walk } from './walk.ts';
@@ -10,7 +11,7 @@ type Layers = {
   clock?: number; // keeps breathing and blinking steady when an action starts mid-shot
   hold?: number; // 0..1, left arm raised to carry
   release?: number; // 1..0, lets a gesture settle before it ends
-  expression?: 'neutral' | 'surprised' | 'eyes-closed';
+  expression?: FaceExpression;
 };
 export function pose({ shot: { action, frames }, local }: Pose, layers: Layers = {}) {
   const f = local;

@@ -1,0 +1,88 @@
+import { useLayoutEffect, useMemo, type ComponentProps } from 'react';
+import { Box3, Euler, Quaternion, Vector3, type Object3D } from 'three';
+import { limbOf, STANDING, type Limb } from '../library/gltf';
+import { useModel } from '../library/useModel';
+import type { CharacterItem } from '../library/schema';
+import { TownActor } from './TownActor';
+
+type Vec = [number, number, number];
+type Props = ComponentProps<typeof TownActor>;
+
+// An imported model posed by the same motion as the built cast. Its six named
+// parts turn around their own origins; see src/library/gltf.ts for the rules.
+function ModelActor({ url, m, running, held }: Props & { url: string }) {
+  const model = useModel(url);
+  const rig = useMemo(() => {
+    const box = new Box3().setFromObject(model);
+    const parts = new Map<Limb, { node: Object3D; rest: Quaternion; parent: Quaternion; origin: Vector3 }>();
+    model.traverse((node) => {
+      const name = limbOf(node.name);
+      if (!name || parts.has(name)) return;
+      parts.set(name, {
+        node,
+        rest: node.quaternion.clone(),
+        parent: node.parent!.getWorldQuaternion(new Quaternion()),
+        origin: node.getWorldPosition(new Vector3()),
+      });
+    });
+    const arm = parts.get('right_arm')!;
+    const reach = new Box3().setFromObject(arm.node);
+    const length = reach.isEmpty() ? 0.36 * (box.max.y - box.min.y) : arm.origin.y - reach.min.y;
+    const scale = STANDING / Math.max(1e-6, box.max.y - box.min.y);
+    const shift: Vec = [(-scale * (box.min.x + box.max.x)) / 2, -scale * box.min.y, (-scale * (box.min.z + box.max.z)) / 2];
+    const shoulder = arm.origin.clone().multiplyScalar(scale).add(new Vector3(...shift));
+    return { parts, scale, shift, shoulder, length: length * scale };
+  }, [model]);
+  // The engine's side -1, which carries things, is the character's right.
+  const right = m.arm(-1),
+    left = m.arm(1);
+  const lean = running ? 0.185 : 0;
+  // Set from the resting pose every time, so frames can be drawn in any order.
+  useLayoutEffect(() => {
+    const turn = (name: Limb, x: number, y = 0, z = 0) => {
+      const { node, rest, parent } = rig.parts.get(name)!;
+      // Turn in the model's own axes, whichever way the part was exported.
+      const q = new Quaternion().setFromEuler(new Euler(x, y, z));
+      node.quaternion.copy(parent).invert().multiply(q).multiply(parent).multiply(rest);
+    };
+    turn('torso', running ? 0.05 : 0, 0.07 * m.gait.swing + 0.09 * m.dance * m.pulse, 0.073 * m.dance * m.pulse);
+    turn('head', m.pitch, m.headYaw, m.tilt);
+    turn('right_arm', right.swing - lean, 0, right.spread);
+    turn('left_arm', left.swing - lean, 0, left.spread);
+    turn('right_leg', -Math.atan2(m.gait.foot(-1).z, 0.97));
+    turn('left_leg', -Math.atan2(m.gait.foot(1).z, 0.97));
+  });
+  const { scale, shift, shoulder, length } = rig;
+  const hand = new Vector3(0, -length, 0).applyEuler(new Euler(right.swing - lean, 0, right.spread)).add(shoulder);
+  return (
+    <group position={[0, 0, m.gait.z]}>
+      {/* The same soft shadow the built cast has under its feet. */}
+      {[0, 1, 2].map((i) => (
+        <mesh
+          key={i}
+          rotation={[-Math.PI / 2, 0, 0]}
+          position={[0, 0.004 + i * 0.001, 0]}
+          scale={[0.873 - i * 0.151, 0.435 - i * 0.083, 1]}
+        >
+          <circleGeometry args={[1, 48]} />
+          <meshBasicMaterial transparent depthWrite={false} color="#282137" opacity={(1 - m.altitude) * 0.109} />
+        </mesh>
+      ))}
+      <group position={[0, m.bounce + m.altitude, 0]}>
+        <group position={shift} scale={scale}>
+          <primitive object={model} dispose={null} />
+        </group>
+        {held && <group position={hand}>{held}</group>}
+      </group>
+    </group>
+  );
+}
+
+// Any character in the library. Without `item` it draws one of the original
+// models by name. `url` is where an imported entry's file can be loaded from.
+export function Character({ item, url, ...rig }: Props & { item?: CharacterItem; url?: string }) {
+  if (!item) return <TownActor {...rig} />;
+  if (item.model.type === 'look') return <TownActor {...rig} look={item.model.look} />;
+  if (!url) throw Error('No file was given for ' + item.name);
+  return <ModelActor {...rig} url={url} />;
+}
