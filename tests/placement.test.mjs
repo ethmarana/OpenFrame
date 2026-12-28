@@ -237,8 +237,16 @@ test('the checks notice a covered face, a speaker out of sight and somebody cut 
   assert.ok(kinds(pillars, {}).has('covered'));
   const apart = { characters: [{ id: 'a', at: [-7, 0, 0.5] }, { id: 'b', at: [2, 0, 0.5] }], camera: { type: 'wide', target: ['b'] } };
   assert.ok(kinds([], apart).has('unseen'));
-  const row = { location: 'square', characters: [{ id: 'a', at: [0, 0, 0.5] }, { id: 'b', at: [1.35, 0, 0.5] }], camera: { type: 'close', target: ['a'] } };
+  const row = { location: 'square', characters: [{ id: 'a', at: [0, 0, 0.5] }, { id: 'b', at: [1.35, 0, 0.5] }], events: [{ do: 'act', who: 'b', action: 'wave' }], camera: { type: 'push', target: ['a'] } };
   assert.ok(kinds([], row).has('cut'));
+  // Someone with nothing to do there steps out of the picture altogether.
+  let out = 0;
+  for (const x of [1.6, 1.9, 2.2, 2.5]) {
+    const idle = compile(make([], [{ caption: 'hello there', speaker: 'a', ...row, location: 'park', characters: [{ id: 'a', at: [0, 0, 0.5] }, { id: 'b', at: [x, 0, 0.5] }], events: [] }]));
+    assert.deepEqual(defectsOf(idle).filter((d) => d.kind === 'cut'), []);
+    out += evaluate(idle, 20).hidden.length;
+  }
+  assert.ok(out > 0);
   // And stay quiet about a plain picture of one person.
   assert.equal(kinds([], {}).size, 0);
 });
@@ -261,4 +269,41 @@ test('a letter is filmed from its reader\'s eyes, and close-ups see a face acros
   const way = Math.atan2(close.camera.position[0] - b.position[0], close.camera.position[2] - b.position[2]);
   assert.ok(Math.abs(Math.atan2(Math.sin(way - b.facing), Math.cos(way - b.facing))) < 1.2, String(way));
   assert.deepEqual(defectsOf(scene).filter((d) => ['unseen', 'covered', 'cut'].includes(d.kind)), []);
+});
+
+// The angle from where a face and its eyes point to a point in the world.
+const look = (x, p) => {
+  const [c, n] = [[0, 0, 0], [0, 0, 1]].map((at) => wornAt(x, { bone: 'head', at }));
+  const off = Math.atan2(p[0] - c[0], p[2] - c[2]) - Math.atan2(n[0] - c[0], n[2] - c[2]) - 0.45 * x.m.gaze[0];
+  return Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) * 57.3;
+};
+test('everyone looks at what they are busy with, at whom they talk to and at whoever talks', () => {
+  const people = [{ id: 'a', at: [-1.6, 0, 0.5] }, { id: 'b', at: [1.6, 0, 0.5] }];
+  const talk = compile(make([], [{ caption: 'hello there', speaker: 'b', characters: people }, { caption: 'and now I walk', characters: people }]));
+  const at = (scene, f) => Object.fromEntries(evaluate(scene, f).actors.map((x) => [x.id, x]));
+  const { a, b } = at(talk, 30);
+  assert.ok(look(a, b.position) < 25 && look(b, a.position) < 25, `${look(a, b.position)} ${look(b, a.position)}`);
+  // Someone reading reads, until they have something to say.
+  const letter = [{ id: 'letter', prop: 'note', holder: 'a' }];
+  const read = { events: [{ do: 'act', who: 'a', action: 'read' }], characters: people };
+  const quiet = at(compile(make(letter, [{ ...read, caption: 'so quiet' }])), 40).a;
+  const loud = at(compile(make(letter, [{ ...read, caption: 'listen to this', speaker: 'a' }])), 40).a;
+  assert.ok(quiet.m.pitch > loud.m.pitch + 0.02 || look(quiet, b.position) > 40);
+  assert.ok(look(loud, b.position) < 30, String(look(loud, b.position)));
+  // Asked to face the camera, they do, whoever talks.
+  const lens = at(compile(make([], [{ caption: 'hello there', speaker: 'b', characters: people, events: [{ do: 'face', who: 'a', to: 'camera' }] }])), 40).a;
+  assert.ok(look(lens, [-1.6, 0, 20]) < 15);
+  // No neck turns further than sixty degrees, even to someone right behind.
+  const behind = compile(make([], [{ caption: 'hello there', speaker: 'b', characters: [{ id: 'a', at: [0, 0, 0.5], facing: 0 }, { id: 'b', at: [0.3, 0, -2] }], events: [{ do: 'act', who: 'a', action: 'sit' }] }]));
+  for (let f = 0; f < 60; f += 5) for (const x of evaluate(behind, f).actors) assert.ok(Math.abs(x.m.headYaw) < 1.2, `${x.id} ${x.m.headYaw} at ${f}`);
+});
+test('the gaze check sees somebody who looks away from whoever talks', () => {
+  const scene = compile(make([], [{ caption: 'hello there', speaker: 'b', characters: [{ id: 'a', at: [-1.6, 0, 0.5] }, { id: 'b', at: [1.6, 0, 0.5] }] }]));
+  const wrong = () => defectsOf(scene).filter((d) => d.kind === 'gaze').map((d) => d.ids[0]);
+  assert.deepEqual(wrong(), []);
+  const { a } = Object.fromEntries(scene.shots[0].actors);
+  a.focus = [{ start: 0, on: [-30, 1.5, 0.5] }];
+  a.facing.initial = -Math.PI / 2;
+  a.facing.segments = [];
+  assert.deepEqual(wrong(), ['a']);
 });

@@ -51,7 +51,9 @@ test('version 1 projects still load, and match their original poses in the new r
       for (const local of [0, 7, shot.frames - 1]) {
         const [a] = evaluate(compiled, start + local).actors;
         assert.equal(a.model, shot.actor ?? ep.actor);
-        assert.deepEqual(flat(a.m), flat(pose({ shot, local })));
+        // Only the eyes may wander now.
+        const still = (m) => flat({ ...m, gaze: [0, 0] });
+        assert.deepEqual(still(a.m), still(pose({ shot, local })));
         for (const s of [-1, 1]) assert.deepEqual(a.m.arm(s), pose({ shot, local }).arm(s));
       }
       start += shot.frames;

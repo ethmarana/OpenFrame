@@ -13,9 +13,9 @@ import { boxesOf, boxOf, boxOfSolid, covers, laid, outside, overlap, piecesOf, r
 export type Defect = {
   shot: number; // from 0
   frame: number; // of the video
-  kind: 'floating' | 'intersecting' | 'through' | 'worn' | 'face' | 'crowded' | 'covered' | 'unseen' | 'cut';
+  kind: 'floating' | 'intersecting' | 'through' | 'worn' | 'face' | 'crowded' | 'covered' | 'unseen' | 'cut' | 'gaze';
   ids: string[];
-  amount: number; // in scene units
+  amount: number; // in scene units, as a share, or in degrees for `gaze`
 };
 const DEEP = 0.06;
 
@@ -39,7 +39,7 @@ export function defectsOf(scene: CompiledScene): Defect[] {
     // Something in the air for a moment is being thrown or handed over.
     for (const f of new Set([0, last >> 1, last])) {
       const frame = begin + f;
-      const { actors, objects, camera, subjects } = evaluate(scene, frame);
+      const { actors, hidden: out, objects, camera, subjects } = evaluate(scene, frame);
       const flying = (id: string) => {
         const holds = scene.shots[line].objects.get(id)!.holds.findLast((h) => h.start <= f);
         return Boolean(holds?.thrown && f < holds.thrown.until);
@@ -127,6 +127,37 @@ export function defectsOf(scene: CompiledScene): Defect[] {
           const shown = parts.filter(inside).length;
           if (type !== 'over-shoulder' && !seen && shown >= 2 && (!near || near.depth < 14)) add({ shot: line, frame, kind: 'cut', ids: [a.id], amount: shown / parts.length });
         }
+      }
+      // Is everybody looking at something that makes sense right now?
+      for (const { a } of bodies) {
+        const t = scene.shots[line].actors.get(a.id)!;
+        const doing = t.acts.filter((x) => x.start <= f && f < x.end);
+        // Asleep, on the move, dancing and the like; and just after a change the eyes are on their way.
+        if (doing.some((x) => ['sleep', 'lie', 'fall', 'dance', 'wish', 'facepalm', 'bow', 'cry', 'think', 'laugh', 'sneeze', 'look', 'shake'].includes(x.action)) || t.position.segments.some((s) => s.start <= f && f < s.end + 12)) continue;
+        const middle = wornAt(a, { bone: 'head', at: [0, 0, 0] });
+        const front = wornAt(a, { bone: 'head', at: [0, 0, 1] });
+        const flat = Math.atan2(front[0] - middle[0], front[2] - middle[2]) + 0.45 * a.m.gaze[0];
+        const others = [...actors, ...out].filter((x) => x !== a && Math.hypot(...sub(x.position, a.position)) < 12);
+        const wanted: Point[][] = [];
+        // Every point of the thing counts, seen from above: heads tip only a little.
+        const thing = (id: string) => things.filter((x) => x.id === id).map((x) => x.boxes.flatMap((b) => [[b.x, b.y1, b.z], ...[-1, 1].flatMap((i) => [-1, 1].map((j) => [b.x + i * b.hx * b.cos + j * b.hz * b.sin, b.y1, b.z - i * b.hx * b.sin + j * b.hz * b.cos]))] as Point[]));
+        const headOf = (x: Actor) => [wornAt(x, { bone: 'head', at: [0, 0, 0] })];
+        const recent = (from: number) => f - from < 16 && from > 0;
+        const told = scene.shots[line].timed.filter(({ event, start }) => event.do === 'face' && event.who === a.id && start <= f).at(-1);
+        const used = doing.findLast((x) => x.action === 'type');
+        if (told && recent(told.start)) continue;
+        if (told && told.event.do === 'face') {
+          if (told.event.to === 'camera') continue;
+          const { to } = told.event;
+          wanted.push(...(typeof to !== 'string' ? [[to as Point]] : others.some((x) => x.id === to) ? others.filter((x) => x.id === to).map(headOf) : thing(to)));
+        }
+        if (used && typeof used.target === 'string') wanted.push(...thing(used.target));
+        if (a.held.length && doing.some((x) => ['read', 'phone', 'knit', 'eat', 'drink'].includes(x.action))) wanted.push([worldOf(a, fromTorso([0, 0.5, 0.62], a.m.trunk))]);
+        if (shot.speaker === a.id) wanted.push(...others.map(headOf));
+        else if (shot.speaker && !wanted.length) wanted.push(...others.filter((x) => x.id === shot.speaker).map(headOf));
+        if (!wanted.length || doing.some((x) => recent(x.start)) || scene.shots[line].timed.some(({ event, start }) => ['take', 'give', 'put', 'wear', 'move'].includes(event.do) && start <= f && f < start + 40)) continue;
+        const off = Math.min(...wanted.flat().map((p) => Math.abs(Math.atan2(Math.sin(Math.atan2(p[0] - middle[0], p[2] - middle[2]) - flat), Math.cos(Math.atan2(p[0] - middle[0], p[2] - middle[2]) - flat))))) * (180 / Math.PI);
+        if (off > 35) add({ shot: line, frame, kind: 'gaze', ids: [a.id], amount: off });
       }
       bodies.forEach(({ a, spot, boxes }, i) => {
         for (const t of things) {

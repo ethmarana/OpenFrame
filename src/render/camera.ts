@@ -39,6 +39,7 @@ export type Shot = {
   scenery?: () => readonly Solid[];
   ceiling?: () => number; // how high the room is, asked for once per shot
   speaker?: string; // who talks, and belongs in a wide shot
+  busy?: string[]; // whoever does something in this shot, or has it done to them
   round?: boolean; // the place is complete on all sides, so any direction works
   quiet?: number; // frame at which the last word of the shot ends
   storefront?: boolean; // show the shop above the character in wide shots
@@ -1114,6 +1115,33 @@ function fisheye(shot: Shot, f: number, shake: number): View {
   return { ...lens, position: add(from(turn, f / Math.max(1, shot.frames - 1)), jolt), target: add(center, jolt), subjects: [], hide: [] };
 }
 
+// Half a person at the edge of a picture that is about someone else is a mistake, not
+// company: when their head never gets into it, the rest of them steps out as well.
+const strays = new WeakMap<Shot['stage'], { key: string; ids: string[] }>();
+function strayers(shot: Shot, { ids, hide }: Plan) {
+  const key = shot.type + '|' + shot.targets + '|' + shot.frames;
+  const known = strays.get(shot.stage);
+  if (known?.key === key) return known.ids;
+  strays.set(shot.stage, { key, ids: [] }); // looked at as if nobody had stepped out
+  if (!shot.round || !shot.targets.length || shot.type === 'over-shoulder' || shot.type === 'first-person') return [];
+  const looks = [0, shot.frames >> 1, shot.frames - 1].map((f) => ({ camera: shoot(shot, f), people: shot.stage(f).people }));
+  const out = looks[0].people
+    .filter(({ id }) => !ids.includes(id) && !hide?.includes(id) && id !== shot.speaker && !shot.busy?.includes(id))
+    .filter(({ id }) =>
+      looks.every(({ camera, people }) => {
+        const s = people.find((x) => x.id === id);
+        const { center, radius } = s ? headOf(s) : { center: [0, 0, 0] as Vec, radius: 0 };
+        const at = s && project(camera, center);
+        if (!s || !at) return true;
+        const room = radius / (2 * at.depth * Math.tan((camera.fov * deg) / 2));
+        return at.x < -0.2 * room || at.x > 1 + 0.2 * room || at.y < -0.2 * room || at.y > 1;
+      }),
+    )
+    .map((s) => s.id);
+  strays.set(shot.stage, { key, ids: out });
+  return out;
+}
+
 type View = { extra: number; position: Vec; target: Vec; fov: number; bend?: number; subjects: Subject[]; hide: string[] };
 export function shoot(shot: Shot, f: number, shake = 0): View {
   if (shot.type === 'fly') return fly(shot, f);
@@ -1185,7 +1213,7 @@ export function shoot(shot: Shot, f: number, shake = 0): View {
     fov,
     // Who the camera is on; the first is the point of focus.
     subjects: p.ids.flatMap((id) => find(now, id) ?? []),
-    hide: p.hide ?? [],
+    hide: [...(p.hide ?? []), ...strayers(shot, p)],
   };
 }
 

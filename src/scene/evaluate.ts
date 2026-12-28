@@ -9,6 +9,7 @@ import type { CharacterItem, PropItem, ScreenKind } from '../library/schema.ts';
 import { tilesOf } from '../props/tiles.ts';
 import type { Tile } from '../props/screens.ts';
 import { laid, layOf, liesFlat, openOf, outside, piecesOf, roomOfPieces } from './shape.ts';
+import type { Focus } from './attention.ts';
 import { fitOf, HEAD_AT, type Worn } from './wear.ts';
 import { raisedBy } from '../places/stage.ts';
 import { stageOf } from '../places/registry.ts';
@@ -22,7 +23,6 @@ import {
   segmentAt,
   valueAt,
   type ActorTrack,
-  type Heed,
   type Hold,
   type CompiledScene,
   type CompiledShot,
@@ -132,8 +132,17 @@ function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, sc
     load: item && (sized(item, f).map((v) => v / me.scale) as Vec),
     base: item && baseOf(item, props.get(item.id), numberAt(thingOf(item.id)!.scale, f) / me.scale),
     expression: valueAt(t.expression, f),
-    ...heeding(t, f, me, (target) => aim('look', target, me, f)),
-    ...(compiled.shot.speaker === id ? { speaking: listener(id, compiled, f, me) } : {}),
+    seed: compiled.shot.place && [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 97, 7),
+    ...attending(t, f, me, (on) => {
+      if (typeof on !== 'string') return on;
+      const other = actorOf(on);
+      if (other) return eyesOf(other, f);
+      // A screen is looked at in its middle.
+      const [thing, object] = [project.objects.find((o) => o.id === on), thingOf(on)];
+      const hold = object && holdAt(object, f);
+      const { screen } = thing ? roomOf({ parts: thing.parts, item: props.get(on) }) : {};
+      return screen && hold && !hold.holder ? outside(screen.center, { at: hold.at, facing: radians(thing!.facing), scale: numberAt(object.scale, f) }) : aim('look', on, me, f);
+    }),
   });
   // Someone who grows or shrinks on a seat stays on it: their knees move, not their hips.
   const down = list.findLast((a) => a.size !== undefined && a.start <= f);
@@ -145,27 +154,21 @@ function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, sc
   return { m, me, treadmill: belt?.action === 'treadmill' ? f - belt.start : null };
 }
 
-// Whoever is on a seat keeps their body there and turns to others with their head.
-function heeding(t: ActorTrack, f: number, me: Spot, aim: (target: Vec | string) => Vec) {
-  const i = t.heeds.findLastIndex((h) => h.start <= f);
-  const seat = t.acts.findLast((a) => a.start <= f && f < a.end && library[a.action].layer === 'body');
-  if (i < 0 || seat?.seat === undefined) return {};
-  const [now, before] = [t.heeds[i], t.heeds[i - 1]];
-  const go = ramp(f - now.start, 0, 11);
-  const point = (h?: Heed) => h?.target && inside(aim(h.target), me);
-  const [a, b] = [point(before), point(now)];
-  if (a && b) return { heed: b.map((v, k) => mix(a[k], v, go)) as Vec, heeding: 1 };
-  return b ? { heed: b, heeding: go } : a ? { heed: a, heeding: 1 - go } : {};
+// Where the middle of someone's face is, near enough to look at.
+function eyesOf(t: ActorTrack, f: number): Vec {
+  const spot = standing(t, f);
+  const down = t.acts.findLast((a) => a.start <= f && f < a.end && a.seat !== undefined);
+  if (!down) return outside([0, 2.2, 0], spot);
+  const go = ramp(f - down.start, 3, 24);
+  return outside([0, mix(2.2, down.seat! / spot.scale + (down.action === 'lie' || down.action === 'sleep' ? 0.3 : 1.34), go), -0.62 * go], spot);
 }
-// How far someone turns their head to the nearest other person; 0 when they are
-// alone or would have to look behind them.
-function listener(id: string, { actors }: CompiledShot, f: number, me: Spot) {
-  const [x, , z] = [...actors]
-    .filter(([other]) => other !== id)
-    .map(([, t]) => inside(standing(t, f).at, me))
-    .sort((a, b) => Math.hypot(a[0], a[2]) - Math.hypot(b[0], b[2]))[0] ?? [0, 0, 1];
-  const yaw = Math.atan2(x, z);
-  return Math.abs(yaw) > 1.7 ? 0 : Math.max(-0.6, Math.min(0.6, 0.8 * yaw));
+// What has someone's attention, now and just before, as points in their own space.
+function attending(t: ActorTrack, f: number, me: Spot, point: (on: Vec | string) => Vec) {
+  const i = t.focus.findLastIndex((x) => x.start <= f);
+  if (i < 0) return {};
+  const read = (x?: Focus): Vec | 'hands' | null => (x?.held ? 'hands' : x?.on === undefined ? null : inside(point(x.on), me));
+  const since = i === 0 ? 99 : f - t.focus[i].start;
+  return { attend: { from: since < 14 ? read(t.focus[i - 1]) : null, to: read(t.focus[i]), since } };
 }
 // Whose hand something is in, if it is in one.
 const carried = ({ holder, worn }: Hold) => (worn ? null : holder);
@@ -396,6 +399,7 @@ export function evaluate(scene: CompiledScene, frame: number) {
         return top ? top + raisedBy(top, Math.max(1, ...people.map((s) => s.scale))) : Infinity;
       },
       speaker: shot.speaker,
+      busy: compiled.timed.flatMap(({ event: e }) => [('who' in e && e.who) || '', 'target' in e && typeof e.target === 'string' ? e.target : '', 'to' in e && typeof e.to === 'string' ? e.to : '']),
       round: Boolean(shot.place),
       storefront: shot.location === 'bakery',
     },
@@ -406,6 +410,7 @@ export function evaluate(scene: CompiledScene, frame: number) {
     frame,
     beat,
     actors: hide.length ? actors.filter((a) => !hide.includes(a.id)) : actors,
+    hidden: actors.filter((a) => hide.includes(a.id)), // there, but out of the camera's way
     objects: hide.length ? objects.filter((o) => !hide.includes(o.id)) : objects,
     labelAt: compiled.labelAt,
     graphicsAt: compiled.graphicsAt,
