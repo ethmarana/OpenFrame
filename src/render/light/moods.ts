@@ -24,14 +24,15 @@ export type Setup = {
   veil: { color: RGB; power: number }; // hazy light spilling in from the key side
   blur: number; // depth of field
   ao: number;
+  footing?: number; // darkness of the ground right at the feet
   grade: { shadow: RGB; light: RGB; saturation: number; soften: number; contrast: number; vignette: number };
 };
 
 export const setups: Record<Mood, Setup> = {
   sunny: {
     sky: { high: '#0f7fc4', low: '#8fd8e6', cloud: 0.62, stars: 0, disc: null },
-    key: { from: [-5, 6.2, 5], color: '#ffe3b5', power: 5.4, soft: 2.6, leaves: true },
-    ambient: { sky: '#8fcdf2', ground: '#c2a077', power: 1.4 },
+    key: { from: [-5.8, 5, 4], color: '#fff0d8', power: 5.9, soft: 1.8, leaves: true },
+    ambient: { sky: '#8fcdf2', ground: '#a99a86', power: 1.15 },
     fill: { from: [0.5, 0.4, 1], color: '#e2ecff', power: 0.75 },
     rim: { from: [0.8, 0.7, -1], color: '#fff0cf', power: 1.7 },
     lamp: { at: [0, 3, 2], color: '#ffffff', power: 0, reach: 0, dark: 0 },
@@ -44,8 +45,9 @@ export const setups: Record<Mood, Setup> = {
     bloom: 0.42,
     veil: { color: '#d8ecff', power: 0.2 },
     blur: 1,
-    ao: 1,
-    grade: { shadow: '#062430', light: '#fff6e2', saturation: 1.08, soften: 0.12, contrast: 1.06, vignette: 0.3 },
+    ao: 2.6,
+    footing: 0.8,
+    grade: { shadow: '#062430', light: '#fffaf0', saturation: 1.08, soften: 0.12, contrast: 1.13, vignette: 0.3 },
   },
   golden: {
     sky: { high: '#4a5fa8', low: '#ffb36b', cloud: 0.75, stars: 0, disc: '#ffd48a', sun: true },
@@ -86,23 +88,23 @@ export const setups: Record<Mood, Setup> = {
     grade: { shadow: '#160510', light: '#ffe9c8', saturation: 0.92, soften: 0.36, contrast: 1.08, vignette: 0.7 },
   },
   moonlight: {
-    sky: { high: '#050a1f', low: '#27406f', cloud: 0.4, stars: 1, disc: '#dfe9ff' },
-    key: { from: [-4.5, 6.4, 4.4], color: '#b3c8fa', power: 2.6, soft: 2.8, leaves: true },
-    ambient: { sky: '#5670b0', ground: '#1c2247', power: 0.85 },
+    sky: { high: '#02040e', low: '#0b1632', cloud: 0.3, stars: 1, disc: '#dfe9ff' },
+    key: { from: [-4.5, 6.4, 4.4], color: '#b3c8fa', power: 2.6, soft: 2.2, leaves: true },
+    ambient: { sky: '#5670b0', ground: '#141a38', power: 0.5 },
     fill: { from: [0.4, 0.4, 1], color: '#c3d0ff', power: 0.55 },
     rim: { from: [0.8, 0.8, -1], color: '#a9c8ff', power: 3 },
-    lamp: { at: [0, 3.4, 2.4], color: '#a9c1ff', power: 5, reach: 9, dark: 0.35 },
-    fog: { color: '#1b2c55', near: 2, far: 32 },
-    windows: 1.5,
+    lamp: { at: [0, 3.4, 1.3], color: '#a9c1ff', power: 6, reach: 3.7, dark: 0.1 },
+    fog: { color: '#0a1430', near: 2, far: 32 },
+    windows: 1.2,
     neon: 1.5,
     drain: 0.25,
     ink: 0.7,
     exposure: 0.95,
     bloom: 0.7,
-    veil: { color: '#6f93e8', power: 0.16 },
+    veil: { color: '#6f93e8', power: 0.06 },
     blur: 1.1,
-    ao: 1.1,
-    grade: { shadow: '#030a20', light: '#eef3ff', saturation: 0.98, soften: 0.4, contrast: 1.08, vignette: 0.5 },
+    ao: 1.3,
+    grade: { shadow: '#030a20', light: '#eef3ff', saturation: 0.98, soften: 0.4, contrast: 1.1, vignette: 0.62 },
   },
   overcast: {
     sky: { high: '#6f8796', low: '#c4d0d2', cloud: 1, stars: 0, disc: null },

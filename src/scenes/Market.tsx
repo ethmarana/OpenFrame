@@ -96,7 +96,7 @@ function Tree({ x, z, h }: { x: number; z: number; h: number }) {
   );
 }
 
-const paving = '#c9b797';
+const paving = '#c2b8a6';
 export function Market() {
   return (
     <>

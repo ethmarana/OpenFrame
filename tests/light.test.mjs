@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { aimKey } from '../src/render/light/aim.ts';
 import { headingOf, keyHeading, towardLamps } from '../src/render/light/direction.ts';
 import { moodOf, setups } from '../src/render/light/moods.ts';
-import { nearest, SHINING } from '../src/render/light/practicals.ts';
-import { lightings, moods } from '../src/scene/schema.ts';
+import { nearest, practicals, SHINING } from '../src/render/light/practicals.ts';
+import { compile } from '../src/scene/compile.ts';
+import { evaluate } from '../src/scene/evaluate.ts';
+import { lightings, moods, sceneSchema } from '../src/scene/schema.ts';
 import { locations } from '../src/timeline.ts';
 
 test('every mood in the schema has a light setup', () => {
@@ -66,4 +69,31 @@ test('the nearest lamp aims the key, and passing between lamps turns it smoothly
   for (let x = -5; x < 5; x += 0.01) assert.ok(turn(aim(x), aim(x + 0.01)) < 3, 'no jump at ' + x);
   // With no lamps the mood's own direction stands.
   assert.ok(turn(headingOf(...towardLamps([], [0, 2, 0], [-5, 5, 5]).filter((_, i) => i !== 1)), -45) < 1e-9);
+});
+
+test('the key light holds for a whole shot, whatever the camera does', () => {
+  const project = sceneSchema.parse({
+    version: 2,
+    title: 'Orbit',
+    characterStyle: 'town',
+    cast: [{ id: 'a', model: 'dino' }],
+    shots: ['wide', 'orbit'].map((type) => ({
+      location: 'square',
+      frames: 30,
+      characters: [{ id: 'a', at: [0, 0, 0] }],
+      camera: { type },
+      events: [{ do: 'move', who: 'a', to: [2, 0, 0] }],
+    })),
+  });
+  const scene = compile(project);
+  for (const mood of ['sunny', 'lamp'])
+    for (const frame of [0, 30]) {
+      const aim = aimKey(evaluate(scene, frame), setups[mood], practicals.square);
+      assert.ok(Math.abs(aim.length() - 1) < 1e-9);
+      // Every frame names the first one, so all of them get this same direction.
+      for (const f of [frame, frame + 14, frame + 29]) {
+        const { start } = evaluate(scene, f).beat;
+        assert.deepEqual(aimKey(evaluate(scene, start), setups[mood], practicals.square).toArray(), aim.toArray());
+      }
+    }
 });

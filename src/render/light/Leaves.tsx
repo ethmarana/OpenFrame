@@ -22,6 +22,8 @@ export function Leaves() {
       let a = (rnd(bough + 900) - 0.5) * 22 + Math.cos(around) * spread;
       const b = -4 + 15 * rnd(bough + 400) ** 1.5 + Math.sin(around) * spread * 0.8;
       if (Math.abs(a) < 2.6 && b > -0.9 && b < 4.2) a = 99;
+      // Few of them up on the walls, where a full canopy reads as spots.
+      if (b > 2.2 && rnd(i + 3000) < 0.65) a = 99;
       const size = 0.06 + 0.1 * rnd(i + 5000);
       const at = new Vector3(a, b, 17);
       turn.setFromAxisAngle(way, rnd(i + 70) * 6);

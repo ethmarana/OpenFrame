@@ -112,7 +112,7 @@ function texture(grain: Grain) {
 }
 
 export type Lit = 'window' | 'lamp';
-const warm = { window: new Color('#ffb45a'), lamp: new Color('#ffb860') };
+const warm = { window: new Color('#ff9f40'), lamp: new Color('#ff9836') };
 // Adds a surface, lit windows and color loss to a standard material. Every
 // variation is a uniform, so all scenery shares one shader program.
 export function surface(grain: Grain, along: boolean, lit?: Lit) {
@@ -153,7 +153,9 @@ export function surface(grain: Grain, along: boolean, lit?: Lit) {
         vec2 tileAt = side.y > max(side.x, side.z) ? spot.xz : side.x > side.z ? spot.zy : spot.xy;
         if (grainAlong > 0.5) tileAt = tileAt.yx;
         float grain = texture2D(grainMap, tileAt * grainSize).r;
-        diffuseColor.rgb *= pow(grain * 2.0, 1.5);`,
+        diffuseColor.rgb *= pow(grain * 2.0, 1.5);
+        // Lit glass shows its own light, not what falls on it.
+        diffuseColor.rgb *= 1.0 - 0.85 * min(1.0, litLevel) * step(0.001, litColor.r);`,
       )
       .replace(
         '#include <normal_fragment_maps>',
@@ -177,7 +179,7 @@ export function surface(grain: Grain, along: boolean, lit?: Lit) {
       )
       .replace(
         '#include <fog_fragment>',
-        `gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(dot(gl_FragColor.rgb, vec3(0.3, 0.55, 0.15))) * vec3(0.6, 0.6, 0.63), drain);
+        `gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(dot(gl_FragColor.rgb, vec3(0.3, 0.55, 0.15))) * vec3(0.6, 0.6, 0.63), litColor.r > 0.0 ? pow(drain, 4.0) : drain);
         #include <fog_fragment>`,
       );
   };
