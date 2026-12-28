@@ -1,23 +1,21 @@
 import { z } from 'zod';
-import { actions, effects } from '../../timeline.ts';
+import { library } from '../../animation/library.ts';
+import { effects } from '../../timeline.ts';
 import { expressions as faces } from '../../scene/schema.ts';
 import { compile, pointAt } from '../../scene/compile.ts';
 import { anchor, clamp, indexOf, line } from './tools.mjs';
 import { onTop } from './models.mjs';
 import { spotIn, surfaceIn } from './places.mjs';
 
-// Every gesture and expression the engine lists is offered, so a new one needs no
-// change here. `target` is 'optional' for one that can be aimed with `to`, and
-// 'partner' for one that needs another character.
-//
-// An acting library, { name: { about, target, seat } }, becomes such a list here.
+// Every action of the acting library is offered, so a new one needs no change here.
+// `target` is 'optional' for one that can be aimed with `to`, and 'partner' for one
+// that needs another character. Ways of walking are verbs of their own.
 export const fromActing = (library, skip = ['walk', 'run', 'sneak']) =>
-  Object.entries(library).flatMap(([id, { about, target, seat }]) =>
-    skip.includes(id) ? [] : [{ id, about, target: target ?? (seat ? 'optional' : undefined) }],
+  Object.entries(library).flatMap(([id, { about, target, seat, needs }]) =>
+    skip.includes(id) ? [] : [{ id, about, target: target ?? (seat ? 'optional' : undefined), needs }],
   );
-export const paces = []; // ways to move besides walking, such as 'run'
-const hints = { idle: 'stand still', look: 'look around', react: 'arms fly up in shock', wish: 'hands together', treadmill: 'run on a treadmill' };
-export const gestures = actions.filter((a) => a !== 'walk').map((id) => ({ id, about: hints[id] }));
+export const gestures = fromActing(library);
+export const paces = ['run', 'sneak'];
 export const expressions = faces.map((id) => ({ id }));
 export const sounds = effects.filter((e) => e !== 'auto' && e !== 'none').map((id) => ({ id }));
 
@@ -25,7 +23,7 @@ export const sounds = effects.filter((e) => e !== 'auto' && e !== 'none').map((i
 const subtle = ['nod', 'shake', 'look'];
 const far = ['wide', 'pull', 'high', 'low', 'orbit'];
 // Gestures that need something in the hand, and what to give someone who has nothing.
-const tools = { drink: 'cup', phone: 'phone', read: 'book', throw: 'ball', eat: 'apple' };
+const tools = { drink: 'cup', phone: 'phone', read: 'book', throw: 'ball', eat: 'apple', carry: 'gift' };
 const apple = {
   parts: [
     { shape: 'sphere', size: [0.3, 0.28, 0.3], color: '#d63a35', at: [0, 0, 0] },
@@ -39,7 +37,7 @@ const point = ([x = 0, z = 0]) => [clamp(x, -8, 8), 0, clamp(z, -12, 2)];
 const verbs = {
   walk_to: {
     about: 'to a character, object or spot, or to `at` [x, z]',
-    make: ({ who, to, spot, at }) => who && { do: 'move', who, to: to ?? spot?.at ?? point(at) },
+    make: ({ who, to, spot, at }) => who && { do: 'move', who, to: to ?? spot?.id ?? point(at) },
   },
   face: { about: 'to a character, object or "camera"', make: ({ who, to }) => who && { do: 'face', who, to: to ?? 'camera' } },
   take: { about: '`with` an object', make: ({ who, item }) => who && item && { do: 'take', who, object: item } },
@@ -57,8 +55,8 @@ const verbs = {
   },
   show: { about: '`with` an object', make: ({ item }) => item && { do: 'set', target: item, visible: true } },
   hide: { about: '`with` an object', make: ({ item }) => item && { do: 'set', target: item, visible: false } },
-  screen_flash: { make: () => ({ do: 'effect', effect: 'flash' }) },
-  screen_shake: { make: () => ({ do: 'effect', effect: 'shake' }) },
+  screen_flash: { make: () => ({ do: 'effect', effect: 'flash', seconds: 0.2 }) },
+  screen_shake: { make: () => ({ do: 'effect', effect: 'shake', seconds: 0.4 }) },
 };
 // A name can be both a gesture and an expression, so faces carry a prefix.
 const LOOK = 'look_',
@@ -77,7 +75,7 @@ const table = ({ gestures, expressions, sounds, paces }) =>
     ...gestures.map(({ id, target }) => [
       id,
       ({ who, to, spot }) => {
-        const aim = target && to !== who ? (to ?? (target === 'partner' ? undefined : spot?.at)) : undefined;
+        const aim = target && to !== who ? (to ?? (target === 'partner' ? undefined : spot?.id)) : undefined;
         return who && { do: 'act', who, action: id, ...(aim ? { target: aim } : {}) };
       },
     ]),
@@ -94,7 +92,7 @@ export const area = {
       line([...Object.entries(verbs).map(([id, v]) => ({ id, about: v.about })), ...paces.map((p) => ({ id: p + '_to' }))]),
       'sounds: ' + line(sounds) + '. Footsteps, gestures and hand-overs already make a sound.',
     ].join('; '),
-    'An action starts with the scene, or on the spoken word in `on`, or when the action before it ends if `on` is "+". It carries on across cuts. Unused fields are "" or []. Act out what the words say: one to three actions per sentence, faces included. Characters keep what they hold.',
+    'An action starts with the scene, or on the spoken word in `on`, or when the action before it ends if `on` is "+". It carries on across cuts. Unused fields are "" or []. Act out what the words say: one to three actions per sentence, faces included: "went red" is look_embarrassed. type needs a laptop on a table in front of them. Characters keep what they hold.',
   ],
   fields: (offer) => ({
     actions: z.array(
@@ -113,28 +111,39 @@ export const area = {
     const deed = events.find((e) => e.do === 'act' && subtle.includes(e.action));
     return deed && people.length > 1 && far.includes(camera.type) ? { type: 'close', target: [deed.who] } : camera;
   },
-  // Hands over what a gesture needs when the plan forgot it. It waits under the
-  // floor right below them, so taking it turns nobody around.
+  // Hands over what a gesture needs when the plan forgot it. Until then it is out of
+  // sight, right where they will stand, so taking it turns nobody around.
   supply(project, { props }, needs = tools) {
     const { shots: compiled } = compile(project);
-    const objects = [];
-    const shots = project.shots.map((s, line) => {
-      const extra = new Map();
+    const spare = [];
+    const extra = project.shots.map(() => new Map()); // events to add before others
+    project.shots.forEach((s, line) => {
       for (const e of s.events) {
         const want = e.do === 'act' && needs[e.action];
-        const now = compiled[line].timed.find((t) => t.event === e);
-        if (!want || !now) continue;
-        const holding = [...compiled[line].objects.values()].some((o) => o.holds.findLast((h) => h.start <= now.start + 18)?.holder === e.who);
+        // It may only happen after a later cut of the same sentence.
+        const at = compiled.findIndex((c, i) => i >= line && c.timed.some((t) => t.event === e));
+        if (!want || at < 0) continue;
+        const { actors, objects, timed } = compiled[at];
+        const { start } = timed.find((t) => t.event === e);
+        const holding = [...objects.values()].some((o) => o.holds.some((h, i) => h.holder === e.who && h.start <= start + 18 && (o.holds[i + 1]?.start ?? Infinity) > start));
         const thing = props.some((p) => p.id === want) ? { prop: want } : want === 'apple' ? apple : null;
-        if (holding || !thing || objects.some((o) => o.who === e.who && o.line >= line - 1)) continue;
-        const [x, , z] = pointAt(compiled[line].actors.get(e.who).position, now.start);
-        const id = 'spare-' + want + '-' + (objects.length + 1);
-        objects.push({ who: e.who, line, object: { id, ...thing, location: s.location, at: [x, -3, z] } });
-        extra.set(e, { id: 'grab' + objects.length, do: 'take', who: e.who, object: id, at: e.at });
+        if (holding || !thing || spare.some((o) => o.who === e.who && project.shots.slice(o.line, line + 1).every((x) => x.location === s.location))) continue;
+        const [x, y, z] = pointAt(actors.get(e.who).position, start);
+        const id = 'spare-' + want + '-' + (spare.length + 1);
+        spare.push({ who: e.who, line, id, location: s.location, object: { id, ...thing, location: s.location, at: [x, y + 1.1, z] } });
+        extra[line].set(e, [
+          { do: 'set', target: id, visible: true, at: e.at },
+          { do: 'take', who: e.who, object: id, at: e.at },
+        ]);
       }
-      return extra.size ? { ...s, events: s.events.flatMap((e) => (extra.has(e) ? [extra.get(e), e] : [e])) } : s;
     });
-    return objects.length ? { ...project, objects: [...project.objects, ...objects.map((o) => o.object)], shots } : project;
+    if (!spare.length) return project;
+    const hide = spare.map((o) => ({ line: project.shots.findIndex((s) => s.location === o.location), event: { do: 'set', target: o.id, visible: false, at: 0 } }));
+    const shots = project.shots.map((s, line) => ({
+      ...s,
+      events: [...hide.filter((h) => h.line === line).map((h) => h.event), ...s.events.flatMap((e) => [...(extra[line].get(e) ?? []), e])],
+    }));
+    return { ...project, objects: [...project.objects, ...spare.map((o) => o.object)], shots };
   },
   // Plan ids of everything that is ever in someone's hand.
   carried: (scenes) =>

@@ -122,7 +122,7 @@ export function director(offered = {}) {
       });
       previous = varied.at(-1);
       const starts = varied.map((c) => c.from);
-      const events = actions.area.events({ ...scene, actions: [...places.area.rest(scene, { offer, person }), ...scene.actions] }, { offer, names, person, words, starts, objects: things });
+      const events = actions.area.events(scene, { offer, names, person, words, starts, objects: things });
       lost += events.lost;
       varied.forEach((cut, index) => {
         const said = words.slice(cut.from, words.length ? starts[index + 1] : 0);

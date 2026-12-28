@@ -1,37 +1,41 @@
 import { z } from 'zod';
-import { locations } from '../../timeline.ts';
-import { clamp, line } from './tools.mjs';
+import { generate } from '../../places/generate.ts';
+import { placeList, restsOf, spotsOf } from '../../places/registry.ts';
+import { contents, grounds, rooms, styles } from '../../places/request.ts';
+import { clamp } from './tools.mjs';
 
-// { id, about, mood, spots, surfaces }. Spots are named points where someone stands
-// or sits: { id, at: [x, y, z], facing, pose }. Surfaces are named points where an
-// object can rest: { id, at }.
-export const places = [
-  { id: 'square', about: 'town market street by day' },
-  { id: 'sunset', about: 'the same street at dusk' },
-  { id: 'roof', about: 'city rooftop at night' },
-  { id: 'harbor', about: 'lighthouse pier by the sea' },
-  { id: 'pines', about: 'mountain forest' },
-  { id: 'bakery', about: 'bakery shop front' },
-].filter((p) => locations.includes(p.id));
-// The named points of one place, from the places package's `spotsOf` and `restsOf`.
-export const pointsFrom = (spots, rests) => ({
-  spots: spots.map(({ name, at, facing, pose }) => ({ id: name, at, facing, pose })),
-  surfaces: rests.map(({ name, at }) => ({ id: name, at })),
+// The named points of one place. Someone put on a seat sits there by themselves.
+const pointsFrom = (place) => ({
+  spots: spotsOf(place)
+    // Benches seen from high above are too small to use.
+    .filter((s) => s.pose === 'stand' || s.at[1] > 0.3)
+    .map(({ name, pose }) => ({ id: name, pose })),
+  surfaces: restsOf(place)
+    .filter((s) => s.at[1] > 0.3)
+    .map(({ name, at }) => ({ id: name, at })),
 });
-// The package's whole list, `placeList()`.
-export const fromPlaces = (list, spotsOf, restsOf) =>
-  list.map(({ id, about, mood }) => ({ id, about: about.replace(/\.$/, ''), mood, ...pointsFrom(spotsOf(id), restsOf(id)) }));
-// What a new place may be asked for: { kinds, sizes, styles, contents }, plus
-// `points(request)`, which returns the spots and surfaces it will have. Null while
-// nothing can build one.
-export const newPlaces = null;
+// { id, about, mood, spots: [{ id, pose }], surfaces: [{ id, at }] }
+export const places = [
+  ...placeList().map(({ id, about, mood }) => ({ id, about: about.replace(/\.$/, ''), mood, ...pointsFrom(id) })),
+  { id: 'roof', about: 'city rooftop at night', mood: 'moonlight' },
+  { id: 'harbor', about: 'lighthouse pier by the sea', mood: 'sunny' },
+  { id: 'pines', about: 'mountain forest', mood: 'sunny' },
+  { id: 'square', about: 'old market street', mood: 'sunny' },
+];
+// What a new place may be asked for, and what it will have.
+export const newPlaces = {
+  kinds: [...rooms, ...grounds],
+  sizes: ['small', 'medium', 'large'],
+  styles: [...styles],
+  contents: [...contents],
+  points: (request) => pointsFrom(generate(request)),
+};
 
 const STAY = 'stay';
 // A spot or surface of a place, by name.
 export const spotIn = (offer, place, id) => offer.places.find((p) => p.id === place)?.spots?.find((s) => s.id === id);
 export const surfaceIn = (offer, place, id) => offer.places.find((p) => p.id === place)?.surfaces?.find((s) => s.id === id);
 
-const seat = (spot, { gestures }) => gestures.some((g) => g.id === spot?.pose && g.target);
 // "desk_1 desk_2 desk_3" reads as "desk_1..3".
 function short(names) {
   const out = [];
@@ -69,7 +73,7 @@ export const area = {
           : '. Pick the closest. Add any place, character or effect') +
         ' with no good match to `missing`.',
       'Stage: x runs left to right from -3 to 3, z from -3 (far) to 1 (near). `cast` lists only the visible characters. `at` is [x, z, facing]; facing 0 looks to the front, 90 right, -90 left. People who talk stand 1.8 to 2.4 apart and face each other. `spot` "stay" keeps someone where they last were in this place, with `at` empty' +
-        (spots ? '. `spot` may also name a spot of the place instead of `at`; * marks seats and beds' : '') +
+        (spots ? '. `spot` may also name a spot of the place instead of `at`; * marks seats and beds, where they sit or lie down by themselves' : '') +
         '; otherwise "".',
     ];
   },
@@ -129,9 +133,8 @@ export const area = {
       const id = person(c.id);
       if (!id || stage.has(id) || stage.size === 12) continue;
       const spot = spotIn(offer, scene.place, c.spot);
-      const [x, y, z] = spot?.at ?? [];
-      // A seat's height is where they sit, not where their feet are.
-      if (spot) stage.set(id, { id, at: [x, seat(spot, offer) ? 0 : y, z], facing: spot.facing ?? 0 });
+      // The project keeps the name; the engine finds the point and the pose.
+      if (spot) stage.set(id, { id, at: spot.id });
       else if (c.spot === STAY || !c.at.length) stage.set(id, { id });
       else {
         const [x, z = 0, facing = 0] = c.at;
@@ -140,13 +143,5 @@ export const area = {
     }
     if (speaker && !stage.has(speaker)) stage.set(speaker, { id: speaker });
     return [...stage.values()];
-  },
-  // Someone put on a seat or bed sits or lies there, once the engine can do it.
-  rest(scene, { offer, person }) {
-    const busy = new Set(scene.actions.filter((a) => ['sit', 'lie', 'sleep'].includes(a.do)).map((a) => a.who));
-    return scene.cast.flatMap((c) => {
-      const spot = spotIn(offer, scene.place, c.spot);
-      return seat(spot, offer) && person(c.id) && !busy.has(c.id) ? [{ do: spot.pose, who: c.id, to: c.spot, with: '', at: [], on: '' }] : [];
-    });
   },
 };
