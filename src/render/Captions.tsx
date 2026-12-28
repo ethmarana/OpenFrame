@@ -22,7 +22,7 @@ function headsThrough(scene: CompiledScene, start: number, frames: number) {
   });
 }
 const insertBox = ({ beat, camera, subjects }: Snapshot) =>
-  beat.shot.camera.type === 'insert' ? objectBox(camera, subjects[0]) : [];
+  beat.shot.camera.type === 'insert' || beat.shot.camera.type === 'fisheye' ? objectBox(camera, subjects[0]) : [];
 const none: Word[] = [];
 
 // All text over the picture: timed words, full lines, labels and graphics.

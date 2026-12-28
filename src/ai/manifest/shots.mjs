@@ -19,13 +19,14 @@ const about = {
   reaction: 'tightest, on one face',
   fly: 'flies along a street past the houses; no focus; for "camera flies through"',
   pan: 'holds on the first in focus while they speak, then turns slowly to the second, a character or object; for "slowly pans"',
+  fisheye: 'a curved fisheye lens: with focus it rushes up to a face or object, funny or intense; with no focus it looks down on the whole town or room, bent like a globe',
   black: 'pure black, no captions; for "cut to black"',
 };
 export const cameras = sceneCameras.map((id) => ({ id, about: about[id] }));
 
 export const area = {
   prompt: ({ cameras }) => [
-    'SHOTS: cut about once a second. Give each scene a shot for every three to five spoken words. `on` is the spoken word the cut lands on, copied from the script; it is "" for the first shot of a scene. Cut to what the words name: an insert the moment an object is mentioned or changes hands, a reaction on a surprise, the listener as well as the speaker. Never use the same camera and focus twice in a row, and come back to a wide shot whenever the place changes. Show nods, head shakes and glances close up, and someone lying down from high. fly, pan and black last a whole shot: give them no cuts inside. Follow every camera direction in the script. A "cut to black" is a last scene with empty `say` and one black shot. Cameras find the front of a face by themselves.',
+    'SHOTS: cut about once a second. Give each scene a shot for every three to five spoken words. `on` is the spoken word the cut lands on, copied from the script; it is "" for the first shot of a scene. Cut to what the words name: an insert the moment an object is mentioned or changes hands, a reaction on a surprise, the listener as well as the speaker. Never use the same camera and focus twice in a row, and come back to a wide shot whenever the place changes. Show nods, head shakes and glances close up, and someone lying down from high. fly, pan and black last a whole shot: give them no cuts inside. Follow every camera direction in the script. A "cut to black" is a last scene with empty `say` and one black shot. Use fisheye whenever the script asks for it, and otherwise at most twice in a video, for its funniest or most intense moment. Cameras find the front of a face by themselves.',
     'CAMERAS: ' + line(cameras) + '. `focus` lists ids of characters or objects, main one first; [] frames everyone.',
   ],
   fields: ({ cameras }) => ({
@@ -63,6 +64,7 @@ const length = (words, a, b) => secondsOf(words.slice(a, b));
 // Put each planned shot on its word. Cuts that would hang or flash by move a word
 // or two, or go, whichever changes the plan least. Weighs every combination, so
 // one awkward cut does not push all the later ones off their words.
+const asked = ['fisheye', 'fly', 'pan', 'black', 'first-person'];
 export function placeCuts(words, given) {
   const n = words.length;
   // No scene needs more shots than words, whatever the plan says.
@@ -83,8 +85,10 @@ export function placeCuts(words, given) {
     }
     return places;
   });
-  // The price of leaving out some shots. An insert shows what the words name.
-  const skip = (a, b) => planned.slice(a, b).reduce((n, s) => n + (s.camera === 'insert' ? 3.2 : 1.8), 0);
+  // The price of leaving out some shots. An insert shows what the words name, and the
+  // rare cameras are only there because the script or the moment calls for them.
+  const worth = (s) => (s.camera === 'insert' ? 3.2 : asked.includes(s.camera) ? 12 : 1.8);
+  const skip = (a, b) => planned.slice(a, b).reduce((n, s) => n + worth(s), 0);
   // plans[i] holds, per position, the cheapest way to have shot i start there.
   const plans = planned.map(() => new Map());
   plans[0].set(0, { cost: 0 });
@@ -140,7 +144,8 @@ export function fillCuts(words, cuts, held = [], things = []) {
       out.push({ from: best, parent: cut });
       split(best, b);
     };
-    if (!whole.includes(cut.camera)) split(cut.from, end);
+    // So does a view of the whole town from above.
+    if (!whole.includes(cut.camera) && !(cut.camera === 'fisheye' && !cut.focus?.length)) split(cut.from, end);
   });
   return out;
 }

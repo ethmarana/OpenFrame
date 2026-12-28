@@ -186,6 +186,15 @@ const shaders = {
     color += (swirl(gl_FragCoord.xy) - 0.5) / 255.0;
     gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
   }`,
+  // A fisheye lens: distance from the middle of the picture follows the angle.
+  bend: `varying vec2 vUv; uniform sampler2D from; uniform vec3 globe; // half the angle seen, half the height drawn, width over height
+  void main() {
+    vec2 p = (vUv - 0.5) * 2.0 * vec2(globe.z, 1.0);
+    float r = max(length(p), 0.0001);
+    vec2 at = p / r * tan(r * globe.x) / globe.y;
+    vec3 color = texture2D(from, at / vec2(globe.z, 1.0) * 0.5 + 0.5).rgb;
+    gl_FragColor = vec4(color * (1.0 - 0.3 * smoothstep(0.75, 1.2, r)), 1.0);
+  }`,
 };
 type Pass = keyof typeof shaders;
 const LEVELS = 5;
@@ -196,6 +205,7 @@ export class Pipeline {
   private camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private quad = new Mesh(new PlaneGeometry(2, 2));
   private size = new Vector2();
+  private flat: WebGLRenderTarget; // the finished picture before a fisheye lens bends it
   private full: WebGLRenderTarget;
   private halves: WebGLRenderTarget[];
   private downs: WebGLRenderTarget[];
@@ -203,6 +213,7 @@ export class Pipeline {
 
   constructor() {
     const color = { type: HalfFloatType, depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter };
+    this.flat = new WebGLRenderTarget(1, 1, color);
     this.full = new WebGLRenderTarget(1, 1, { ...color, depthBuffer: true, samples: 4 });
     this.full.depthTexture = new DepthTexture(1, 1, FloatType);
     this.full.depthTexture.minFilter = this.full.depthTexture.magFilter = NearestFilter;
@@ -226,6 +237,7 @@ export class Pipeline {
       v(name, 0);
     for (const name of ['veil', 'shadowTint', 'lightTint']) v(name, new Color());
     v('lampAt', new Vector3());
+    v('globe', new Vector3());
     v('others', Array.from({ length: SHINING }, () => new Vector4()));
     v('texel', new Vector2());
     for (const name of Object.keys(shaders) as Pass[]) {
@@ -242,11 +254,13 @@ export class Pipeline {
     this.quad.frustumCulled = false;
   }
 
-  private resize(gl: WebGLRenderer) {
-    const { x, y } = gl.getDrawingBufferSize(new Vector2());
+  // Bending enlarges the middle, so it starts from a larger picture.
+  private resize(gl: WebGLRenderer, bent: boolean) {
+    const { x, y } = gl.getDrawingBufferSize(new Vector2()).multiplyScalar(bent ? 1.6 : 1).round();
     if (this.size.x === x && this.size.y === y) return;
     this.size.set(x, y);
     this.full.setSize(x, y);
+    this.flat.setSize(bent ? x : 1, bent ? y : 1);
     const at = (t: WebGLRenderTarget, k: number) => t.setSize(Math.max(1, x >> k), Math.max(1, y >> k));
     this.halves.forEach((t) => at(t, 1));
     this.downs.forEach((t, i) => at(t, i + 2));
@@ -267,9 +281,10 @@ export class Pipeline {
     scene: Scene,
     camera: Camera,
     setup: Setup,
-    focus: { near: number; far: number; lamp: Vector3; others: Practical[]; reach: number; small: number; veilSide: number },
+    focus: { near: number; far: number; lamp: Vector3; others: Practical[]; reach: number; small: number; veilSide: number; bend?: number },
   ) {
-    this.resize(gl);
+    const { bend } = focus;
+    this.resize(gl, Boolean(bend));
     const set = (name: string, value: unknown) => (this.values[name].value = value);
     const [raw, ao, half, sharp] = this.halves;
     gl.setRenderTarget(this.full);
@@ -286,7 +301,8 @@ export class Pipeline {
     set('reach', 0.62 * focus.small); // contact shadows shrink with small characters
     set('pool', [focus.reach, setup.lamp.dark, setup.ao]);
     const pixels = this.size.y / 1920;
-    set('lens', [setup.blur * 72 * pixels * focus.small, focus.far, focus.near, 13 * pixels]);
+    // So wide a lens keeps nearly everything sharp.
+    set('lens', [setup.blur * (bend ? 14 : 72) * pixels * focus.small, focus.far, focus.near, 13 * pixels]);
     set('exposure', setup.exposure);
     set('bloom', setup.bloom);
     set('veilSide', focus.veilSide);
@@ -316,11 +332,15 @@ export class Pipeline {
       this.draw(gl, 'up', from, this.ups[i]);
       from = this.ups[i];
     }
-    this.draw(gl, 'finish', this.full, null);
+    this.draw(gl, 'finish', this.full, bend ? this.flat : null);
+    if (!bend) return;
+    this.values.globe.value.set(bend, 1 / (camera as PerspectiveCamera).projectionMatrix.elements[5], this.size.x / this.size.y);
+    set('from', this.flat.texture);
+    this.draw(gl, 'bend', this.flat, null);
   }
 
   dispose() {
-    [this.full, ...this.halves, ...this.downs, ...this.ups].forEach((t) => t.dispose());
+    [this.flat, this.full, ...this.halves, ...this.downs, ...this.ups].forEach((t) => t.dispose());
     this.full.depthTexture?.dispose();
     Object.values(this.passes).forEach((p) => p.dispose());
     this.quad.geometry.dispose();

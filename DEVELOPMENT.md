@@ -19,13 +19,15 @@ In progress on branches, resume in this order:
 Polish phase, asked for by the user on 2026-12-28, after the steps above. The user likes the lighting; its standard is the reference videos in `references/style_target/`. Change it only to get closer to them.
 4. Write at least five sample scripts of different kinds in `tests/samples/` (original stories; home, school, street, shop, office, outdoors; dialogue, crowds, held, worn and carried things, sitting, eating, giving, vehicles, screens, a giant). Stage each live, run `defects.ts` on it, and render it.
 5. The review agent goes through every sample video shot by shot. Each error is traced to its cause and fixed in the engine, never in the sample, with a test. Render and review all samples again. Repeat until a full round finds no blocker or obvious error, then try new scripts that were not used for fixing.
-6. Then continue the roadmap below with the next unfinished steps: importing and saving models in the app, regenerating one scene, the automatic quality report, background people, music and loudness. Narration stays on hold.
+6. While anything looks wrong in the test videos, keep polishing: find the underlying cause and fix it in the engine (repeated by the user on 2026-12-28). Then continue the roadmap below with the next unfinished steps: importing and saving models in the app, regenerating one scene, the automatic quality report, background people, music and loudness. Narration stays on hold.
 
 Kingdom and City models (branch `models/kingdom-and-city`, made with Codex on another computer) were reviewed and merged on 2026-12-28:
 - The entries in `public/library` are built in through `src/library/files.ts`, and the places in `models/places` through `src/places/data/delivered.ts`. A new delivery must be added to those two files and to `locations` in `src/timeline.ts`, or nothing uses it.
 - The castle and the mansion are props that `withLandmarks()` in `src/ai/manifest/places.mjs` puts in their places. The AI is not offered them, the crawling figure or the demo laptop.
 - The two chains were rebuilt in `src/library/props.ts`, because the delivered rings cut through the chest.
 - Limits: the knights' faces are part of their model, so they always smile. The dragons' wingbeat and the crawl loop in the GLB files are not played.
+
+Fisheye camera (`fisheye`, asked for by the user on 2026-12-28): with targets it rushes up to a face or object, without it looks down on the whole town or room. `fisheye()` in `src/render/camera.ts` places it; `Pipeline.ts` draws the scene flat at 1.6 times the size and the `bend` pass curves it. `View.bend` is half the angle seen; `project()` and `headBoxes()` account for it, so captions stay off faces.
 
 Known flaws, not started:
 - Scenery can block a wide shot: in the test video a park sign covers the top of the first shot.

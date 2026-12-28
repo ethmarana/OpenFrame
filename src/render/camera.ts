@@ -232,7 +232,7 @@ function pointsOf(s: Subject, kind: Kind): Point[] {
 // tilt, and how far it creeps forward while it runs.
 type Style = { kind: Kind; fov: number; frame: Frame; pitch: number; creep: number; sway: number };
 // Solved by themselves, below.
-type Special = 'fly' | 'pan' | 'black';
+type Special = 'fly' | 'pan' | 'black' | 'fisheye';
 const styles: Record<Exclude<SceneCamera, 'over-shoulder' | 'first-person' | Special>, Style> = {
   wide: { kind: 'full', fov: 36, frame: { side: 0.9, top: 0.25, bottom: 0.88 }, pitch: 5, creep: 0.05, sway: 2 },
   push: { kind: 'medium', fov: 36, frame: { side: 0.92, top: 0.15, bottom: 0.88 }, pitch: 3, creep: 0.14, sway: 1 },
@@ -888,10 +888,76 @@ function twin(stage: Shot['stage'], key: string) {
   return (known[key] ??= (f) => stage(f));
 }
 
-type View = { extra: number; position: Vec; target: Vec; fov: number; subjects: Subject[]; hide: string[] };
+// ---- Fisheye ----
+
+// Half the height of the picture, as an angle. The scene is drawn flat with the
+// angle FLAT, wide enough for the corners, and the pipeline then bends it.
+export const BEND = 54 * deg;
+const corner = Math.hypot(1, VIEW.aspect);
+const FLAT = (2 * Math.atan(Math.tan(BEND * corner) / corner)) / deg;
+const ease = (u: number) => u * u * (3 - 2 * u);
+// With targets it rushes up to them; without, it looks down on the whole place.
+function fisheye(shot: Shot, f: number, shake: number): View {
+  const u = ease(clamp(f / Math.max(1, Math.min(shot.frames - 1, 60)), 0, 1));
+  const lens = { fov: FLAT, bend: BEND, extra: 0 };
+  const first = shot.targets[0] ? find(shot.stage(0), shot.targets[0]) : undefined;
+  if (first) {
+    // The usual close shot finds a side that sees the face; go in along its line.
+    const type = first.object ? 'insert' : shot.targets.length > 1 ? 'push' : 'reaction';
+    const base = shoot({ ...shot, type }, f, shake);
+    const alone = type === 'reaction';
+    const straight = sub(base.position, base.target);
+    const far = Math.hypot(...straight);
+    // Raised hands stay out of the way, or one fist would fill the picture: go in over
+    // them, or else stop before them.
+    const room = (way: Vec) =>
+      Math.max(
+        ...Array.from({ length: 9 }, (_, i) => {
+          const who = first.object ? undefined : find(shot.stage(Math.round((i * (shot.frames - 1)) / 8)), first.id);
+          if (!who) return 0;
+          const from = headOf(who).center;
+          return Math.max(...who.hands.map((h) => {
+            const along = dot(sub(h, from), way);
+            return Math.hypot(...sub(sub(h, from), way.map((v) => v * along) as Vec)) < 0.8 * who.scale ? along + 1.05 * who.scale : 0;
+          }));
+        }),
+      );
+    const yaw = Math.atan2(straight[0], straight[2]);
+    const pitch = Math.asin(clamp(straight[1] / far, -1, 1));
+    const ways = [0, 14, 28, 40].map((up) => {
+      const way = axes({ yaw, pitch: Math.min(pitch + up * deg, 48 * deg) }).back;
+      return { way, least: Math.max((alone ? 0.86 : 1.5) * first.scale, room(way)), up };
+    });
+    const { way, least } = first.object ? { way: straight.map((v) => v / far) as Vec, least: 0.5 } : ways.slice(0, alone ? 4 : 1).reduce((a, b) => (b.least + b.up / 50 < a.least + a.up / 50 ? b : a));
+    // On one person it ends on the face, which then swells like a balloon.
+    const face = alone ? base.subjects[0] && headOf(base.subjects[0]).center : undefined;
+    const target = face ? add(base.target, sub(add(face, [0, -0.12 * first.scale, 0]), base.target), 0.85 * u) : base.target;
+    const run = type === 'push' ? 0.18 : alone ? 0.4 : 0.32; // how far in it goes
+    return { ...base, ...lens, target, position: add(target, way, Math.max(least, far * (0.62 - run * u))) };
+  }
+  const roof = shot.ceiling?.() ?? Infinity;
+  if (roof < Infinity) {
+    const base = shoot({ ...shot, type: 'high', targets: [] }, f, shake);
+    const position = add(base.target, sub(base.position, base.target), 0.62 - 0.14 * u);
+    return { ...base, ...lens, position: [position[0], Math.min(position[1], roof - 0.5), position[2]] };
+  }
+  const { people } = shot.stage(0);
+  const center = add(people.length ? mean(people.map((s) => s.at)) : [0, 0, 0], [0, 1, 0]);
+  const from = (turn: number, k: number) => add(center, axes({ yaw: (turn + 7 * k) * deg, pitch: 40 * deg }).back, 15 - 5 * k);
+  const boxes = shot.scenery?.() ?? nothing;
+  // From the front, unless something stands in the way.
+  const cost = (turn: number) =>
+    Math.abs(turn) / 30 + [0, 0.5, 1].reduce((n, k) => n + (boxes.some((b) => inside(b, from(turn, k), 0.6)) ? 30 : 0) + (boxes.some((b) => blocks(b, from(turn, k), center)) ? 4 : 0), 0);
+  const turn = [0, 20, -20, 40, -40, 65, -65].reduce((a, b) => (cost(b) < cost(a) ? b : a));
+  const jolt: Vec = [0.2 * shake * Math.sin(f * 2.9), 0.2 * shake * Math.sin(f * 3.7 + 1), 0];
+  return { ...lens, position: add(from(turn, f / Math.max(1, shot.frames - 1)), jolt), target: add(center, jolt), subjects: [], hide: [] };
+}
+
+type View = { extra: number; position: Vec; target: Vec; fov: number; bend?: number; subjects: Subject[]; hide: string[] };
 export function shoot(shot: Shot, f: number, shake = 0): View {
   if (shot.type === 'fly') return fly(shot, f);
   if (shot.type === 'pan') return pan(shot, f, shake);
+  if (shot.type === 'fisheye') return fisheye(shot, f, shake);
   if (shot.type === 'black') return shoot({ ...shot, type: 'wide' }, f, 0); // nothing is drawn
   const p = planOf(shot);
   const seconds = shot.frames / 30;
@@ -965,20 +1031,20 @@ export function shoot(shot: Shot, f: number, shake = 0): View {
 // Where heads land on screen, from 0 at the top left to 1 at the bottom right.
 // Captions use this to stay off faces.
 export function headBoxes(
-  { position, target, fov = VIEW.fov }: { position: Vec; target: Vec; fov?: number },
+  { position, target, fov = VIEW.fov, bend }: { position: Vec; target: Vec; fov?: number; bend?: number },
   subjects: Subject[],
 ) {
   return subjects.flatMap((s) => {
     const { center, radius } = headOf(s);
-    const at = project({ position, target, fov }, center);
+    const at = project({ position, target, fov, bend }, center);
     if (!at) return [];
-    const h = radius / (2 * at.depth * Math.tan((fov * deg) / 2)),
+    const h = bend ? Math.atan(radius / at.depth) / (2 * bend) : radius / (2 * at.depth * Math.tan((fov * deg) / 2)),
       w = h / VIEW.aspect;
     return [{ id: s.id, left: at.x - w, right: at.x + w, top: at.y - h, bottom: at.y + h }];
   });
 }
 // A world point on screen, or null when it is behind the lens.
-export function project({ position, target, fov }: { position: Vec; target: Vec; fov: number }, p: Vec) {
+export function project({ position, target, fov, bend }: { position: Vec; target: Vec; fov: number; bend?: number }, p: Vec) {
   const cross = (a: Vec, b: Vec): Vec => [
     a[1] * b[2] - a[2] * b[1],
     a[2] * b[0] - a[0] * b[2],
@@ -991,7 +1057,9 @@ export function project({ position, target, fov }: { position: Vec; target: Vec;
   const d = sub(p, position);
   const depth = dot(d, forward);
   if (depth < 0.1) return null;
-  const tall = Math.tan((fov * deg) / 2);
+  const off = Math.hypot(dot(d, right), dot(d, up)) / depth;
+  // Through the bent lens, distance on screen follows the angle.
+  const tall = bend ? (off > 1e-6 ? (bend * off) / Math.atan(off) : bend) : Math.tan((fov * deg) / 2);
   return {
     x: 0.5 + dot(d, right) / (2 * depth * tall * VIEW.aspect),
     y: 0.5 - dot(d, up) / (2 * depth * tall),

@@ -43,7 +43,7 @@ test('every camera gives a finite view from above the floor in every place', () 
           const label = [location, type, target].join(' ');
           assert.ok([...camera.position, ...camera.target, camera.fov, camera.extra].every(Number.isFinite), label);
           assert.ok(camera.position[1] > 0, label + ' is under the floor');
-          assert.ok(camera.extra >= 0 && camera.fov > 20 && camera.fov < 80, label);
+          assert.ok(camera.extra >= 0 && camera.fov > 20 && camera.fov < (type === 'fisheye' ? 125 : 80), label);
         }
       }
 });
@@ -290,4 +290,38 @@ test('a hand-over stays in the picture from one hand to the other', () => {
       assert.ok(within(p, 0.08), `${gap} at ${f}: ${p.x.toFixed(2)} ${p.y.toFixed(2)}`);
     }
   }
+});
+
+test('the fisheye rushes up to a face, bends the picture and sees the whole place', () => {
+  const shot = { characters: [{ id: 'a', at: [0, 0, 0], facing: 0 }], frames: 45, camera: { type: 'fisheye', target: 'a' } };
+  const [near, far] = [look(shot, 44), look(shot, 0)].map((snap) => ({ snap, head: headOf(snap, 'a') }));
+  const tall = ({ head }) => head.bottom - head.top;
+  assert.ok(tall(near) > 1.35 * tall(far), 'it moves in');
+  for (const { head, snap } of [near, far]) {
+    const [x, y] = [(head.left + head.right) / 2, (head.top + head.bottom) / 2];
+    assert.ok(x > 0.3 && x < 0.7 && y > 0.2 && y < 0.7, 'the face is near the middle');
+    // Straight through the middle nothing moves; the edges are pulled in.
+    const { target, position, bend, fov } = snap.camera;
+    const middle = project(snap.camera, target);
+    assert.ok(Math.abs(middle.x - 0.5) < 1e-6 && Math.abs(middle.y - 0.5) < 1e-6);
+    const beside = target.map((v, i) => v + [1.5, 0, 0][i]);
+    assert.ok(Math.abs(project({ position, target, fov, bend }, beside).x - 0.5) > Math.abs(project({ position, target, fov }, beside).x - 0.5));
+  }
+  // A raised fist never fills the picture.
+  const wave = look({ ...shot, events: [{ do: 'act', action: 'gasp', who: 'a' }] }, 44);
+  const eye = wave.camera.position;
+  for (const h of wave.subjects[0].hands) assert.ok(Math.hypot(...h.map((v, i) => v - eye[i])) > 0.8, 'the lens is clear of the hands');
+  const town = look({ characters: pair, camera: { type: 'fisheye' } });
+  assert.ok(town.camera.position[1] > 6, 'from above');
+  for (const p of [[-1.1, 1, 0], [1.1, 1, 0], [-6, 0, -4], [6, 0, -4]]) assert.ok(within(seen(town, p)), String(p));
+  assert.equal(look({ camera: { type: 'wide' } }).camera.bend, undefined);
+});
+
+test('a camera the script asks for survives a short line', () => {
+  const words = 'Until Dino got an A plus.'.split(' ');
+  const cut = (camera, on = '') => ({ camera, focus: ['dino'], on });
+  for (const plan of [[cut('wide'), cut('insert', 'got'), cut('fisheye', 'A')], [cut('wide'), cut('insert', 'got'), cut('fisheye', 'plus')], [cut('wide'), cut('insert', 'Dino'), cut('fisheye', 'A')], [cut('wide'), cut('fisheye', 'got'), cut('insert', 'plus')]])
+    assert.ok(placeCuts(words, plan).some((c) => c.camera === 'fisheye'), plan.map((c) => c.on).join(' '));
+  const town = 'Nothing ever happened in this quiet little town until one day.'.split(' ');
+  assert.equal(fillCuts(town, [{ camera: 'fisheye', focus: [], from: 0 }]).length, 1);
 });

@@ -134,6 +134,7 @@ export const sceneCameras = [
   'reaction', // tighter than close, on the face
   'fly', // travels down the street or through the place
   'pan', // rests on the first target until the words end, then turns slowly to the last
+  'fisheye', // through a curved lens: pushes in on the targets, or looks down on the whole place
   'black', // nothing at all: a hard cut to black
 ] as const;
 export const graphicSchema = z.strictObject({

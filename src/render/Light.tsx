@@ -160,6 +160,7 @@ export function Light({ snapshot, scene: story, practicals }: Props) {
       // Wide groups need a wider pool.
       reach: setup.lamp.reach && setup.lamp.reach * size + 0.5 * Math.max(0, snapshot.camera.extra),
       small,
+      bend: snapshot.camera.bend,
       veilSide: Math.min(1, Math.max(0, 0.5 + way.dot(side) / 0.6)),
     });
   }, 1);
