@@ -271,3 +271,18 @@ test('scenery never stands between the camera and its subject', () => {
       assert.equal(asked, 1, 'decided once per shot');
     }
 });
+
+test('a hand-over stays in the picture from one hand to the other', () => {
+  for (const gap of [1.8, 2.6]) {
+    const characters = [
+      { id: 'a', at: [-gap / 2, 0, 0], facing: 90 },
+      { id: 'b', at: [gap / 2, 0, 0], facing: -90 },
+    ];
+    const s = compile(film([{ frames: 40, characters, camera: { type: 'insert', target: 'cup' }, events: [{ do: 'give', who: 'b', object: 'cup', to: 'a', at: 0.2 }] }]));
+    for (let f = 0; f < 40; f += 3) {
+      const { camera, subjects: [cup] } = evaluate(s, f);
+      const p = project(camera, [cup.at[0], cup.at[1] + 0.2, cup.at[2]]);
+      assert.ok(within(p, 0.08), `${gap} at ${f}: ${p.x.toFixed(2)} ${p.y.toFixed(2)}`);
+    }
+  }
+});

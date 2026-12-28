@@ -588,6 +588,8 @@ function insert(shot: Set, when: number[], thing: string | undefined, person: st
   const size: Vec = last.object?.size ?? [0.5, 0.5, 0.5];
   const held = lead.some((s) => s.object?.holder) || !last.object;
   const frame = Math.max(...size) > 1.2 ? { side: 0.92, top: 0.2, bottom: 0.8 } : style.frame;
+  // An object that changes hands jumps across, so hold still and show both.
+  const changes = new Set(lead.map((s) => s.object?.holder)).size > 1;
   const flat = size[1] < 0.35 * Math.min(size[0], size[2]);
   const [, height] = spot(stages[0]);
   const pitch = flat ? 58 : held ? 9 : height < 0.7 ? 26 : 14;
@@ -621,7 +623,7 @@ function insert(shot: Set, when: number[], thing: string | undefined, person: st
         const eye = fit(list, aimed, style.fov, frame);
         return { eye, depth: dot(sub(eye, mean(list.map((q) => q.p))), back) };
       });
-      const follow = a.depth > b.depth * (thing ? 1.6 : 1.2);
+      const follow = !changes && a.depth > b.depth * (thing ? 1.6 : 1.2);
       const { eye, depth } = follow ? b : a;
       const at = (s: Stage) => (follow ? add(eye, spot(s)) : eye);
       const awkward = trouble(shot, [when[0], when.at(-1)!], (s) => ({
