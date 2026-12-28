@@ -21,8 +21,9 @@ export const point = z.tuple([coord, coord, coord]);
 const length = z.number().min(0.001).max(20);
 const size = z.tuple([length, length, length]);
 
-export const shapes = ['box', 'sphere', 'cylinder', 'cone', 'torus'] as const;
+export const shapes = ['box', 'sphere', 'cylinder', 'cone', 'torus', 'wedge', 'heart', 'star'] as const;
 export const finishes = ['matte', 'glossy', 'metal', 'glass', 'glow'] as const;
+// A wedge is a flat triangle pointing up; like the heart and star it faces forward.
 // A superset of the parts a scene object uses, with the same meaning: `at` is
 // the center of the part's base and `size` is its width, height and depth.
 export const scenePart = z.strictObject({

@@ -104,6 +104,9 @@ test('every built-in model is valid, unique and measured', () => {
   for (const item of listItems(builtIn, 'character')) for (const name of ['head', 'eyes', 'left-hand', 'right-hand', 'seat']) assert.ok(item.attach[name]);
   for (const item of listItems(builtIn, 'prop')) {
     if (item.actions.includes('hold')) assert.ok(item.attach.grip, item.id);
+    assert.ok(boundsOf(item.model.parts).min[1] > -0.05, item.id + ' sinks into the ground');
+    // Someone can only change the writing on a prop that has exactly one text.
+    assert.ok(item.model.parts.filter((p) => p.text).length <= 1, item.id);
     if (item.actions.includes('sit')) assert.ok(item.attach.seat, item.id);
   }
 });
@@ -145,6 +148,8 @@ test('names and descriptions stay on one line', () => {
 test('turned parts are measured after turning', () => {
   const { min, max } = boundsOf([{ size: [2, 1, 1], at: [0, 0, 0], turn: [0, 0, 90] }]);
   assert.ok(Math.abs(max[1] - min[1] - 2) < 1e-9 && Math.abs(max[0] - min[0] - 1) < 1e-9);
+  const cup = boundsOf([{ shape: 'cylinder', size: [1, 1, 1], at: [0, 0, 0], taper: 1.5 }]);
+  assert.equal(cup.max[0], 0.75);
 });
 test('a GLB prop and character are measured', () => {
   const prop = inspectModel(boxes([['x', [1, 0, 0], [-1, 0, -1], [1, 3, 1], [1, 0, 0]]]), 'prop');
