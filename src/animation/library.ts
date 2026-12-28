@@ -14,7 +14,8 @@ export type Meta = {
   key: number;
   uses: Channel[];
   target?: 'optional' | 'partner'; // a point to act on, or another character
-  object?: 'held' | 'both-hands'; // reads best with something in the right hand, or between both
+  object?: 'held' | 'both-hands'; // carried in the right hand, or between both
+  needs?: 'object' | 'character'; // looks wrong without something in hand, or cannot happen without someone
   seat?: true; // rests on a surface, the floor by default
   distance?: number; // between the two characters
   posture?: 'sit' | 'kneel' | 'lie'; // stays until another body action or a move
@@ -75,6 +76,13 @@ const towards = (v: Vec): [yaw: number, pitch: number] => [
 ];
 // Something small and irregular but repeatable.
 const drift = (t: number, k = 1) => Math.sin(t * 1.3 * k) * 0.6 + Math.sin(t * 2.17 * k + 1) * 0.4;
+// Where two hands meet, in one's own space. People of about one size meet at `level`.
+// Otherwise they meet in front of the smaller one's chest, and the taller one bends.
+function meeting({ partner }: Context, level: number, apart: number): Vec {
+  const { distance, scale } = partner ?? { distance: apart, scale: 1 };
+  const uneven = ramp(Math.max(scale, 1 / scale), 1.05, 1.35);
+  return [0, mix(level * (0.5 + 0.5 * scale), 1.3 * Math.min(1, scale), uneven), distance / 2];
+}
 const upper: Channel[] = ['torso', 'head', 'left arm', 'right arm'];
 const legs: Channel[] = ['root', 'left leg', 'right leg'];
 const whole: Channel[] = [...legs, ...upper, 'eyes', 'mouth'];
@@ -85,21 +93,20 @@ export const standOff = (action: string, seat: number) =>
   action === 'sit' ? (seat > LOW ? THIGH + 0.12 : 0.45) : seat > LOW ? 1.65 : seat > 0.05 ? 1.47 : 0;
 const SHIN = 0.8; // longest the lower leg gets; on a higher seat the feet dangle
 function seated(c: Context, down: number, out: number): Pick<Body, 'hip' | 'feet'> {
-  if (c.seat > LOW) {
-    // The feet stay where they stood, right under the knees.
-    const hip: Vec = [0, (c.seat - HIP) * down, -THIGH * ramp(down, 0, 0.8)];
-    const raise = 0.12 * down; // the thighs sink a little into the cushion
-    const y = Math.max(0, HIP + hip[1] + raise - DROP - ANKLE - SHIN) * ramp(down, 0.6, 1);
-    return { hip, feet: feet(() => foot(0, y, 0, 0, 1, raise, ramp(down, 0.35, 1))) };
-  }
-  // On the floor, legs straight out in front in the blocky style.
-  const back = -0.45;
-  const hip: Vec = [0, (c.seat - HIP) * down, back * ramp(down, 0, 0.8)];
-  const raise = HALF * out;
-  const y = HIP + hip[1] + raise;
-  // The feet leave the floor and swing up to straight ahead.
-  const ahead = (hip[2] + HIP - 0.02) * out;
-  return { hip, feet: feet(() => foot(0, y * out, ahead, (-Math.PI / 2) * out, 1 - out, raise)) };
+  const back = ramp(down, 0, 0.8);
+  // On a chair the feet stay where they stood, right under the knees.
+  const raise = 0.12 * down; // the thighs sink a little into the cushion
+  const dangle = Math.max(0, HIP + (c.seat - HIP) * down + raise - DROP - ANKLE - SHIN) * ramp(down, 0.6, 1);
+  const chair = foot(0, dangle, 0, 0, 1, raise, ramp(down, 0.35, 1));
+  // On the floor, legs go straight out in front in the blocky style.
+  const y = c.seat * down + HIP * (1 - down) + HALF * out;
+  const floor = foot(0, y * out, (HIP - 0.02 - 0.45 * back) * out, (-Math.PI / 2) * out, 1 - out, HALF * out);
+  // Someone growing on a chair passes from one to the other.
+  const high = ramp(c.seat, LOW - 0.1, LOW);
+  return {
+    hip: [0, (c.seat - HIP) * down, mix(-0.45, -THIGH, high) * back],
+    feet: feet(() => blendFoot(floor, chair, high)),
+  };
 }
 const sit: Play = (c) => {
   const { f } = c;
@@ -353,12 +360,13 @@ const table = {
     about: 'explains with small hand gestures',
     layer: 'upper', mode: 'loop', length: 60, key: 12, uses: upper,
     play: ({ f, t }) => {
-      const beat = (d: number) => 0.5 + 0.5 * rest(t * 3.1 + (d === 1 ? 0 : 2.1), 1.5);
+      const beat = (d: number) => 0.5 + 0.5 * rest(t * 3.4 + (d === 1 ? 0 : Math.PI), 2);
       return {
         torso: [0.03, 0.06 * drift(t, 1.6), 0],
         head: [0.06 * Math.sin(t * 6.2), 0.09 * drift(t, 1.2), 0.05 * drift(t, 0.9)],
         arms: both((d) => ({
-          at: [d * (0.62 - 0.12 * beat(-d)), 0.4 + 0.24 * beat(d) - 0.1 * bump(f, 0, 9), 0.5 + 0.1 * beat(d)],
+          swing: (-0.25 - 0.75 * beat(d)) * ramp(f, 0, 10),
+          spread: d * (0.12 + 0.5 * beat(d) * ramp(f, 0, 10)),
         })),
       };
     },
@@ -392,7 +400,7 @@ const table = {
     },
   },
   wish: {
-    about: 'clasps hands under the chin with closed eyes',
+    about: 'clasps hands on the chest and wishes with closed eyes',
     layer: 'upper', mode: 'hold', length: 45, key: 14, uses: [...upper, 'eyes'],
     play: ({ f, t }) => {
       const up = spring(f - 2, 1.9, 0.75);
@@ -400,7 +408,7 @@ const table = {
         torso: [-0.05 * up, 0, 0.035 * Math.sin(t * 2.2) * up],
         head: [0.2 * up, 0, 0.07 * Math.sin(t * 2.2) * up],
         face: [0, up, 0],
-        arms: both((d) => ({ at: [d * mix(0.6, 0.235, up), mix(0.3, 0.8, up), mix(0.4, 0.56, up)] })),
+        arms: both((d) => ({ at: [d * mix(0.6, 0.23, up), mix(0.3, 0.55, up), mix(0.4, 0.5, up)] })),
       };
     },
   },
@@ -440,14 +448,14 @@ const table = {
           const [x, y, z] = [d * (0.27 + 0.03 * Math.sin(t * 5.3 + d)), 0.075 * tap(d), 0.02 * Math.sin(t * 7 + 2 * d)];
           return target
             ? { to: [target[0] + x, target[1] + 0.14 + y, target[2] - 0.05 + z] }
-            : { at: [x, 0.52 + y, 0.76 + z] };
+            : { at: [x, 0.4 + 1.3 * y, 0.62 + z] };
         }),
       };
     },
   },
   phone: {
     about: 'looks at a phone in the right hand',
-    layer: 'upper', mode: 'loop', length: 60, key: 14, uses: [...upper, 'eyes', 'object'], object: 'held',
+    layer: 'upper', needs: 'object', mode: 'loop', length: 60, key: 14, uses: [...upper, 'eyes', 'object'], object: 'held',
     play: ({ f, t }) => {
       const up = spring(f - 2, 2, 0.75);
       const swipe = bump((f + 20) % 44, 0, 9) * ramp(f, 18, 24);
@@ -465,7 +473,7 @@ const table = {
   },
   read: {
     about: 'reads a note or a book held in both hands',
-    layer: 'upper', mode: 'loop', length: 75, key: 14, uses: [...upper, 'eyes', 'object'], object: 'both-hands',
+    layer: 'upper', needs: 'object', mode: 'loop', length: 75, key: 14, uses: [...upper, 'eyes', 'object'], object: 'both-hands',
     play: ({ f, t, load }) => {
       const up = spring(f - 2, 1.9, 0.75);
       const line = rest(t * 2.6, 1.1);
@@ -481,7 +489,7 @@ const table = {
   },
   drink: {
     about: 'lifts a cup to the mouth and drinks',
-    layer: 'upper', mode: 'once', length: 76, key: 24, uses: [...upper, 'eyes', 'object'], object: 'held',
+    layer: 'upper', needs: 'object', mode: 'once', length: 76, key: 24, uses: [...upper, 'eyes', 'object'], object: 'held',
     play: ({ f, t, load }) => {
       const up = keys(f, [[2, 0], [18, 1], [54, 1], [72, 0]]);
       const tip = keys(f, [[16, 0], [28, 1], [47, 1], [57, 0]]);
@@ -500,7 +508,7 @@ const table = {
   },
   eat: {
     about: 'takes bites of food in the right hand and chews',
-    layer: 'upper', mode: 'loop', length: 80, key: 14, uses: [...upper, 'mouth', 'object'], object: 'held',
+    layer: 'upper', needs: 'object', mode: 'loop', length: 80, key: 14, uses: [...upper, 'mouth', 'object'], object: 'held',
     play: ({ f, t, load }) => {
       const k = f % 80;
       const up = keys(k, [[2, 0], [13, 1], [19, 1], [32, 0], [80, 0]]);
@@ -532,7 +540,7 @@ const table = {
     },
   },
   cry: {
-    about: 'hunches over and sobs into both hands',
+    about: 'hunches over and sobs, wiping the eyes',
     layer: 'upper', mode: 'loop', length: 60, key: 14, uses: [...whole], feeling: 'sad',
     play: ({ f, t }) => {
       const on = ramp(f, 0, 16);
@@ -540,9 +548,13 @@ const table = {
       return {
         hip: [0, -0.05 * on, 0],
         torso: [0.24 * on - 0.06 * sob, 0, 0.02 * Math.sin(t * 1.5) * on],
-        head: [0.36 * on - 0.07 * sob, 0.05 * Math.sin(t * 2.2) * on, 0],
+        head: [0.24 * on - 0.07 * sob, 0.05 * Math.sin(t * 2.2) * on, 0],
         face: [0.3 * sob, on, 0],
-        arms: both((d) => ({ at: [d * mix(0.6, 0.24, on), mix(0.2, 1.04, on) + 0.03 * sob, mix(0.3, 0.6, on)], })),
+        // One hand wipes a cheek and the other holds the chest, so the face still shows.
+        arms: {
+          left: { at: [mix(0.6, 0.42, on) + 0.05 * Math.sin(t * 5) * on, mix(0.2, 0.98, on) + 0.03 * sob, mix(0.3, 0.44, on)] },
+          right: { at: [mix(-0.6, -0.12, on), mix(0.2, 0.42, on) + 0.03 * sob, mix(0.3, 0.42, on)] },
+        },
       };
     },
   },
@@ -587,12 +599,12 @@ const table = {
       const on = ramp(f, 0, 8);
       // Hands meet every nine frames, quickly in and slower out.
       const k = (((f - 12) % 9) + 9) % 9;
-      const gap = 0.27 * (f < 8 ? 1 : k < 6 ? ramp(k, 0, 6) : 1 - ((k - 6) / 3) ** 2);
+      const gap = 0.36 * (f < 8 ? 1 : k < 6 ? ramp(k, 0, 6) : 1 - ((k - 6) / 3) ** 2);
       return {
         hip: [0, -0.015 * gap, 0],
         torso: [0.02, 0, 0.03 * Math.sin(t * 4)],
-        head: [-0.03 + 0.12 * (0.27 - gap), 0, 0.05 * Math.sin(t * 4)],
-        arms: both((d) => ({ at: [d * mix(0.7, 0.232 + gap, on), mix(0.15, 0.68, on), mix(0.25, 0.64, on)] })),
+        head: [-0.03 + 0.1 * (0.36 - gap), 0, 0.05 * Math.sin(t * 4)],
+        arms: both((d) => ({ at: [d * mix(0.7, 0.225 + gap, on), mix(0.15, 0.84, on) - 0.12 * gap, mix(0.25, 0.6, on)] })),
       };
     },
   },
@@ -703,14 +715,14 @@ const table = {
     play: ({ f, t, target }) => {
       const on = ramp(f, 0, 12);
       const heave = Math.sin(t * 5) * ramp(f, 12, 20);
-      const at: Vec = target ?? [0, 1.45, 0.98];
+      const at: Vec = target ?? [0, 1.4, 1.12];
       return {
-        hip: [0, -0.1 * on, (0.13 + 0.03 * heave) * on],
-        torso: [(0.4 + 0.04 * heave) * on, 0, 0.03 * Math.sin(t * 2.5) * on],
-        head: [(0.08 + 0.05 * heave) * on, 0, 0],
+        hip: [0, -0.14 * on, (0.2 + 0.03 * heave) * on],
+        torso: [(0.52 + 0.04 * heave) * on, 0, 0.03 * Math.sin(t * 2.5) * on],
+        head: [(-0.12 + 0.08 * heave) * on, 0, 0],
         face: [0, 0.4 * on, 0],
-        feet: [foot(0, 0.1 * bump(f, 2, 12), -0.5 * ramp(f, 2, 12), 0.45 * on, 1), foot(0, 0, 0, 0, 1)],
-        arms: both((d) => ({ to: [at[0] + d * 0.36, mix(1.1, at[1], on), mix(0.3, at[2], on)] })),
+        feet: [foot(0, 0.1 * bump(f, 2, 12), -0.68 * ramp(f, 2, 12), 0, 0.6), foot(0, 0, 0, 0, 1)],
+        arms: both((d) => ({ to: [at[0] + d * 0.46, mix(1.1, at[1], on), mix(0.3, at[2], on)] })),
       };
     },
   },
@@ -733,7 +745,7 @@ const table = {
   },
   throw: {
     about: 'throws what they hold to someone, or to a point',
-    layer: 'upper', mode: 'once', length: 50, key: 19, uses: [...whole, 'object'], object: 'held', target: 'optional',
+    layer: 'upper', needs: 'object', mode: 'once', length: 50, key: 19, uses: [...whole, 'object'], object: 'held', target: 'optional',
     play: ({ f, target }) => {
       const yaw = target ? towards(target)[0] : 0;
       const wind = keys(f, [[0, 0], [14, 1], [21, -0.7], [30, -0.45], [48, 0]]);
@@ -778,7 +790,7 @@ const table = {
   },
   carry: {
     about: 'carries something with both hands; combine with a move',
-    layer: 'upper', mode: 'hold', length: 30, key: 10, uses: ['torso', 'left arm', 'right arm', 'object'], object: 'both-hands',
+    layer: 'upper', needs: 'object', mode: 'hold', length: 30, key: 10, uses: ['torso', 'left arm', 'right arm', 'object'], object: 'both-hands',
     play: ({ f, load }) => {
       const up = spring(f - 1, 2.2, 0.75);
       const wide = clamp(load[0] / 2 + 0.22, 0.26, 0.72);
@@ -793,7 +805,7 @@ const table = {
   },
   hug: {
     about: 'hugs another character',
-    layer: 'upper', mode: 'hold', length: 60, key: 20, uses: whole, target: 'partner', distance: 0.56, feeling: 'love',
+    layer: 'upper', needs: 'character', mode: 'hold', length: 60, key: 20, uses: whole, target: 'partner', distance: 0.56, feeling: 'love',
     play: ({ f, t, partner, leads }) => {
       const open = keys(f, [[0, 0], [10, 1], [20, 0]]);
       const near = ramp(f, 9, 20);
@@ -822,39 +834,40 @@ const table = {
   },
   'high-five': {
     about: 'high-fives another character',
-    layer: 'upper', mode: 'once', length: 44, key: 15, uses: whole, target: 'partner', distance: 1.3, feeling: 'happy',
-    play: ({ f, partner }) => {
-      const gap = partner?.distance ?? 1.3,
-        size = partner?.scale ?? 1;
+    layer: 'upper', needs: 'character', mode: 'once', length: 44, key: 15, uses: whole, target: 'partner', distance: 1.3, feeling: 'happy',
+    play: (c) => {
+      const { f } = c;
+      const [, y, z] = meeting(c, HIP + 1.12, 1.3);
+      const bend = lean([0, y, z], -1);
       const up = keys(f, [[0, 0], [9, 1], [30, 1], [42, 0]]);
       const hit = keys(f, [[9, 0], [15, 1], [18, 0.93], [26, 0.45], [36, 0]]);
-      const y = (HIP + 1.12) * (0.5 + 0.5 * size);
       return {
         hip: [0, 0.02 * hit, 0.07 * hit],
-        torso: [0.06 * hit - 0.08 * bump(f, 2, 14), 0.2 * hit - 0.22 * bump(f, 2, 14), 0],
+        torso: [0.06 * hit - 0.08 * bump(f, 2, 14) + bend * up, 0.2 * hit - 0.22 * bump(f, 2, 14), 0],
         head: [-0.12 * up, 0, 0],
         face: [0.6 * bump(f, 8, 36), 0, 0],
         feet: feet((d) => foot(0, 0, 0, d === -1 ? 0.35 * bump(f, 9, 28) : 0, 0.5)),
         // Both right hands meet halfway, straight between the two.
         arms: one(-1, {
-          to: [mix(-0.72, mix(-0.5, 0, hit), up), mix(1.0, y, up), mix(0.1, mix(gap / 2 - 0.34, gap / 2, hit), up)],
+          to: [mix(-0.72, mix(-0.5, 0, hit), up), mix(1.0, y, up), mix(0.1, mix(z - 0.34, z, hit), up)],
         }),
       };
     },
   },
   handshake: {
     about: 'shakes hands with another character',
-    layer: 'upper', mode: 'once', length: 66, key: 14, uses: whole, target: 'partner', distance: 1.35,
-    play: ({ f, partner }) => {
-      const gap = partner?.distance ?? 1.35,
-        size = partner?.scale ?? 1;
+    layer: 'upper', needs: 'character', mode: 'once', length: 66, key: 14, uses: whole, target: 'partner', distance: 1.35,
+    play: (c) => {
+      const { f } = c;
+      const [, y, z] = meeting(c, HIP + 0.42, 1.35);
+      const bend = lean([0, y, z], -1);
       const out = keys(f, [[1, 0], [14, 1], [48, 1], [62, 0]]);
       const pump = 0.075 * Math.sin((f - 16) * 0.55) * ramp(f, 15, 19) * (1 - ramp(f, 38, 46));
       return {
         hip: [0, 0, 0.03 * out],
-        torso: [0.09 * out, 0.16 * out, 0],
+        torso: [(0.09 + bend) * out, 0.16 * out, 0],
         head: [0.1 * bump(f, 14, 34), -0.12 * out, 0],
-        arms: one(-1, { to: [mix(-0.72, 0, out), mix(0.98, (HIP + 0.42) * (0.5 + 0.5 * size), out) + pump, mix(0.1, gap / 2, out)] }),
+        arms: one(-1, { to: [mix(-0.72, 0, out), mix(0.98, y, out) + pump, mix(0.1, z, out)] }),
       };
     },
   },

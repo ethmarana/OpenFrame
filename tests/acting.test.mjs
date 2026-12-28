@@ -7,7 +7,8 @@ import { ARM, fromTorso, handOf, HIP, reach, toTorso } from '../src/animation/ri
 import { cuesFor } from '../src/audio/effects.mjs';
 import { compile } from '../src/scene/compile.ts';
 import { evaluate } from '../src/scene/evaluate.ts';
-import { checkScene } from '../src/scene/project.ts';
+import { checkScene, repair } from '../src/scene/project.ts';
+import { sceneSchema } from '../src/scene/schema.ts';
 
 const FRAMES = 150;
 const apart = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
@@ -115,7 +116,7 @@ test('gestures play over a posture or a gait', () => {
       const gait = { ...gaitOf(style, 0.45, 3), z: 0 };
       const m = perform([{ action, start: 0, end: FRAMES }], 40, { gait });
       for (const s of [-1, 1]) assert.ok(Math.abs(m.leg(s).foot[2] - gait.foot(s).z) < 1e-9);
-      assert.ok(m.hand(1)[1] > 1.15, action + ' while going');
+      assert.ok(Math.max(m.hand(1)[1], m.hand(-1)[1]) > 1.03, action + ' while going');
     }
 });
 
@@ -335,4 +336,106 @@ test('contacts are heard on the frame they are seen', () => {
   assert.equal(heard([{ do: 'act', who: 'a', action: 'high-five', target: 'b' }], 200).filter((c) => c.kind === 'pop').length, 1);
   // A gesture that is replaced stops sounding.
   assert.equal(heard([{ do: 'act', who: 'a', action: 'stomp' }, { do: 'act', who: 'a', action: 'wave', at: 0.5 }]).filter((c) => c.kind === 'thump').length, 1);
+});
+
+const ball = { id: 'ball', prop: 'ball', holder: 'a' };
+test('a cut away from the target or partner of an action does not change the pose', () => {
+  const both = [{ id: 'a' }, { id: 'b' }];
+  for (const [action, target] of [['hug', 'b'], ['point', 'b'], ['look', 'b'], ['handshake', 'b'], ['throw', 'b'], ['push', 'crate']]) {
+    const events = [{ do: 'act', who: 'a', action, target }];
+    const things = [ball, { id: 'crate', parts: cube, at: [-1, 0, 1.2] }];
+    const whole = make([{ frames: 160, events }], things);
+    const cut = make([{ frames: 24, events }, { frames: 60, continues: true, characters: [{ id: 'a' }] }, { frames: 76, continues: true, characters: both }], things);
+    for (const f of [23, 24, 40, 83, 84, 150]) {
+      const [p, q] = [whole, cut].map((s) => who(evaluate(s, f), 'a'));
+      assert.ok(apart(p.position, q.position) < 1e-9, `${action} position at ${f}`);
+      for (const side of [-1, 1]) assert.ok(apart(p.m.hand(side), q.m.hand(side)) < 1e-9, `${action} hand at ${f}`);
+    }
+  }
+});
+
+test('any mix of actions, moves and cuts can be drawn after repair', () => {
+  let seed = 11;
+  const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const pick = (list) => list[Math.floor(random() * list.length)];
+  const many = (n, make) => Array.from({ length: Math.floor(random() * n) }, make);
+  const cast = ['a', 'b', 'k'];
+  for (let i = 0; i < 150; i++) {
+    const event = () => {
+      const [w, at, target] = [pick(cast), pick([0, 0, 0.5, 1, { fromEnd: 0.3 }]), pick([...cast, 'ball', 'crate', [1, 0, 1]])];
+      return pick([
+        { do: 'act', who: w, at, action: pick(actionNames), ...(random() < 0.6 ? { target } : {}) },
+        { do: 'act', who: w, at, action: pick(['hug', 'throw', 'point', 'look', 'sit']), target },
+        { do: 'move', who: w, at, to: target, pace: pick(['walk', 'run', 'sneak']) },
+        { do: pick(['take', 'put']), who: w, at, object: 'ball' },
+        { do: 'give', who: w, at, object: 'ball', to: pick(cast) },
+        { do: 'set', target: w, at, scale: pick([0.4, 1, 2.5]) },
+      ]);
+    };
+    const draft = {
+      version: 2, title: 'T', voice: null, characterStyle: pick(['town', 'classic']),
+      cast: [{ id: 'a', model: 'kit' }, { id: 'b', model: 'luna' }, { id: 'k', model: 'poppy' }],
+      objects: [ball, { id: 'crate', parts: cube, at: [1, 0, -1], location: 'square' }],
+      shots: [0, ...many(4, () => 0)].map(() => ({
+        location: random() < 0.85 ? 'square' : 'roof', frames: pick([6, 12, 20, 45]), continues: random() < 0.6, caption: '',
+        characters: cast.filter(() => random() < 0.75).map((id) => ({ id })), events: many(5, event),
+        camera: { type: 'wide' }, label: '', labelStyle: 'plain', lighting: 'natural',
+      })),
+    };
+    const project = checkScene(repair(sceneSchema.parse(draft)).project);
+    const s = compile(project);
+    const total = project.shots.reduce((n, shot) => n + shot.frames, 0);
+    for (let f = 0; f < total; f++)
+      for (const a of evaluate(s, f).actors) assert.ok([...a.position, ...a.m.hand(1), ...a.m.headOffset].every(Number.isFinite), `scene ${i} frame ${f}`);
+  }
+});
+
+test('a throw always arrives, and nobody passes on what they have not caught', () => {
+  const owner = (s) => s.shots.at(-1).objects.get('ball')?.holds.at(-1).holder;
+  for (const at of [0, 0.4, 0.7, 1.2, 1.9]) assert.equal(owner(make([{ frames: 60, events: [{ do: 'act', who: 'a', action: 'throw', target: 'b', at }] }, {}], [ball])), 'b', 'thrown at ' + at);
+  const s = make([{ events: [{ do: 'act', who: 'a', action: 'throw', target: 'b' }, { do: 'put', who: 'b', object: 'ball', at: 0.8 }] }], [ball]);
+  const { holds } = s.shots[0].objects.get('ball');
+  assert.deepEqual(holds.map((h) => h.holder), ['a', null, 'b', null]);
+  for (let i = 1; i < holds.length; i++) assert.ok(holds[i].start > holds[i - 1].start);
+});
+
+test('growing on a seat keeps the character on it', () => {
+  const s = make([{ frames: 200, events: [{ do: 'act', who: 'a', action: 'sit', target: 'chair' }, { do: 'set', target: 'a', scale: 2.4, at: 3.5, seconds: 2 }] }], [{ id: 'chair', prop: 'chair', at: [0, 0, 0] }]);
+  const hips = (f) => {
+    const a = who(evaluate(s, f), 'a');
+    return world(a, [0, HIP + a.m.hip[1], a.m.hip[2]]);
+  };
+  for (let f = 104; f < 200; f++) {
+    assert.ok(Math.abs(hips(f)[1] - 0.72) < 0.03, `height ${hips(f)[1]} at ${f}`);
+    assert.ok(apart(hips(f), hips(f - 1)) < 0.04, 'at ' + f);
+  }
+});
+
+test('Classic characters stay on their feet', () => {
+  for (const action of ['sit', 'lie', 'sleep', 'fall', 'kneel']) {
+    const data = make([{ characters: [{ id: 'a', at: [0, 0, 0] }], events: [{ do: 'act', who: 'a', action }] }]).project;
+    const s = compile(checkScene({ ...data, characterStyle: 'classic' }));
+    for (const f of [15, 40, 119]) assert.ok(Math.abs(who(evaluate(s, f), 'a').m.hip[1]) < 0.05, action);
+  }
+});
+
+test('what cannot be acted is refused or pointed out in words', () => {
+  const act = (event, extra) => () => make([{ events: [{ do: 'act', who: 'a', ...event }, ...(extra ?? [])] }]);
+  assert.throws(act({ action: 'sit', target: 'b' }), /cannot sit on b, who is a character/);
+  assert.throws(act({ action: 'hug', target: 'b', at: 1 }, [{ do: 'set', target: 'b', scale: 3, seconds: 0.1 }]), /too different in size/);
+  for (const action of ['drink', 'eat', 'phone', 'read', 'throw']) {
+    assert.equal(library[action].needs, 'object');
+    assert.match(act({ action })().notes.join(), new RegExp('nothing in hand to ' + action));
+  }
+  const cues = cuesFor({ ...act({ action: 'throw', target: 'b' })().project, audio: { effects: true, fxLevel: 1 } }, []);
+  assert.equal(cues.length, 0);
+});
+
+test('a high-five with a child is held below the face', () => {
+  const s = make([{ frames: 200, events: [{ do: 'set', target: 'b', scale: 0.68, seconds: 0.05 }, { do: 'act', who: 'a', action: 'high-five', target: 'b', at: 0.2 }] }]);
+  const snap = evaluate(s, s.shots[0].timed.at(-1).key);
+  const [a, b] = [who(snap, 'a'), who(snap, 'b')];
+  const [p, q] = [world(a, a.m.hand(-1)), world(b, b.m.hand(-1))];
+  assert.ok(apart(p, q) < 0.08, 'hands meet, ' + apart(p, q));
+  assert.ok(p[1] + 0.235 < 0.68 * 1.95, 'under the chin, at ' + p[1]);
 });

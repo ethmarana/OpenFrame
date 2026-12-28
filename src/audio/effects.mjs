@@ -3,7 +3,7 @@ import { STEP_FRAMES, earnings } from '../animation/treadmill.ts';
 // All event times are absolute video frames. No recorded audio dependencies.
 import { wordFrame } from './captions.ts';
 import { FPS } from '../timeline.ts';
-import { compile, drawnScale } from '../scene/compile.ts';
+import { compile, drawnScale, holdAt } from '../scene/compile.ts';
 import { gaitOf } from '../animation/gaits.ts';
 import { library } from '../animation/library.ts';
 import { gaitAct, successor } from '../animation/Movement.ts';
@@ -88,7 +88,7 @@ function sceneCues(project, words) {
   const cues = [];
   let start = 0,
     previous;
-  compile(project, words).shots.forEach(({ shot, timed, actors }, line) => {
+  compile(project, words).shots.forEach(({ shot, timed, actors, objects }, line) => {
     const put = (kind, offset, gain = 1) =>
       cues.push({ kind, frame: start + Math.min(shot.frames - 1, Math.round(offset)), gain, line });
     if (previous && previous !== shot.location) put('whoosh', 0, 0.62);
@@ -97,9 +97,13 @@ function sceneCues(project, words) {
     const inside = (kind, at, gain) => {
       if (Math.round(at) >= 0 && Math.round(at) < shot.frames) put(kind, at, gain);
     };
-    for (const [, { acts }] of actors)
+    const thrown = (id) => [...objects.values()].some((o) => o.holds.some((h) => h.thrown?.by === id));
+    const caught = (id, f) => [...objects.values()].some((o) => holdAt(o, f + 1).holder === id);
+    for (const [id, { acts }] of actors)
       acts.forEach((a, i) => {
         if (a.action === 'high-five' && !a.leads) return; // one sound for two hands
+        if (a.action === 'throw' && !thrown(id)) return;
+        if (a.action === 'catch' && !caught(id, a.start + library.catch.key)) return;
         const end = Math.min(a.end, successor(acts, i)?.start ?? Infinity);
         actionCues(a.action, end - a.start, shot.label, (kind, at, gain) => inside(kind, a.start + at / (a.pace ?? 1), gain));
       });

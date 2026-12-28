@@ -63,20 +63,24 @@ function standing(t: ActorTrack, f: number): Spot {
   return { at, facing: numberAt(t.facing, f), scale };
 }
 
-function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, { project, models, props }: CompiledScene) {
-  const sized = (o: SceneObject, at: number) => extent({ parts: o.parts, item: props.get(o.id), scale: numberAt(compiled.objects.get(o.id)!.scale, at) });
-  const me = standing(t, f);
+function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, scene: CompiledScene) {
+  const { project, models, props } = scene;
+  const sized = (o: SceneObject, at: number) => extent({ parts: o.parts, item: props.get(o.id), scale: numberAt(objectOf(o.id)!.scale, at) });
+  let me = standing(t, f);
+  const actorOf = (id: string) => compiled.actors.get(id) ?? compiled.gone.actors.get(id);
+  const objectOf = (id: string) => compiled.objects.get(id) ?? compiled.gone.objects.get(id);
   // What an action is aimed at, in world space.
   const aim = (action: ActionName, target: Vec | string, from: Spot, at: number): Vec => {
     if (typeof target !== 'string') return target;
-    const other = compiled.actors.get(target);
+    const other = actorOf(target);
     if (other) {
       const o = standing(other, at);
       return [o.at[0], o.at[1] + 1.9 * o.scale, o.at[2]];
     }
-    const object = compiled.objects.get(target)!;
+    const object = objectOf(target);
+    if (!object) return outside([0, 1.4, 1], from);
     const hold = holdAt(object, at);
-    const holder = hold.holder && compiled.actors.get(hold.holder);
+    const holder = hold.holder && actorOf(hold.holder);
     const base = holder ? outside([-0.6, 1.3, 0.6], standing(holder, at)) : hold.at;
     const thing = project.objects.find((o) => o.id === target)!;
     const [w, h, d] = sized(thing, at);
@@ -90,18 +94,19 @@ function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, { 
     return [mix(from.at[0], base[0], near), base[1] + Math.min(1.45 * from.scale, 0.8 * h), mix(from.at[2], base[2], near)];
   };
   const holding = (at: number) => project.objects.filter((o) => compiled.objects.has(o.id) && holdAt(compiled.objects.get(o.id)!, at).holder === id);
-  // Imported models have no knees: they stay on their feet by the seat or the bed.
-  const stiff = models.get(id)?.model.type === 'gltf';
+  // Imported and Classic models have no knees: they stay on their feet by the seat or the bed.
+  const stiff = models.get(id)?.model.type === 'gltf' || !inTown(scene, id);
   const list = stiff ? t.acts.filter((a) => !library[a.action].posture && a.action !== 'stand') : t.acts;
-  const acts = list.map(({ target, ...act }): Act => {
+  const acts = list.map(({ target, seat, size, ...rest }): Act => {
+    const act = { ...rest, ...(seat === undefined ? {} : { seat: seat / me.scale }) };
     if (target === undefined || f < act.start) return act;
-    const other = typeof target === 'string' && library[act.action].target === 'partner' ? compiled.actors.get(target) : undefined;
+    const other = typeof target === 'string' && library[act.action].target === 'partner' ? actorOf(target) : undefined;
     if (other) {
       const o = standing(other, f);
       return { ...act, partner: { distance: Math.hypot(o.at[0] - me.at[0], o.at[2] - me.at[2]) / me.scale, scale: o.scale / me.scale } };
     }
     // Choose the hand once, when the action starts, and leave a full one alone.
-    const first = Math.max(0, act.start);
+    const first = act.start;
     const from = standing(t, first);
     const side = act.side ?? (holding(first).length || inside(aim(act.action, target, from, first), { ...from, facing: segmentAt(t.facing, first)?.to ?? from.facing })[0] >= 0 ? 1 : -1);
     return { ...act, side, target: inside(aim(act.action, target, me, f), me) };
@@ -118,9 +123,21 @@ function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, { 
     load: item && (sized(item, f).map((v) => v / me.scale) as Vec),
     expression: valueAt(t.expression, f),
   });
+  // Someone who grows or shrinks on a seat stays on it: their knees move, not their hips.
+  const down = list.findLast((a) => a.size !== undefined && a.start <= f);
+  if (down) {
+    const slip = -(me.scale - down.size!) * m.hip[2];
+    me = { ...me, at: [me.at[0] + slip * Math.sin(me.facing), me.at[1], me.at[2] + slip * Math.cos(me.facing)] };
+  }
   const belt = t.acts.findLast((a) => a.start <= f && f < a.end);
   return { m, me, treadmill: belt?.action === 'treadmill' ? f - belt.start : null };
 }
+
+// Drawn with the Town body, which can sit and lie down, rather than the Classic one.
+const inTown = ({ project, models }: CompiledScene, id: string) => {
+  const { model } = project.cast.find((c) => c.id === id)!;
+  return project.characterStyle !== 'classic' || model === 'chef' || model === 'dino' || models.has(id);
+};
 
 // What to draw for an object: its own parts, or a prop from the library.
 type Shown = { parts?: SceneObject['parts']; item?: PropItem; text?: string; scale: number };
@@ -169,7 +186,7 @@ export function evaluate(scene: CompiledScene, frame: number) {
       scale: me.scale,
       m,
       treadmill,
-      town: project.characterStyle !== 'classic' || model === 'chef' || model === 'dino' || item !== undefined || treadmill !== null,
+      town: inTown(scene, id) || treadmill !== null,
       held: held(id),
       speaking: shot.speaker === id,
     };
@@ -180,7 +197,7 @@ export function evaluate(scene: CompiledScene, frame: number) {
     const { holder, at, start, thrown } = holdAt(t, f);
     if (holder) return [];
     const thing = { id: o.id, at, facing: radians(o.facing), ...shown(o, numberAt(t.scale, f)) };
-    const thrower = thrown && f < thrown.until && compiled.actors.get(thrown.by);
+    const thrower = thrown && f < thrown.until && (compiled.actors.get(thrown.by) ?? compiled.gone.actors.get(thrown.by));
     if (!thrower) return [thing];
     // In the air: from where the hand was when it let go.
     const { m, me } = motion(thrown.by, thrower, compiled, start, scene);
