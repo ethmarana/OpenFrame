@@ -17,6 +17,12 @@ import {
   openLibrary,
   statureOf,
 } from '../src/library/registry.ts';
+import { cuesFor } from '../src/audio/effects.mjs';
+import { strides } from '../src/animation/walk.ts';
+import { compile } from '../src/scene/compile.ts';
+import { evaluate } from '../src/scene/evaluate.ts';
+import { checkScene, repair } from '../src/scene/project.ts';
+import { audioKey } from '../src/timeline.ts';
 import { readLibrary, removeItem, saveItem } from '../src/library/store.ts';
 
 // A tiny GLB made of boxes: [name, center of the joint, box from, box to, color]
@@ -220,4 +226,113 @@ test('saved models survive a reload, and damaged ones are reported', async () =>
   } finally {
     await rm(folder, { recursive: true, force: true });
   }
+});
+
+const project = (extra = {}, shot = {}) => ({
+  version: 2,
+  title: 'Library',
+  voice: null,
+  cast: [
+    { id: 'kid', model: 'poppy' },
+    { id: 'cop', model: 'officer' },
+  ],
+  objects: [
+    { id: 'seat', prop: 'bench', at: [0, 0, -1] },
+    { id: 'letter', prop: 'note', text: 'Be brave', holder: 'cop' },
+  ],
+  shots: [
+    { location: 'square', frames: 90, caption: 'Hello', characters: [{ id: 'kid', at: [-1, 0, 0] }, { id: 'cop', at: [1, 0, 0] }], camera: { type: 'wide' }, events: [], ...shot },
+  ],
+  ...extra,
+});
+const at = (data, frame = 45) => evaluate(compile(checkScene(data)), frame);
+test('scenes use library characters and props by id, at their own size', () => {
+  const snap = at(project({}, { events: [{ do: 'set', target: 'kid', expression: 'love', scale: 2 }] }), 80);
+  const [kid, cop] = snap.actors;
+  assert.equal(kid.item.id, 'poppy');
+  assert.equal(kid.expression, 'love');
+  assert.ok(Math.abs(kid.scale - 2 * 0.68) < 1e-9 && Math.abs(cop.scale - 1.1) < 1e-9);
+  assert.equal(cop.held[0].item.id, 'note');
+  assert.equal(cop.held[0].text, 'Be brave');
+  assert.equal(snap.objects[0].item.id, 'bench');
+});
+test('heads and camera subjects follow the true height', () => {
+  const { heads, subjects, camera } = at(project());
+  const kid = findCharacter(builtIn, 'poppy');
+  const subject = subjects.find((s) => s.id === 'kid');
+  assert.equal(subject.scale, 0.68);
+  // Project the real middle of her head the way the picture does.
+  const [px, py, pz] = camera.position,
+    [tx, ty, tz] = camera.target;
+  const sub = (a, b) => a.map((v, i) => v - b[i]),
+    dot = (a, b) => a.reduce((n, v, i) => n + v * b[i], 0),
+    unit = (a) => a.map((v) => v / Math.hypot(...a)),
+    cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const forward = unit(sub([tx, ty, tz], [px, py, pz])),
+    right = unit(cross(forward, [0, 1, 0]));
+  const d = sub([-1, kid.attach.head[1], 0], [px, py, pz]);
+  const y = 0.5 - dot(d, cross(right, forward)) / (2 * dot(d, forward) * Math.tan(Math.PI / 10));
+  const box = heads.find((h) => h.id === 'kid');
+  assert.ok(Math.abs(y - (box.top + box.bottom) / 2) < 0.25 * (box.bottom - box.top), `${y} ${box.top} ${box.bottom}`);
+  assert.ok(box.top > heads.find((h) => h.id === 'cop').bottom - 0.05);
+});
+test('close-ups of library props use their real size and base', () => {
+  const insert = (target, extra) => at(project(extra, { camera: { type: 'insert', target } })).subjects[0];
+  const bench = findProp(builtIn, 'bench');
+  assert.deepEqual(insert('seat').object.size, bench.size);
+  assert.ok(Math.abs(insert('seat').at[1]) < 0.02);
+  const note = insert('letter');
+  assert.equal(note.object.holder, 'cop');
+  assert.deepEqual(note.object.size, findProp(builtIn, 'note').size);
+  // Its grip, not its base, is at the hand.
+  assert.ok(Math.abs(note.at[1] - (1.55 * 1.1 - 0.06)) < 0.02);
+  const turned = { shape: 'box', size: [2, 1, 1], color: '#a07040', turn: [0, 0, 90], at: [0, 0.5, 0] };
+  const pole = insert('pole', { objects: [{ id: 'pole', at: [0, 0, 0], parts: [turned] }] });
+  assert.ok(Math.abs(pole.object.size[1] - 2) < 1e-9 && Math.abs(pole.at[1]) < 1e-9);
+});
+test('footsteps match the drawn strides of small and tall characters', () => {
+  for (const [id, stature] of [['kid', 0.68], ['cop', 1.1]]) {
+    const walk = { events: [{ do: 'move', who: id, to: [id === 'kid' ? 2 : -2, 0, 0], seconds: 2 }] };
+    const data = project({ audio: { effects: true } }, walk);
+    const compiled = compile(checkScene(data));
+    const steps = cuesFor(compiled.project, []).filter((c) => c.kind === 'thump').map((c) => c.frame);
+    assert.equal(steps.length, strides(3 / stature) + 1);
+    // On each sound but the first and last frames, both feet are close to the ground.
+    for (const frame of steps) {
+      const { gait } = evaluate(compiled, frame).actors.find((a) => a.id === id).m;
+      assert.ok(Math.max(gait.foot(1).y, gait.foot(-1).y) < 0.05, id + ' ' + frame);
+    }
+  }
+});
+test('unknown models are refused in plain words, and never crash a draft', () => {
+  const lost = project({ cast: [{ id: 'kid', model: 'dragon' }, { id: 'cop', model: 'officer' }] });
+  assert.throws(() => checkScene(lost), /Character kid uses "dragon", which is not in the library/);
+  const wrong = project({ objects: [{ id: 'seat', prop: 'poppy', at: [0, 0, 0] }] });
+  assert.throws(() => checkScene(wrong), /Object seat uses "poppy", which is not a prop/);
+  for (const draft of [lost, wrong]) {
+    const snap = evaluate(compile(repair({ ...draft, library: undefined }).project), 10);
+    assert.equal(snap.actors.length, 2);
+    assert.ok(snap.heads.every((h) => Number.isFinite(h.top)));
+  }
+  const both = { id: 'x', prop: 'cup', at: [0, 0, 0] };
+  assert.throws(() => checkScene(project({ objects: [{ ...both, parts: crate.model.parts }] })), /either parts or prop/);
+  assert.throws(() => checkScene(project({ library: [checkItem(crate).item, checkItem(crate).item] })), /share an id/);
+});
+test("a project's own model wins over a built-in one with the same id or name", () => {
+  const own = checkItem({ ...findCharacter(builtIn, 'officer'), id: 'poppy', name: 'Ruby' }).item;
+  const prop = checkItem({ ...crate, id: 'bench' }).item;
+  const [kid, cop] = at(project({ library: [own, prop] })).actors;
+  assert.equal(kid.item.model.look.headwear.kind, 'police');
+  assert.equal(kid.scale, 1.1);
+  assert.equal(cop.item.name, 'Officer Diaz');
+  assert.deepEqual(at(project({ library: [own, prop] })).objects[0].item.size, [1, 0.8, 1]);
+  // A prop with a character's id does not take the character away.
+  const odd = checkItem({ ...crate, id: 'poppy', name: 'Dino' }).item;
+  assert.equal(at(project({ library: [odd] })).actors[0].item.name, 'Poppy');
+});
+test('old scene objects keep their saved form, so their narration stays current', () => {
+  const objects = [{ id: 'box', at: [0, 0, 0], parts: [{ shape: 'box', size: [1, 1, 1], color: '#aabbcc', at: [0, 0, 0] }] }];
+  const checked = checkScene(project({ objects }));
+  assert.deepEqual(checked.objects, objects);
+  assert.equal(audioKey(checked), audioKey(checkScene(JSON.parse(JSON.stringify(checked)))));
 });

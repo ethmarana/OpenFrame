@@ -1,9 +1,12 @@
 import { pose } from '../animation/Movement.ts';
 import { walk } from '../animation/walk.ts';
 import { headBoxes, shoot, type Subject } from '../render/camera.ts';
-import { locate, smooth } from '../timeline.ts';
+import { boundsOf } from '../library/registry.ts';
+import type { PropItem } from '../library/schema.ts';
+import { actors as originals, locate, smooth, type Episode } from '../timeline.ts';
 import type { SceneObject } from './schema.ts';
 import {
+  drawnScale,
   holdAt,
   numberAt,
   pointAt,
@@ -53,50 +56,54 @@ function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, sc
   return { m, treadmill: act?.action === 'treadmill' ? local : null };
 }
 
-// Overall width, height and depth of an object built from parts.
-function extent({ parts, scale }: { parts: SceneObject['parts']; scale: number }): Vec {
-  const low = [Infinity, Infinity, Infinity],
-    high = [-Infinity, -Infinity, -Infinity];
-  for (const { at, size } of parts)
-    [0, 1, 2].forEach((i) => {
-      const start = i === 1 ? at[i] : at[i] - size[i] / 2;
-      low[i] = Math.min(low[i], start);
-      high[i] = Math.max(high[i], start + size[i]);
-    });
-  return high.map((v, i) => (v - low[i]) * scale) as Vec;
+// What to draw for an object: its own parts, or a prop from the library.
+type Shown = { parts?: SceneObject['parts']; item?: PropItem; text?: string; scale: number };
+// Overall width, height and depth.
+function extent({ parts = [], item, scale }: Shown): Vec {
+  if (item) return item.size.map((v) => v * scale) as Vec;
+  if (!parts.length) return [scale, scale, scale];
+  const { min, max } = boundsOf(parts);
+  return max.map((v, i) => (v - min[i]) * scale) as Vec;
+}
+// Parts may start above or below an object's origin. Model files are stood on it.
+function base({ parts = [], item, scale }: Shown) {
+  const list = item?.model.type === 'parts' ? item.model.parts : parts;
+  return list.length ? boundsOf(list).min[1] * scale : 0;
 }
 
-// Parts may start above or below an object's origin.
-const base = ({ parts, scale }: { parts: SceneObject['parts']; scale: number }) =>
-  Math.min(...parts.map((p) => p.at[1])) * scale;
-
 // Everything visible at one frame, computed from the compiled data alone.
-export function evaluate({ project, shots }: CompiledScene, frame: number) {
+export function evaluate({ project, models, props, shots }: CompiledScene, frame: number) {
   const beat = locate(project.shots, frame);
   const compiled = shots[beat.index];
   const { shot, local: f } = beat;
   const looks = new Map(project.cast.map((c) => [c.id, c]));
+  const shown = (o: SceneObject, scale: number): Shown => ({ parts: o.parts, item: props.get(o.id), text: o.text, scale });
   const held = (id: string) =>
     project.objects.flatMap((o) => {
       const t = compiled.objects.get(o.id);
       return t && holdAt(t, f).holder === id && valueAt(t.visible, f)
-        ? [{ id: o.id, parts: o.parts, scale: numberAt(t.scale, f) }]
+        ? [{ id: o.id, ...shown(o, numberAt(t.scale, f)) }]
         : [];
     });
   const actors = [...compiled.actors].map(([id, t]) => {
     const { model, color } = looks.get(id)!;
-    const scale = numberAt(t.scale, f);
+    const item = models.get(id);
+    const scale = drawnScale(t, f);
     const { m, treadmill } = motion(id, t, compiled, f, scale);
     return {
       id,
-      model,
+      item,
+      // Drawn only without `item`. An unknown model is reported by compile, and
+      // a draft that still has one shows the main character.
+      model: ((originals as readonly string[]).includes(model) ? model : 'dino') as Episode['actor'],
+      expression: valueAt(t.expression, f),
       color: shot.characters.find((c) => c.id === id)?.color ?? color,
       position: pointAt(t.position, f),
       facing: numberAt(t.facing, f),
       scale,
       m,
       treadmill,
-      town: project.characterStyle !== 'classic' || model === 'chef' || model === 'dino' || treadmill !== null,
+      town: project.characterStyle !== 'classic' || model === 'chef' || model === 'dino' || item !== undefined || treadmill !== null,
       held: held(id),
       speaking: shot.speaker === id,
     };
@@ -105,7 +112,7 @@ export function evaluate({ project, shots }: CompiledScene, frame: number) {
     const t = compiled.objects.get(o.id);
     if (!t || !valueAt(t.visible, f)) return [];
     const { holder, at } = holdAt(t, f);
-    return holder ? [] : [{ id: o.id, parts: o.parts, at, scale: numberAt(t.scale, f) }];
+    return holder ? [] : [{ id: o.id, at, ...shown(o, numberAt(t.scale, f)) }];
   });
   const locateSubject = (id: string): Subject[] => {
     const object = objects.find((o) => o.id === id);
@@ -121,7 +128,9 @@ export function evaluate({ project, shots }: CompiledScene, frame: number) {
     const item = a.held.find((o) => o.id === id);
     if (item && shot.camera.type === 'insert') {
       // The raised left hand of the Town rig, turned with the body.
-      const [hx, hy, hz] = [-0.72, 1.55, 0.78].map((v) => v * a.scale);
+      // A library prop hangs from its grip, so its base is that much further.
+      const grip = item.item?.attach.grip ?? [0, 0, 0];
+      const [hx, hy, hz] = [-0.72, 1.55, 0.78].map((v, i) => v * a.scale - grip[i] * item.scale);
       const [sin, cos] = [Math.sin(a.facing), Math.cos(a.facing)];
       return [
         {
