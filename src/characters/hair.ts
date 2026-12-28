@@ -38,6 +38,8 @@ function outward([x, y, z]: Vec): Vec {
     up = y > 0 ? Math.pow(y / H, N - 1) / H : 0;
   return unit([(x / (r || 1)) * side, up, (z / (r || 1)) * side]);
 }
+// Full hair is rounder on top than the scalp: how much higher it lies.
+const crown = ([x, y, z]: Vec) => 0.13 * smooth(0.25, 0.45, y) * Math.max(0, 1 - (x * x + z * z) / (R * R));
 // The scalp point in a direction, at a given height.
 function at(a: number, y: number): Vec {
   const r = y > 0 ? R * Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, y / H), N)), 1 / N) : R;
@@ -253,6 +255,7 @@ function ringlet({ over, r, width, flat, pitch, from, hand, clear, shade, seed, 
       const gap = 0.02 + r * smooth(from + 0.1, from - 0.25, p[1]);
       if (away < gap) p = add(p, n, (gap - away) * (1 - smooth(-0.45, -0.62, p[1])));
     }
+    p[1] += crown(p);
     // In front of the chest or behind the back.
     const low = smooth(-0.3, -0.5, p[1]);
     const side = p[2] >= 0 ? 1 : -1;
@@ -331,7 +334,8 @@ function ringlets(length: number, v: number, clear: { front: number; back: numbe
         width: 0.088 * fat,
         flat,
         pitch: 0.34 * pitch * (0.75 + 0.25 * fat) * (0.8 + 0.45 * rnd(s + 7)),
-        from: from + 0.16 * wild(s + 8),
+        // Some begin to wave above the eyes, so the curls do not start in a line.
+        from: from + 0.2 * wild(s + 8) + (rnd(s + 11) > 0.6 ? 0.24 : 0),
         hand: rnd(s + 9) > 0.35 ? d : -d,
         phase: 1.6 * wild(s + 12),
         shade: shade * (0.96 + 0.08 * rnd(s + 10)),
@@ -342,22 +346,25 @@ function ringlets(length: number, v: number, clear: { front: number; back: numbe
   };
   for (const d of [-1, 1]) {
     // A soft body of hair that fills in behind the curls.
-    for (const [i, x] of [0.1, 0.32, 0.54, 0.7].entries())
-      curl(d, { a: 3.02 - i * 0.36, root: -0.3 + i * 0.05, hang: [x, -clear.back - 0.05], end: -1.35 + 0.05 * i, size: 0.5, flat: 0.15, from: -0.15, shade: 0.9, pitch: 1.9 });
-    // The back, longest in the middle, with a shorter layer over it.
-    for (const [i, x] of [0.12, 0.33, 0.52, 0.69].entries())
-      curl(d, { a: 2.98 - i * 0.33, root: -0.3 + i * 0.07, hang: [x, -clear.back - 0.15], end: -1.72 + 0.09 * i, out: 0.05, shade: 0.97, pitch: 1.25 + 0.35 * (i % 2) });
-    for (const [i, x] of [0.22, 0.43, 0.64].entries())
-      curl(d, { a: 2.8 - i * 0.36, root: -0.24 + i * 0.09, hang: [x, -clear.back - 0.25], end: -1.2 + 0.08 * i, out: 0.13, lift: 0.025, size: 1.2, pitch: 1.7 - 0.3 * (i % 2) });
-    // Over the ears, ending on the shoulders.
-    for (const [i, a] of [2.05, 1.76, 1.5].entries())
-      curl(d, { a, root: -0.04 + i * 0.07, end: -0.4, out: 0.1 + 0.08 * (i % 2), lift: 0.018, from: 0.1, size: 1.1 });
-    curl(d, { a: 1.62, root: 0.05, end: -0.42, out: 0.27, lift: 0.03, from: 0.1, size: 1.2 });
-    curl(d, { a: 1.9, root: -0.02, end: -0.43, out: 0.25, lift: 0.03, from: 0.06, size: 1.15 });
-    // Beside the cheeks, side by side on the chest.
+    for (const [i, x] of [0.1, 0.32, 0.54, 0.72].entries())
+      curl(d, { a: 3.02 - i * 0.36, root: -0.3 + i * 0.05, hang: [x, -clear.back - 0.02], end: -1.3 + 0.05 * i, size: 0.5, flat: 0.15, from: -0.15, shade: 0.9, pitch: 1.9 });
+    // The back: long spirals side by side, longest in the middle, and shorter ones
+    // that lie over them.
+    for (const [i, x] of [0.13, 0.36, 0.58, 0.8].entries())
+      curl(d, { a: 2.98 - i * 0.33, root: -0.3 + i * 0.07, hang: [x, -clear.back - 0.17], end: -1.72 + 0.11 * i, out: 0.09, lift: 0.015, shade: 0.97, size: 1.05 });
+    for (const [i, x] of [0.25, 0.49, 0.73].entries())
+      curl(d, { a: 2.82 - i * 0.36, root: -0.24 + i * 0.09, hang: [x, -clear.back - 0.38], end: [-1.05, -1.3, -0.92][i], out: 0.2, lift: 0.03, size: 1.1 });
+    // Over the ears and shoulders, in three layers that swell outward.
+    for (const [i, a] of [2.15, 1.86, 1.6, 1.36].entries())
+      curl(d, { a, root: -0.08 + i * 0.09, end: -0.4, out: 0.12 + 0.06 * (i % 2), lift: 0.018, from: 0.08, size: 1.1 });
+    for (const [i, a] of [2.0, 1.68, 1.4].entries())
+      curl(d, { a, root: -0.03 + i * 0.1, end: -0.42, out: 0.31 + 0.05 * (i % 2), lift: 0.03, from: 0.16, size: 1.2 });
+    // Beside the cheeks, side by side on the chest, with fuller ones around them.
     curl(d, { a: 1.32, root: 0.16, hang: [0.74, 0.6], end: -1.15, out: 0.2, lift: 0.03, from: 0.08, size: 1.12 });
     curl(d, { a: 1.13, root: 0.24, hang: [0.51, 0.62], end: -1.55, out: 0.11, lift: 0.022, from: 0.0, size: 0.98 });
-    curl(d, { a: 1.2, root: 0.33, end: -0.44, out: 0.16, lift: -0.012, from: -0.02, size: 1.05, flat: 0.17 });
+    curl(d, { a: 1.42, root: 0.1, hang: [0.95, 0.62], end: -0.9, out: 0.33, lift: 0.03, from: 0.14, size: 1.12 });
+    curl(d, { a: 1.25, root: 0.2, hang: [0.66, 0.84], end: -1.3, out: 0.28, lift: 0.03, from: 0.06, size: 1.05 });
+    curl(d, { a: 1.2, root: 0.33, end: -0.44, out: 0.16, lift: -0.02, from: -0.02, size: 1.05, flat: 0.17 });
     // Two loose waves beside the parting.
     for (const [i, z] of [0.1, -0.12].entries()) {
       const s = 5000 + i * 9 + d;
@@ -369,13 +376,13 @@ function ringlets(length: number, v: number, clear: { front: number; back: numbe
     // pieces that end in a point under the curls; the last ones are thin wisps.
     for (const [i, [far, low, wide, up]] of ([[1.12, -0.3, 0.13, 0.19], [1.04, -0.3, 0.125, 0.1], [0.95, -0.26, 0.12, 0.02], [0.87, -0.22, 0.1, -0.05], [0.8, -0.34, 0.035, -0.07]] as const).entries()) {
       const s = 4900 + i * 7 + d;
-      const over = ([[0.02, 0.5, 0], [0.23, 0.42, 0.03], [0.5, 0.26, 0.04], [far - 0.06, 0.06, 0.035], [far + 0.09, low / 2, 0.04], [far + 0.08, low, 0.04]] as const).map(
+      const over = ([[0.17 - 0.03 * i, 0.53, 0.004], [0.27, 0.43, 0.025], [0.5, 0.26, 0.04], [far - 0.06, 0.06, 0.035], [far + 0.09, low / 2, 0.04], [far + 0.08, low, 0.04]] as [number, number, number][]).map(
         ([a, y, o], j) => {
-          const p = at(d * (a + (j > 2 ? 0.05 * wild(s + j) : 0)), Math.min(0.585, y + (j && j < 4 ? up : 0)));
-          return add(p, outward(p), o + 0.01 * i);
+          const p = at(d * (a + (j > 2 ? 0.05 * wild(s + j) : 0)), Math.min(0.59, y + (j && j < 4 ? up : 0)));
+          return add(p, outward(p), o + 0.017 * i);
         },
       );
-      list.push(ringlet({ over: [onScalp([d * 0.01, 0.6, 0.4]), ...over], r: 0.03, width: wide, flat: wide, pitch: 0.4, from: -1, hand: d, seed: s, clear, shade: 1 + 0.05 * wild(s) }));
+      list.push(ringlet({ over: [onScalp([d * 0.05, 0.6, 0.2]), ...over], r: 0.03, width: wide, flat: wide, pitch: 0.4, from: -1, hand: d, seed: s, clear, shade: 0.97 + 0.04 * wild(s) }));
     }
   }
   // One down the middle of the back, over the parting.
@@ -630,8 +637,8 @@ export function hairMesh(locks: Lock[], low: ((a: number) => number) | null, col
         const top = open ? at(a, y) : j === 0 ? ([0, H, 0] as Vec) : at(a, y);
         // The last ring tucks under the skin so the edge never floats.
         const edge = j === tall || (open && j === 0) ? -0.03 : 0.006;
-        p.push(...add(top, outward(top), edge));
-        paint(roots ? shadow.copy(dark).lerp(base, 0.25) : base, roots ? 0.95 : 0.72);
+        p.push(...add(add(top, outward(top), edge), [0, roots ? crown(top) : 0, 0]));
+        paint(roots ? shadow.copy(dark).lerp(base, 0.5) : base, roots ? 0.95 : 0.72);
       }
     for (let j = 0; j < tall; j++)
       for (let i = 0; i < around; i++) {
@@ -662,7 +669,7 @@ export function hairMesh(locks: Lock[], low: ((a: number) => number) | null, col
         const end = Math.sqrt(Math.max(0, 1 - Math.pow(u, 8)));
         const wide = width * (lock.taper?.(u) ?? 1) * swell * end + 0.002;
         const n = outward(onScalp(q));
-        tint.copy(base).lerp(dark, 0.75 * (1 - smooth(0, 0.6, u)));
+        tint.copy(base).lerp(dark, 0.45 * smooth(-0.5, 0.5, q[1]));
         for (let k = 0; k < ring; k++) {
           const e = (k / ring) * Math.PI * 2;
           const [a, b] = [Math.cos(e), Math.sin(e)];
