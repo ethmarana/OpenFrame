@@ -1,7 +1,7 @@
 import {ThreeCanvas} from '@remotion/three';
 import {AbsoluteFill, Composition, registerRoot,
   useCurrentFrame} from 'remotion';
-import first from '../episodes/episode01.json';
+import first from '../../episodes/episode01.json';
 
 type Episode = typeof first;
 const duration = (e: Episode) =>

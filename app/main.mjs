@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { rename, rm, writeFile, readFile, stat } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
-import { credentials, generate } from './providers.mjs';
+import { credentials, generate } from '../src/ai/providers.mjs';
 
 import { checked, exportMovie } from './export.mjs';
 

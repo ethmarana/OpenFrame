@@ -1,4 +1,22 @@
-# Story Studio · Director Lab Extended
+# OpenFrame
+
+## Find the file you want to edit
+
+| Change | Open |
+| --- | --- |
+| Character colors and accessories | [Avi](src/characters/Avi.tsx) · [Echo](src/characters/Echo.tsx) · [Luna](src/characters/Luna.tsx) · [Kit](src/characters/Kit.ts) · [Milo](src/characters/Milo.ts) |
+| Shared body, expressions and jackets | [Actor](src/characters/Actor.tsx) · [Head](src/characters/Head.tsx) · [Wardrobe](src/characters/wardrobe.ts) |
+| Locations | [Lighthouse pier](src/scenes/LighthousePier.tsx) · [Pine valley](src/scenes/PineValley.tsx) · [Night skyline](src/scenes/NightSkyline.tsx) · [Market, day and dusk](src/scenes/Market.tsx) |
+| Light, sky and moving details | [Shared scenery](src/scenes/shared.tsx) · [Atmosphere](src/scenes/Atmosphere.tsx) |
+| AI instructions, pacing and API calls | [Director](src/ai/director.mjs) · [Providers](src/ai/providers.mjs) |
+| Character gestures and footsteps | [Movement](src/animation/Movement.ts) · [Walk](src/animation/walk.ts) |
+| Camera, captions and timing | [Reel](src/Reel.tsx) · [Timeline](src/timeline.ts) |
+| Editable films | [30 seconds](episodes/signal.json) · [2 minutes](episodes/loop.json) |
+| Editor and desktop controls | [Interface](app/ui.jsx) · [Styles](app/style.css) · [Desktop](app/main.mjs) · [Export](app/export.mjs) |
+
+In VS Code, press **Cmd + P** and type a name like `Avi`, `NightSkyline` or `director`. Edit the source files above. The app regenerates `build/` when you launch it.
+
+## Director Lab Extended
 
 This edition includes a shot editor, a local renderer, a prompt director and two editable short films. Each cut shows one character. Save the project to keep editing or export a silent, vertical H.264 MP4. Manual editing and the examples work without an API key.
 
@@ -36,27 +54,13 @@ Example prompt for 60 seconds
 
 The director requests roughly one shot per three seconds. Actual model output can vary. The app enforces the chosen runtime. The provider receives your prompt, instructions and selected settings, and API charges may apply. If it refuses, truncates the answer or returns an invalid plan, the editor keeps the old project. Check model access and try a shorter story before spending another call. Clear your key in the director panel with **Forget key**.
 
-## Where to make your own upgrades
-
-| File | What it controls |
-| --- | --- |
-| src/timeline.ts | Allowed characters, settings, moves, camera names, shot format, 30 fps timing, 60-shot and 120-second limits |
-| src/Actor.tsx | Character proportions, outfits, eye shapes, pilot goggles, cat hood and robot console |
-| src/Movement.ts and src/walk.ts | Gestures, foot placement, blinks, breathing and jump motion |
-| src/Locations.tsx and src/Town.tsx | Pier, mountains, roof, market, light sources and environmental animation |
-| src/Reel.tsx | Choosing the set and actor per shot, camera motion and text overlays |
-| app/director.mjs and app/providers.mjs | Model instructions, request formats and conversion to a timed shot list |
-| app/ui.jsx and app/style.css | Shot controls, editing, preview and the director form |
-| app/main.mjs, app/preload.cjs and app/export.mjs | Local file dialogs, key handling and video export |
-| episodes/signal.json and episodes/loop.json | The 30-second and two-minute sample films |
-
 ### Add a costume or a set
 
-For a new jacket, add the color name to colors in src/timeline.ts and the matching hex value to palette in src/Actor.tsx. The editor builds its menu from that list.
+For a new jacket, add the color name to colors in src/timeline.ts and the matching hex value to palette in [wardrobe.ts](src/characters/wardrobe.ts). The editor builds its menu from that list.
 
-For a new character, add the ID to actors in src/timeline.ts, define its palette in looks in src/Actor.tsx, and branch in Head for a new silhouette. Keep the shoulder, hip and head pivots intact to reuse all nine actions. Give the director a short description of this character in app/director.mjs.
+For a new character, add the ID to actors in src/timeline.ts, create a file in [characters](src/characters) with its colors, register it in [wardrobe.ts](src/characters/wardrobe.ts), and connect any custom headgear in [Head.tsx](src/characters/Head.tsx). Keep the shoulder, hip and head pivots intact to reuse all nine actions. Give the director a short description of this character in src/ai/director.mjs.
 
-For a new environment, add its ID and display name to locations and placeNames in src/timeline.ts. Add a set function and a matching route in ScenicSet in src/Locations.tsx. Keep the walking lane around x = 0 clear from z = −2.4 to z = 0. Put the floor at y = 0. Use the frame number for moving lights or weather so seeking produces identical poses. Describe the new set to the director, run the checks and restart the app.
+For a new environment, add its ID and display name to locations and placeNames in src/timeline.ts. Create a component in [scenes](src/scenes) and map the new ID in [Scene.tsx](src/scenes/Scene.tsx). Keep the walking lane around x = 0 clear from z = −2.4 to z = 0. Put the floor at y = 0. Use the frame number for moving lights or weather so seeking produces identical poses. Describe the new set to the director, run the checks and restart the app.
 
 ### Other commands
 
@@ -66,4 +70,4 @@ For a new environment, add its ID and display name to locations and placeNames i
 - `npm run validate -- episodes/loop.json` lists the frame range of each shot.
 - `npm run check` runs TypeScript checks on src and the Node tests. Run `npm run build` to bundle the desktop code.
 
-The original example JSON files are included and retain their default actor and location unless a shot specifies its own. Any local edits in a separate checkout must be merged by you. Start with a separate folder and bring compatible episode files over using Open project. Do not copy old build or node_modules folders into this edition.
+The original example JSON files are included and retain their default actor and location unless a shot specifies its own.

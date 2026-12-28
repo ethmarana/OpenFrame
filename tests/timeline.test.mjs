@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import a from '../episodes/episode01.json' with {type:'json'};
 import b from '../episodes/episode02.json' with {type:'json'};
 import {episodeSchema, duration, locate} from '../src/timeline.ts';
-import {walk} from '../src/walk.ts';
+import {walk} from '../src/animation/walk.ts';
 
 test('examples parse and have distinct runtimes', () => {
   assert.equal(duration(episodeSchema.parse(a)),150);

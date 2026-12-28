@@ -1,12 +1,12 @@
-import { Atmosphere } from './Locations';
+import { Atmosphere } from './scenes/Atmosphere';
 import { useLayoutEffect } from 'react';
 import { useThree } from '@react-three/fiber';
 import { ThreeCanvas } from '@remotion/three';
 import { Audio } from '@remotion/media';
 import { AbsoluteFill, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
-import { Actor } from './Actor';
-import { Town } from './Town';
-import { pose } from './Movement';
+import { Actor } from './characters/Actor';
+import { Scene } from './scenes/Scene';
+import { pose } from './animation/Movement';
 import { locate, smooth, type Beat, type Episode } from './timeline';
 
 function Camera({ beat }: { beat: Beat }) {
@@ -91,7 +91,7 @@ export function Reel({ shots, scene, actor, voice }: Episode) {
     <AbsoluteFill>
       <ThreeCanvas width={width} height={height} flat dpr={1} camera={{ fov: 36 }}>
         <Camera beat={beat} />
-        <Town scene={beat.shot.scene ?? scene} />
+        <Scene scene={beat.shot.scene ?? scene} />
         <Atmosphere scene={beat.shot.scene ?? scene} frame={frame} />
         <Actor actor={beat.shot.actor ?? actor} color={beat.shot.color} beat={beat} />
       </ThreeCanvas>

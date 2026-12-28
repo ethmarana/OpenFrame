@@ -1,7 +1,5 @@
-import { ScenicSet } from './Locations';
-import { memo } from 'react';
-import { Block as B } from './Blocks';
-import type { Episode } from './timeline';
+import { Block as B } from '../Blocks';
+import type { Episode } from '../timeline';
 
 function House({
   x,
@@ -56,8 +54,7 @@ function Tree({ x, z, h }: { x: number; z: number; h: number }) {
   );
 }
 
-export const Town = memo(function Town({ scene }: { scene: Episode['scene'] }) {
-  if (scene !== 'sunset' && scene !== 'square') return <ScenicSet scene={scene} />;
+export function Market({ scene }: { scene: Episode['scene'] }) {
   const dusk = scene === 'sunset';
   const sky = dusk ? '#ffaf83' : '#77d9fc';
   return (
@@ -105,4 +102,4 @@ export const Town = memo(function Town({ scene }: { scene: Episode['scene'] }) {
       ))}
     </>
   );
-});
+}

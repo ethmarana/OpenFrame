@@ -1,4 +1,4 @@
-import { smooth, type Beat } from './timeline.ts';
+import { smooth, type Beat } from '../timeline.ts';
 import { walk } from './walk.ts';
 
 // Everything is a function of the requested frame so playback, scrubbing and

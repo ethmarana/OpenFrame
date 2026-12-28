@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compile, countFor } from '../app/director.mjs';
-import { generate, requestFor, readPlan } from '../app/providers.mjs';
+import { compile, countFor } from '../src/ai/director.mjs';
+import { generate, requestFor, readPlan } from '../src/ai/providers.mjs';
 import { checked } from '../app/export.mjs';
 
 const options = { actor: 'kit', scene: 'sunset', seconds: 5 };
@@ -96,7 +96,7 @@ import {
   actors,
   locations,
 } from '../src/timeline.ts';
-import { pose } from '../src/Movement.ts';
+import { pose } from '../src/animation/Movement.ts';
 import film from '../episodes/signal.json' with { type: 'json' };
 test('length is exact for every requested runtime including two minutes', () => {
   for (let seconds = 5; seconds <= 120; seconds++) {

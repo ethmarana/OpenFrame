@@ -8,7 +8,7 @@ import {
   splitFrames,
   MAX_SECONDS,
   FPS,
-} from '../src/timeline.ts';
+} from '../timeline.ts';
 export const settings = z.strictObject({
   actor: z.enum(actors),
   scene: z.enum(locations),
