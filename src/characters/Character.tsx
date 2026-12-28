@@ -55,11 +55,25 @@ function ModelActor({ url, m, running, held }: Props & { url: string }) {
   const { scale, shift, shoulder, length } = rig;
   const hand = new Vector3(0, -length, 0).applyEuler(new Euler(right.swing - lean, 0, right.spread)).add(shoulder);
   return (
-    <group position={[0, m.bounce + m.altitude, m.gait.z]}>
-      <group position={shift} scale={scale}>
-        <primitive object={model} dispose={null} />
+    <group position={[0, 0, m.gait.z]}>
+      {/* The same soft shadow the built cast has under its feet. */}
+      {[0, 1, 2].map((i) => (
+        <mesh
+          key={i}
+          rotation={[-Math.PI / 2, 0, 0]}
+          position={[0, 0.004 + i * 0.001, 0]}
+          scale={[0.873 - i * 0.151, 0.435 - i * 0.083, 1]}
+        >
+          <circleGeometry args={[1, 48]} />
+          <meshBasicMaterial transparent depthWrite={false} color="#282137" opacity={(1 - m.altitude) * 0.109} />
+        </mesh>
+      ))}
+      <group position={[0, m.bounce + m.altitude, 0]}>
+        <group position={shift} scale={scale}>
+          <primitive object={model} dispose={null} />
+        </group>
+        {held && <group position={hand}>{held}</group>}
       </group>
-      {held && <group position={hand}>{held}</group>}
     </group>
   );
 }

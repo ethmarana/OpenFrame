@@ -97,7 +97,10 @@ const triangle = (points: [number, number][]) => {
   s.closePath();
   return s;
 };
+// Constant options: a new object would make React rebuild the shape every frame.
 const bevel = { bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 1 };
+const plateDepth = { depth: 0.09, ...bevel },
+  toothDepth = { depth: 0.035, ...bevel };
 const tooth = triangle([
   [-0.135, 0.035],
   [0.135, 0.035],
@@ -142,7 +145,7 @@ export function DinoHat() {
       {plates.map(({ at, lean, shape }, i) => (
         <group key={i} position={at} rotation={[lean, 0, 0]}>
           <mesh castShadow receiveShadow position={[-0.045, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-            <extrudeGeometry args={[shape, { depth: 0.09, ...bevel }]} />
+            <extrudeGeometry args={[shape, plateDepth]} />
             <meshStandardMaterial color={spike} roughness={0.8} flatShading />
           </mesh>
         </group>
@@ -158,7 +161,7 @@ export function DinoHat() {
             rotation={[0, a, 0]}
             scale={1 - 0.05 * Math.abs(i - 2.5)}
           >
-            <extrudeGeometry args={[tooth, { depth: 0.035, ...bevel }]} />
+            <extrudeGeometry args={[tooth, toothDepth]} />
             <meshStandardMaterial color="#efe8d6" roughness={0.6} />
           </mesh>
         );

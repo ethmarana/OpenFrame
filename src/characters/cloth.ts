@@ -357,6 +357,15 @@ export function skirtMesh(length: number, flare: number) {
   return g;
 }
 
+// Extrusion settings by depth. The same object each time, because a new one
+// would make React rebuild the shape every frame.
+const depths = new Map<string, object>();
+export function extrusion(depth: number, bevel = 0) {
+  const key = depth + ':' + bevel;
+  if (!depths.has(key))
+    depths.set(key, { depth, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2 });
+  return depths.get(key)!;
+}
 export const outline = (points: [number, number][]) => {
   const s = new Shape();
   points.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));

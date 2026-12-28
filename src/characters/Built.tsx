@@ -4,7 +4,7 @@ import { Block as B } from '../Blocks';
 import { drawFace, flush } from './face';
 import { beardMesh, hairOf } from './hair';
 import { Bow, Headwear } from './Headwear';
-import { fabric, outline, shade, skirtMesh, slab, torsoTexture } from './cloth';
+import { extrusion, fabric, outline, shade, skirtMesh, slab, torsoTexture } from './cloth';
 import { sides, type Motion } from './shared';
 import type { FaceExpression, Look } from './look';
 
@@ -35,7 +35,7 @@ const Plate = ({ points, depth, at, color, map, turn, metal }: { points: [number
   const shape = useMemo(() => outline(points), [points]);
   return (
     <mesh castShadow receiveShadow position={at} rotation={turn}>
-      <extrudeGeometry args={[shape, { depth, bevelEnabled: true, bevelSize: 0.01, bevelThickness: 0.01, bevelSegments: 1 }]} />
+      <extrudeGeometry args={[shape, extrusion(depth, 0.01)]} />
       <meshStandardMaterial key={map ? 'cloth' : 'plain'} color={map ? '#ffffff' : color} map={map} roughness={metal ? 0.35 : 0.85} />
     </mesh>
   );
@@ -416,7 +416,7 @@ function Glasses({ style, color }: NonNullable<Look['glasses']>) {
       {sides.map((d) => (
         <group key={d} rotation={[0, d * 0.262, 0]}>
           <mesh castShadow position={[0, 0, 0.628]}>
-            <extrudeGeometry args={[frame[d].ring, { depth: 0.022, bevelEnabled: false }]} />
+            <extrudeGeometry args={[frame[d].ring, extrusion(0.022)]} />
             <meshStandardMaterial color={color} roughness={0.3} />
           </mesh>
           <mesh position={[0, 0, 0.634]}>
@@ -446,7 +446,7 @@ export function BuiltHead({ look, m, open, expression }: { look: Look; m: Motion
       hair: look.headwear?.kind === 'dino' ? null : hairOf(look),
       beard: beard === 'mustache' || beard === 'full' ? beardMesh(beard, beardColor ?? look.hair.color) : null,
     }),
-    [JSON.stringify([look.hair, look.headwear, beard, beardColor])],
+    [JSON.stringify([look.hair, look.headwear, beard, beardColor, look.body, look.top.style])],
   );
   const [tint, amount] = flush[expression] ?? [look.skin, 0];
   const skin = useMemo(() => '#' + new Color(look.skin).lerp(new Color(tint), amount).getHexString(), [look.skin, tint, amount]);

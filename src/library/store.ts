@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { inspectModel } from './gltf.ts';
+import { inspectModel, MAX_BYTES } from './gltf.ts';
 import { addItem, builtIn, parseItem, type Library } from './registry.ts';
 import type { LibraryItem } from './schema.ts';
 
@@ -19,6 +19,14 @@ async function put(path: string, data: string | Uint8Array) {
   }
 }
 
+const MAX_ENTRY = 200_000; // bytes; the largest built-in entry is under 10,000
+// Checks the size before reading, so a huge file cannot fill the memory.
+async function read(path: string, limit: number) {
+  const { size } = await stat(path);
+  if (size > limit) throw Error('This file is too large: ' + size + ' bytes. The limit is ' + limit + '.');
+  return readFile(path);
+}
+
 // One damaged entry is reported and skipped; the others still load.
 export async function readLibrary(folder: string) {
   const problems: { file: string; reason: string }[] = [];
@@ -29,9 +37,9 @@ export async function readLibrary(folder: string) {
   });
   for (const file of names.filter((n) => /^[a-z][a-z0-9_-]{0,31}\.json$/.test(n)).sort())
     try {
-      const item = parseItem(JSON.parse(await readFile(join(folder, file), 'utf8')));
+      const item = parseItem(JSON.parse((await read(join(folder, file), MAX_ENTRY)).toString('utf8')));
       if (file !== item.id + '.json') throw Error('The file name does not match the id ' + item.id + '.');
-      if (item.model.type === 'gltf') inspectModel(await readFile(join(folder, item.model.file)), item.kind);
+      if (item.model.type === 'gltf') inspectModel(await read(join(folder, item.model.file), MAX_BYTES), item.kind);
       library = addItem(library, item);
     } catch (e) {
       problems.push({ file, reason: (e as Error).message });

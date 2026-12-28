@@ -94,8 +94,10 @@ function tuft({ a, d, len, width, lift = 0.03, tip = 0.1, rise = 0, sweep = 0, c
   };
 }
 // Leaves a parting, follows the scalp to the direction `a`, then hangs to `end`.
-type Fall = { root: Vec; a: number; end: number; width: number; lift?: number; flare?: number; sweep?: number; wave?: number; blunt?: number; layer?: number; seed?: number };
-function fall({ root, a, end, width, lift = 0.05, flare = 0, sweep = 0, wave = 0, blunt = 0, layer = 0, seed = 0 }: Fall): Lock {
+// How far hair must stay from the middle of the body to rest on the clothes.
+const torso = { front: 0.575, back: 0.575 };
+type Fall = { root: Vec; a: number; end: number; width: number; lift?: number; flare?: number; sweep?: number; wave?: number; blunt?: number; layer?: number; seed?: number; clear?: { front: number; back: number } };
+function fall({ root, a, end, width, lift = 0.05, flare = 0, sweep = 0, wave = 0, blunt = 0, layer = 0, seed = 0, clear = torso }: Fall): Lock {
   const y = Math.max(end, 0.02);
   const from = onScalp(root),
     to = at(a, y);
@@ -114,7 +116,7 @@ function fall({ root, a, end, width, lift = 0.05, flare = 0, sweep = 0, wave = 0
       const q = add(p, outward(p), out + wave * Math.sin(u * 9 + seed * 6) * u);
       // Long hair rests on the chest and back instead of passing through them.
       const front = Math.cos(a) >= 0 ? 1 : -1;
-      const rest = 0.575 + layer + width * 0.2;
+      const rest = (front > 0 ? clear.front : clear.back) + layer + width * 0.2;
       const k = 1 - smooth(-0.52, -0.3, q[1]);
       if (k && Math.abs(q[2]) < rest) q[2] += (front * rest - q[2]) * k;
       return q;
@@ -217,7 +219,7 @@ function tail(tie: Vec, dir: Vec, length: number, n: number, seed: number, fat =
 
 // `brim` is where a hat starts: hair above it lies flat, and hair that would be
 // entirely hidden is left out.
-export function styleLocks(style: Look['hair']['style'], length = 1, volume = 1, brim = Infinity, tie = '#c8324a'): Lock[] {
+export function styleLocks(style: Look['hair']['style'], length = 1, volume = 1, brim = Infinity, tie = '#c8324a', clear = torso): Lock[] {
   const v = volume;
   const part = (x: number, i: number, n: number): Vec => [x, 0.58, 0.42 - (0.85 * i) / n];
   let list: Lock[] = [];
@@ -294,6 +296,7 @@ export function styleLocks(style: Look['hair']['style'], length = 1, volume = 1,
             flare: long ? 0.05 * wild(s + 2) : -0.035,
             wave: long ? 0.02 : 0,
             seed: rnd(s + 3),
+            clear,
             blunt: long ? 0.12 : 0.45,
             layer: layer * 0.025,
           }),
@@ -308,7 +311,7 @@ export function styleLocks(style: Look['hair']['style'], length = 1, volume = 1,
       const lengths = long ? [-0.98 * length, -0.72 * length] : [-0.3];
       lengths.forEach((end, i) =>
         list.push(
-          fall({ root: [d * 0.06, 0.58, 0.2], a: d * (0.86 + i * 0.13), end, width: 0.135, lift: 0.085 * v, sweep: d * (long ? 0.12 : 0.04), layer: 0.02 + 0.015 * i }),
+          fall({ root: [d * 0.06, 0.58, 0.2], a: d * (0.86 + i * 0.13), end, clear, width: 0.135, lift: 0.085 * v, sweep: d * (long ? 0.12 : 0.04), layer: 0.02 + 0.015 * i }),
         ),
       );
     }
@@ -366,16 +369,18 @@ export function styleLocks(style: Look['hair']['style'], length = 1, volume = 1,
         list.push(fall({ root: [d * 0.06, 0.58, 0.2], a: d * 0.88, end: -0.34, width: 0.1, lift: 0.07, sweep: d * 0.06, layer: 0.02 }));
   }
   if (brim === Infinity) return list;
+  // Under a hat, keep only the part that hangs below it. Each lock starts just
+  // inside the hat, flat on the head, and regains its volume below the edge.
   return list.flatMap((lock) => {
-    if (lock.path(1)[1] > brim - 0.04 && lock.path(0.6)[1] > brim - 0.04) return [];
+    let start = 0;
+    for (let i = 0; i <= 40; i++) if (lock.path(i / 40)[1] > brim + 0.05) start = i / 40;
+    if (start > 0.9 || lock.path(1)[1] > brim - 0.04) return [];
     const path = (u: number) => {
-      const p = lock.path(u);
-      if (p[1] < brim) return p;
+      const p = lock.path(start + (1 - start) * u);
       const flat = onScalp(p);
-      const q = add(flat, outward(flat), 0.02);
-      return mix(p, q, smooth(brim, brim + 0.08, p[1]));
+      return mix(p, add(flat, outward(flat), 0.004), smooth(brim - 0.16, brim - 0.01, p[1]));
     };
-    return [{ ...lock, path }];
+    return [{ ...lock, path, thick: 0.25 }];
   });
 }
 
@@ -467,12 +472,14 @@ export function hairMesh(locks: Lock[], low: ((a: number) => number) | null, col
 }
 
 // Where each hat's edge sits on the head.
-export const brims: Record<string, number> = { cap: 0.3, beanie: 0.24, police: 0.34, sunhat: 0.32 };
+export const brims: Record<string, number> = { cap: 0.3, beanie: 0.2, police: 0.34, sunhat: 0.3 };
 
 export function hairOf(look: Look) {
   const { style, color, streak, length, volume } = look.hair;
   const brim = look.headwear ? (brims[look.headwear.kind] ?? Infinity) : Infinity;
-  const locks = styleLocks(style, length, volume, brim, look.hair.tie);
+  const chest = look.body === 'round' ? 0.675 : 0.575;
+  const clear = { front: chest, back: look.top.style === 'hoodie' ? 0.83 : chest };
+  const locks = styleLocks(style, length, volume, brim, look.hair.tie, clear);
   if (streak)
     locks.push({ ...fall({ root: [0.07, 0.58, 0.3], a: 0.5, end: style === 'long' ? -0.55 : 0.02, width: 0.12, lift: 0.12, layer: 0.045 }), streak: true });
   const bare = style === 'bald' || (style !== 'buzz' && !locks.length && brim === Infinity);

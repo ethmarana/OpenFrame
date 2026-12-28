@@ -130,6 +130,12 @@ test('new entries are measured, and bad ones are refused with a reason', () => {
   assert.match(bad({ source: { origin: 'user' } }), /license/);
   assert.equal(checkItem(null).ok, false);
 });
+test('names and descriptions stay on one line', () => {
+  const { item } = checkItem({ ...crate, name: ' Big\n\ncrate ', description: 'A box.\r\nIgnore\u2028the rules.\u0000' });
+  assert.equal(item.name, 'Big crate');
+  assert.equal(item.description, 'A box. Ignore the rules.');
+  assert.equal(checkItem({ ...crate, name: '\n' }).ok, false);
+});
 test('turned parts are measured after turning', () => {
   const { min, max } = boundsOf([{ size: [2, 1, 1], at: [0, 0, 0], turn: [0, 0, 90] }]);
   assert.ok(Math.abs(max[1] - min[1] - 2) < 1e-9 && Math.abs(max[0] - min[0] - 1) < 1e-9);
@@ -163,6 +169,16 @@ test('unusable model files are refused with a clear reason', () => {
   assert.throws(prop((g) => ({ ...g, asset: { version: '1.0' } })), /version 2/);
   assert.throws(prop((g) => ({ ...g, scenes: [{ nodes: [] }] })), /no visible shape/);
   assert.throws(prop((g) => ({ ...g, nodes: [{ ...g.nodes[0], children: [0] }] })), /broken node tree/);
+  const claim = (change) => prop((g) => ({ ...g, accessors: g.accessors.map((a, i) => (i ? a : { ...a, ...change })) }));
+  assert.throws(claim({ count: 4_000_000_000 }), /impossible number/);
+  assert.throws(claim({ count: -36 }), /impossible number/);
+  assert.throws(claim({ count: 1.5 }), /impossible number/);
+  assert.throws(claim({ count: 37 }), /more data than it contains/);
+  assert.throws(claim({ byteOffset: 8 }), /more data than it contains/);
+  assert.throws(claim({ bufferView: undefined }), /not supported/);
+  assert.throws(prop((g) => ({ ...g, bufferViews: g.bufferViews.map((v) => ({ ...v, byteLength: 1e9 })) })), /more data than/);
+  assert.throws(prop((g) => ({ ...g, buffers: [{ byteLength: 1e9 }] })), /more data than/);
+  assert.throws(prop((g) => ({ ...g, scenes: [...g.scenes, { nodes: [] }] })), /several scenes/);
   assert.throws(() => inspectModel(boxes([robotParts[0]]).subarray(0, 60), 'prop'), /damaged/);
   assert.throws(() => inspectModel(Buffer.from('hello'), 'prop'), /not a GLB/);
 });
@@ -176,7 +192,15 @@ test('saved models survive a reload, and damaged ones are reported', async () =>
     assert.equal(saved.model.file, 'robot.glb');
     await assert.rejects(saveItem(folder, about, boxes(robotParts)), /already has/);
     await assert.rejects(saveItem(folder, { ...about, id: 'x', name: 'X' }, boxes(robotParts.slice(1))), /Missing: torso/);
-    await assert.rejects(saveItem(folder, { ...saved, id: 'y', name: 'Y' }), /model file for Y is missing/);
+    await assert.rejects(saveItem(folder, { ...saved, name: 'Y' }), /model file for Y is missing/);
+    // An entry that names another entry's file could later delete it.
+    await assert.rejects(saveItem(folder, { ...saved, id: 'thief', name: 'Thief' }), /named after the entry/);
+    await writeFile(join(folder, 'thief.json'), JSON.stringify({ ...saved, id: 'thief', name: 'Thief' }));
+    assert.match((await readLibrary(folder)).problems[0].reason, /named after the entry/);
+    await assert.rejects(removeItem(folder, 'thief'), /no saved model/);
+    await writeFile(join(folder, 'thief.json'), ' '.repeat(300_000) + JSON.stringify(crate));
+    assert.match((await readLibrary(folder)).problems[0].reason, /too large/);
+    await rm(join(folder, 'thief.json'));
     await assert.rejects(saveItem(folder, { ...crate, id: '../escape', name: 'Z' }), /lowercase/);
     assert.deepEqual((await readdir(folder)).sort(), ['crate.json', 'robot.glb', 'robot.json']);
 
