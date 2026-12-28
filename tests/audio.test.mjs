@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { film, long } from './fixtures.mjs';
 import { audioKey, checkProject, duration } from '../src/timeline.ts';
 import { wordFrame, captionGroups, renderSchema } from '../src/audio/captions.ts';
-import { fitSpeech, prepareAudio, shareWords, studioMixer } from '../src/audio/score.mjs';
+import { fitSpeech, prepareAudio, shareWords, studioMixer, utterances } from '../src/audio/score.mjs';
 import { cuesFor, perFrame } from '../src/audio/effects.mjs';
 
 const shot = { frames: 60, caption: 'Look here!', action: 'jump', camera: 'wide', label: '' };
@@ -207,10 +207,21 @@ test('one sentence runs unbroken across several cuts', async () => {
   let start = 0;
   r.episode.shots.slice(0, 3).forEach((s, i) => {
     const first = r.words.find((w) => w.line === i);
-    assert.ok(first.s * 30 >= start - 1e-6 && first.s * 30 < start + 3);
+    // The first word is already being spoken on the first frame of its shot.
+    if (i) assert.ok(first.s * 30 <= start + 1e-6 && first.s * 30 > start - 1 - 1e-6);
     start += s.frames;
   });
   assert.ok(r.episode.shots.every((s) => s.auto));
   assert.deepEqual((await prepareAudio(r.episode, undefined, synth)).episode, r.episode);
   assert.deepEqual(shareWords(['$3.50 now', 'ok'], [{ w: '$3.50' }, { w: 'now' }, { w: 'ok' }]).map((p) => p.length), [2, 1]);
+});
+
+test('a long run of joined shots is recorded in pieces the narrator accepts', () => {
+  const caption = (n, end) => 'word '.repeat(n).trim() + end;
+  const shots = [caption(20, ','), caption(20, '.'), caption(20, ''), caption(20, ''), caption(20, '.')].map((c, i) => ({
+    caption: c,
+    continues: i > 0,
+  }));
+  const groups = utterances({ shots });
+  assert.deepEqual(groups, [[0, 1], [2, 3, 4]]);
 });

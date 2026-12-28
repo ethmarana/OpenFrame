@@ -26,7 +26,7 @@ export function Reel(
   const scene = useMemo(
     () => compile('version' in props ? props : migrate(props), words),
     // The player passes a new props object per frame; the project inside it is stable.
-    [shots, words, props.characterStyle, ...('version' in props ? [props.cast, props.objects] : [props.scene, props.actor])],
+    [shots, words, props.characterStyle, ...('version' in props ? [props.cast, props.objects, props.library] : [props.scene, props.actor])],
   );
   const frame = useCurrentFrame();
   const { width, height, fps } = useVideoConfig();
@@ -54,7 +54,7 @@ export function Reel(
         <Stage snapshot={snapshot} open={open} />
       </ThreeCanvas>
       <Grade snapshot={snapshot} />
-      <Captions snapshot={snapshot} words={words} style={audio?.captions} />
+      <Captions scene={scene} snapshot={snapshot} words={words} style={audio?.captions} />
       {source && <Html5Audio src={source} />}
       {voice && <Audio src={staticFile(voice)} />}
     </AbsoluteFill>

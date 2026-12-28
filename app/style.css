@@ -568,3 +568,14 @@ button.refresh {
   margin: 6px 0 0;
   padding-left: 18px;
 }
+
+.edit label.joined {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.edit label.joined input {
+  width: auto;
+  height: auto;
+  margin: 0;
+}
