@@ -172,16 +172,21 @@ export function anyScene(seed) {
   return make(objects, [{ location, characters: [{ id: 'a', at: [near(1.5), 0, near(0.8)] }, { id: 'b', at: [near(1.5), 0, near(0.8)] }] }]);
 }
 test('random scenes in every kind of place come out clean', () => {
-  let [was, is] = [0, 0];
+  let [was, is, hidden] = [0, 0, 0];
   const left = [];
   for (let seed = 0; seed < 60; seed++) {
-    const [before, after] = both(anyScene(seed));
+    // What the camera makes of random clutter is counted apart from how things stand.
+    const picture = (d) => ['covered', 'unseen', 'cut'].includes(d.kind);
+    const all = both(anyScene(seed));
+    hidden += all[1].filter(picture).length;
+    const [before, after] = all.map((list) => list.filter((d) => !picture(d)));
     was += before.length;
     is += after.length;
     if (after.length) left.push(seed + ' ' + after.map((d) => [d.kind, ...d.ids, d.amount]).join(' / '));
   }
   assert.ok(was > 100, String(was));
   assert.ok(is <= 0.03 * was, `${is} of ${was} left\n` + left.join('\n'));
+  assert.ok(hidden <= 8, `${hidden} faces hidden or cut`);
 });
 
 test('hands stay off the face in reactions, and readers and knitters keep theirs up', () => {
@@ -224,4 +229,22 @@ test('a desk comes to its typist, and a laptop on it stands on the working side,
   }
   assert.ok(evaluate(scene, 60).objects.some((o) => o.id === 'desk'), 'the desk stays under the laptop');
   assert.deepEqual(defectsOf(scene).filter((d) => d.kind === 'floating'), []);
+});
+
+test('the checks notice a covered face, a speaker out of sight and somebody cut off by the edge', () => {
+  const kinds = (objects, shot) => new Set(defectsOf(compile(make(objects, [{ caption: 'hello there', speaker: 'a', ...shot }]), [], { place: false })).map((d) => d.kind));
+  const pillars = Array.from({ length: 12 }, (_, i) => ({ id: 'p' + i, at: [0.95 * Math.sin(i * 0.5236), 0, 0.5 + 0.95 * Math.cos(i * 0.5236)], parts: [box([0.6, 3.4, 0.6])] }));
+  assert.ok(kinds(pillars, {}).has('covered'));
+  const apart = { characters: [{ id: 'a', at: [-7, 0, 0.5] }, { id: 'b', at: [2, 0, 0.5] }], camera: { type: 'wide', target: ['b'] } };
+  assert.ok(kinds([], apart).has('unseen'));
+  const row = { location: 'square', characters: [{ id: 'a', at: [0, 0, 0.5] }, { id: 'b', at: [1.35, 0, 0.5] }], camera: { type: 'close', target: ['a'] } };
+  assert.ok(kinds([], row).has('cut'));
+  // And stay quiet about a plain picture of one person.
+  assert.equal(kinds([], {}).size, 0);
+});
+test('a wide keeps whoever talks in the picture, and a face is not filmed through a lid', () => {
+  const talk = compile(make([], [{ caption: 'hello there', speaker: 'b', characters: [{ id: 'a', at: [-1.2, 0, 0.5] }, { id: 'b', at: [1.2, 0, 0.5] }], camera: { type: 'wide', target: ['a'] } }]));
+  assert.deepEqual(defectsOf(talk).filter((d) => ['unseen', 'covered', 'cut'].includes(d.kind)), []);
+  const desk = compile(make([], [{ location: 'classroom', caption: 'is it?', speaker: 'a', characters: [{ id: 'a', at: 'desk_3' }], camera: { type: 'close', target: ['a'] } }]));
+  assert.deepEqual(defectsOf(desk).filter((d) => ['unseen', 'covered'].includes(d.kind)), []);
 });

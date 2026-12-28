@@ -1,8 +1,11 @@
-import { fromTorso, type Vec as Point } from '../animation/rig.ts';
+import { fromTorso, SHOULDER, type Vec as Point } from '../animation/rig.ts';
 import type { CompiledScene } from './compile.ts';
 import { evaluate, wornAt, type Snapshot } from './evaluate.ts';
+import { project } from '../render/camera.ts';
+import { stageOf } from '../places/registry.ts';
+import { hiddenLayers } from '../places/stage.ts';
 import { groundOf, within } from './placement.ts';
-import { boxesOf, boxOf, covers, laid, overlap, piecesOf, roomOfPieces, type Box, type Piece } from './shape.ts';
+import { boxesOf, boxOf, boxOfSolid, covers, laid, outside, overlap, piecesOf, roomOfPieces, type Box, type Piece } from './shape.ts';
 
 // What still looks wrong in a finished project: things in the air, things cut
 // through by others, worn things off the body and hidden faces. It only reads the
@@ -10,7 +13,7 @@ import { boxesOf, boxOf, covers, laid, overlap, piecesOf, roomOfPieces, type Box
 export type Defect = {
   shot: number; // from 0
   frame: number; // of the video
-  kind: 'floating' | 'intersecting' | 'through' | 'worn' | 'face' | 'crowded';
+  kind: 'floating' | 'intersecting' | 'through' | 'worn' | 'face' | 'crowded' | 'covered' | 'unseen' | 'cut';
   ids: string[];
   amount: number; // in scene units
 };
@@ -36,7 +39,7 @@ export function defectsOf(scene: CompiledScene): Defect[] {
     // Something in the air for a moment is being thrown or handed over.
     for (const f of new Set([0, last >> 1, last])) {
       const frame = begin + f;
-      const { actors, objects } = evaluate(scene, frame);
+      const { actors, objects, camera, subjects } = evaluate(scene, frame);
       const flying = (id: string) => {
         const holds = scene.shots[line].objects.get(id)!.holds.findLast((h) => h.start <= f);
         return Boolean(holds?.thrown && f < holds.thrown.until);
@@ -72,6 +75,57 @@ export function defectsOf(scene: CompiledScene): Defect[] {
         }
         return { a, spot, boxes };
       });
+      // What the camera shows of the people: is a face behind something, does the one
+      // who talks appear, and is anybody cut off at the edge by the head?
+      const { type } = shot.camera;
+      if (!['insert', 'first-person', 'black', 'fly', 'pan'].includes(type)) {
+        const onScreen = (p: Point) => project(camera, p);
+        const inside = (p: Point) => {
+          const at = onScreen(p);
+          return at !== null && at.x > 0.01 && at.x < 0.99 && at.y > 0.01 && at.y < 0.99;
+        };
+        // Scenery as the camera draws it, without the walls it stands behind.
+        const place = shot.place && stageOf(shot.place);
+        const gone = place && hiddenLayers(place, [camera.position]);
+        const drawn = (place?.solids ?? []).filter((s) => s.part !== 'room' && !gone!.has(s.layer) && !(s.loose && shot.place!.cleared?.includes(s.loose))).map(boxOfSolid);
+        const scenery = [...drawn, ...things.flatMap((t) => t.boxes)];
+        const reachOfArm = (a: Actor) => [-1, 1].map((s) => [worldOf(a, fromTorso([s * SHOULDER[0], SHOULDER[1], 0], a.m.trunk)), worldOf(a, a.m.hand(s))]);
+        for (const { a } of bodies) {
+          const head = (at: Point) => wornAt(a, { bone: 'head', at });
+          const [middle, front] = [head([0, 0, 0]), head([0, 0, 0.3])];
+          const face = [head([-0.13, 0.02, 0.32]), head([0.13, 0.02, 0.32]), head([0, -0.12, 0.32])];
+          const look = sub(front, middle),
+            to = sub(camera.position, middle);
+          const turned = (Math.acos(dot(look, to) / Math.hypot(...look) / Math.hypot(...to)) * 180) / Math.PI;
+          const walls = scenery.filter((b) => apart([b.x, (b.y0 + b.y1) / 2, b.z], camera.position, middle) < Math.hypot(b.hx, b.hz, (b.y1 - b.y0) / 2) + 0.4);
+          const blocked = (p: Point) => {
+            const ray = sub(p, camera.position);
+            const length = Math.hypot(...ray);
+            for (let u = 0.15; u < length - 0.06; u += 0.06) {
+              const at = camera.position.map((v, k) => v + (ray[k] * u) / length) as Point;
+              if (walls.some((b) => at[1] > b.y0 && at[1] < b.y1 && covers(b, at[0], at[2]))) return true;
+              for (const other of bodies) {
+                if (other.a !== a && other.boxes.some((b) => at[1] > b.y0 && at[1] < b.y1 && covers(b, at[0], at[2]))) return true;
+                if (other.a !== a && Math.hypot(...sub(at, wornAt(other.a, { bone: 'head', at: [0, 0, 0] }))) < 0.33 * other.a.scale) return true;
+                if (reachOfArm(other.a).some(([from, hand]) => apart(at, from, hand) < 0.21 * other.a.scale)) return true;
+              }
+            }
+            return false;
+          };
+          const main = subjects[0]?.id === a.id || (type !== 'over-shoulder' && subjects.some((s) => s.id === a.id));
+          const speaks = shot.speaker === a.id;
+          const seen = inside(middle);
+          const hidden = face.filter(blocked).length / face.length;
+          if (main && seen && (hidden > 0.3 || turned > 105)) add({ shot: line, frame, kind: 'covered', ids: [a.id], amount: Math.max(hidden, turned > 105 ? turned / 180 : 0) });
+          const alone = shot.camera.target !== undefined && ![shot.camera.target].flat().includes(a.id);
+          if (speaks && (main || !alone || ['wide', 'pull', 'orbit'].includes(type)) && (!seen || hidden > 0.6 || turned > 100)) add({ shot: line, frame, kind: 'unseen', ids: [a.id], amount: seen ? Math.max(hidden, turned / 180) : 1 });
+          // Shoulders or an arm in the picture without the head they belong to.
+          const parts = [worldOf(a, fromTorso([0, 0.6, 0], a.m.trunk)), ...reachOfArm(a).flatMap(([from, hand]) => [from, mean(from, hand), hand])];
+          const near = onScreen(middle);
+          const shown = parts.filter(inside).length;
+          if (type !== 'over-shoulder' && !seen && shown >= 2 && (!near || near.depth < 14)) add({ shot: line, frame, kind: 'cut', ids: [a.id], amount: shown / parts.length });
+        }
+      }
       bodies.forEach(({ a, spot, boxes }, i) => {
         for (const t of things) {
           if (sitting.get(a.id)?.has(t.id)) continue;
@@ -109,6 +163,16 @@ export function defectsOf(scene: CompiledScene): Defect[] {
 }
 
 type Actor = Snapshot['actors'][number];
+const sub = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a: Point, b: Point) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const mean = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+const worldOf = (a: Actor, p: Point): Point => outside(p, { at: a.position, facing: a.facing, scale: a.scale });
+// From a point to the line between two others.
+function apart(p: Point, a: Point, b: Point) {
+  const way = sub(b, a);
+  const u = Math.max(0, Math.min(1, dot(sub(p, a), way) / (dot(way, way) || 1)));
+  return Math.hypot(...sub(p, a.map((v, k) => v + way[k] * u) as Point));
+}
 const cornersOf = (list: readonly Piece[]) => {
   const { min, max } = roomOfPieces(list);
   const out: Point[] = [];

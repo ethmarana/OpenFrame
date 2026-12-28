@@ -360,7 +360,7 @@ function clutter(shot: Set, stage: Stage, ids: string[], eye: Vec, aim: Aim, fov
     const parts = [bodyBox(s, 0.4), armBox(s, 0), armBox(s, 1)].flatMap((b) => rect(b) ?? []);
     const area = Math.max(0, ...parts.map((r) => share(r, PICTURE)));
     const whole = head ? share(head, PICTURE) / Math.max(1e-6, share(head, head)) : 0;
-    if (area > 0.02 && whole < 0.8) cost += 0.5 + Math.min(1, 4 * area);
+    if (area > 0.02 && whole < 0.8) cost += 1 + Math.min(1, 4 * area);
     for (const face of leads)
       for (const r of [...parts, ...(head ? [head] : [])]) if (r.depth > face.depth) cost += 0.7 * Math.min(1, share(r, face) / Math.max(1e-6, share(face, face)));
   }
