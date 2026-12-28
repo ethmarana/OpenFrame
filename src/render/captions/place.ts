@@ -22,12 +22,14 @@ export function covered(a: Box, b: Box) {
 // The first option that is clear of faces and other text, else the least bad one.
 // Covering a face costs more than covering the hair or hat above it.
 export function choose<T extends Box>(options: T[], heads: Box[], taken: Box[]): T {
+  // Touching other text at all is worse than brushing past a head.
+  const clash = (share: number) => (share > 0 ? 1 + share : 0);
   const cost = (option: T) => {
     const faces = heads.map((h) => {
       const brow = h.top + (h.bottom - h.top) * 0.35;
       return covered(option, { ...h, top: brow }) + 0.3 * covered(option, { ...h, bottom: brow });
     });
-    return Math.max(0, ...faces) + 3 * taken.reduce((n, t) => n + covered(option, t), 0);
+    return Math.max(0, ...faces) + taken.reduce((n, t) => n + clash(covered(option, t)), 0);
   };
   let best = options[0],
     lowest = Infinity;
@@ -112,11 +114,12 @@ export function layout(heads: Box[], graphics: Graphic[], label: string): Layout
   each('counter', () =>
     settle([
       centered(0.5, 0.215, 0.62, 0.17),
-      centered(0.5, 0.265, 0.62, 0.17),
+      centered(0.5, 0.275, 0.62, 0.14),
       centered(0.5, 0.18, 0.5, 0.115),
       centered(0.27, 0.18, 0.4, 0.115),
       centered(0.73, 0.18, 0.4, 0.115),
       centered(0.27, 0.56, 0.4, 0.115),
+      centered(0.5, 0.29, 0.5, 0.11),
     ]),
   );
   each('sound-word', (g) => {

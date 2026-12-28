@@ -5,7 +5,9 @@ import { WordCaptions } from '../audio/WordCaptions';
 import type { CompiledScene } from '../scene/compile';
 import { evaluate, type Snapshot } from '../scene/evaluate';
 import { Phrase } from './captions/Phrase';
+import { useFont } from './captions/font';
 import { layout } from './captions/place';
+import { headBoxes, headOf } from './camera';
 import { quotedWords, tonesOf } from './captions/tones';
 import { EndShade } from './graphics/EndCard';
 import { Graphics } from './graphics/Graphics';
@@ -15,7 +17,23 @@ import { Overlay } from './Overlay';
 const SAMPLE = 4; // frames between looks at where the heads are
 function headsThrough(scene: CompiledScene, start: number, frames: number) {
   const looks = Array.from({ length: Math.ceil(frames / SAMPLE) }, (_, i) => i * SAMPLE);
-  return [...looks, frames - 1].flatMap((f) => evaluate(scene, start + f).heads);
+  return [...looks, frames - 1].flatMap((f) => {
+    const seen = evaluate(scene, start + f);
+    return [...seen.heads, ...insertBox(seen)];
+  });
+}
+// An insert is about its object, so text treats that object like a face.
+function insertBox({ beat, camera, subjects, objects }: Snapshot) {
+  const object = beat.shot.camera.type === 'insert' && objects.find((o) => o.id === subjects[0]?.id);
+  if (!object) return [];
+  const { parts, at, scale } = object;
+  const tall = Math.max(...parts.map((p) => p.at[1] + p.size[1])),
+    low = Math.min(...parts.map((p) => p.at[1])),
+    wide = 2 * Math.max(...parts.map((p) => Math.abs(p.at[0]) + p.size[0] / 2));
+  // Reuse the head projection: the ball around the object, at its middle.
+  const ball = { ...subjects[0], scale: Math.max(tall - low, wide) * scale };
+  const rise = headOf({ ...ball, at: [0, 0, 0] }).center[1];
+  return headBoxes(camera, [{ ...ball, at: [at[0], at[1] + ((tall + low) / 2) * scale - rise, at[2]] }]);
 }
 const none: Word[] = [];
 
@@ -41,7 +59,7 @@ export function Captions({
 
   const start = frame - local;
   const heads = useMemo(
-    () => (scene ? headsThrough(scene, start, shot.frames) : snapshot.heads),
+    () => (scene ? headsThrough(scene, start, shot.frames) : [...snapshot.heads, ...insertBox(snapshot)]),
     [scene, start, scene ? null : snapshot],
   );
   const places = useMemo(() => layout(heads, graphics, shot.label), [heads, shot]);
@@ -60,6 +78,7 @@ export function Captions({
     ending = ageOf('end-card');
   // An end card is the text: it puts the question on screen itself.
   const speaking = ending < 0;
+  if (!useFont()) return null;
   return (
     <>
       {rewind >= 0 && <RewindPicture age={rewind} />}
