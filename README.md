@@ -10,20 +10,24 @@
 | Light, sky and moving details | [Shared scenery](src/scenes/shared.tsx) · [Atmosphere](src/scenes/Atmosphere.tsx) |
 | AI instructions, pacing and API calls | [Director](src/ai/director.mjs) · [Providers](src/ai/providers.mjs) |
 | Character gestures and footsteps | [Movement](src/animation/Movement.ts) · [Walk](src/animation/walk.ts) |
-| Camera, captions and timing | [Reel](src/Reel.tsx) · [Timeline](src/timeline.ts) |
+| Narration, download and word timestamps | [Kokoro](src/audio/kokoro.mjs) |
+| Cue rules, effects and mix | [Effects](src/audio/effects.mjs) · [Mix and timing](src/audio/score.mjs) |
+| Highlighted captions | [Grouping and timing](src/audio/captions.ts) · [Word styles](src/audio/WordCaptions.tsx) |
+| Voice and volume controls | [Sound panel](app/Sound.jsx) |
+| Camera, labels and project settings | [Reel](src/Reel.tsx) · [Timeline](src/timeline.ts) |
 | Editable films | [30 seconds](episodes/signal.json) · [2 minutes](episodes/loop.json) |
 | Editor and desktop controls | [Interface](app/ui.jsx) · [Styles](app/style.css) · [Desktop](app/main.mjs) · [Export](app/export.mjs) |
 
 In VS Code, press **Cmd + P** and type a name like `Avi`, `NightSkyline` or `director`. Edit the source files above. The app regenerates `build/` when you launch it.
 
-## Director Lab Extended
+## OpenFrame desktop
 
-This edition includes a shot editor, a local renderer, a prompt director and two editable short films. Each cut shows one character. Save the project to keep editing or export a silent, vertical H.264 MP4. Manual editing and the examples work without an API key.
+This edition includes a shot editor, a local renderer, a prompt director and two editable short films. Each cut shows one character. Save the project to keep editing or export a vertical H.264 MP4 with optional narration, timed captions and effects. Manual editing and the examples work without an API key.
 
 ## Open it on your Mac
 
-1. Extract the ZIP into its own folder. Keep the previous copy of your project, especially if you have modified it.
-2. Open the **DirectorLab-Extended** folder in VS Code. Its top level contains **app**, **src**, **scripts**, **episodes** and **package.json**.
+1. If you already have a clone, close the running app and run `git pull --ff-only` from your OpenFrame folder on `main`. For a fresh copy, clone the repo or extract the ZIP into a new folder.
+2. Open the **OpenFrame** project folder in VS Code. Its top level contains **app**, **src**, **scripts**, **episodes** and **package.json**.
 3. Choose Terminal → New Terminal. Use Node 24. Allow internet access for the first dependency and browser downloads.
 
 ```sh
@@ -32,7 +36,25 @@ npm run check
 npm run desktop
 ```
 
-Expect 20 passing tests. After the first install, launch with just `npm run desktop`. If Electron is running, close its window before restarting it after code changes. The development window still uses the Story Studio name.
+Run `npm ci` again whenever dependencies change. For everyday use, launch with `npm run desktop` or your existing launcher. Close Electron before restarting it after code changes.
+
+## Make your first narrated video
+
+1. Open **30s sample** and click **Voice & sound** beside Preview. The first time you open the panel it suggests Heart, highlighted words and automatic effects. Choose **Build audio** to use them. Press play when the word and cue counts appear.
+2. Edit a **Caption** to change the spoken line. A blank caption leaves room for action without speech. Use **Top label** for a time, sign or visual joke. The narrator skips labels. English works best with numbers written out.
+3. In **Shot effect**, keep Automatic or choose Pop, Ding, Boing, Thump, Whoosh or None. Automatic follows foot contacts, jumps, reactions, gestures and changes of location. Effects get quieter during speech.
+4. For a reveal, type “I found the key!” and put “GOLD” in Top label. Choose Ding and set **Label & effect timing** to **4 · key!**. The label appears and the sound starts on that word. Selecting a word replaces automatic movement sounds with one accent on that shot. Editing the line resets its word selection.
+5. Choose **Build audio for preview** after a change, or go straight to **Export MP4**. Export prepares any missing audio first. Save the project to keep the timing and settings. Older projects stay silent until you enable sound.
+
+For a prompt-driven film, open **AI director**, connect a provider, write the prompt and select **Narration + synced captions + effects** under **Story audio**. Click **Generate storyboard**. The editor builds the sound and captions as soon as a valid storyboard arrives. Review it, make any edits and export. Select **Use current settings** to keep a previously chosen voice and mix.
+
+### What runs locally
+
+- Narration uses Kokoro on the CPU. First use fetches about 93 MB from Hugging Face. A second US English voice needs about 0.5 MB more. Downloads are verified and cached in `~/.cache/openframe/kokoro-v1`. Set `OPENFRAME_VOICE_CACHE` to change the directory. The cached narrator works offline. Only the optional AI director needs a provider key. No Python installation is required.
+- **Voice & sound** has two voices, speed from 0.85× to 1.4×, separate volume sliders, and four caption styles. With narration off, visible captions use the full line. Set voice volume to zero to keep word timing without audible speech. Effects-only mode works without any model download.
+- Speech generates its own word timings. Captions group up to three words, highlight the active one and pause at sentence breaks. Each line gets 50 ms before speech and at least 120 ms after it. If a line runs long, the editor borrows spare frames from other shots while preserving total runtime. If there is too much text, shorten it, increase speech speed or use **Fit length**. The editor reports the time needed instead of cutting a line.
+- The desktop process mixes one 48 kHz stereo WAV, uses it for the preview and encodes it as AAC for the MP4. Changing the camera, costume or caption style can reuse that mix. Project JSON contains settings and shots only. Opening a saved file on another computer can require the model download again.
+- The desktop editor and `demo:audio` prepare sound before Remotion renders. Direct Remotion commands such as `npm run draft` use the original visual sample. See [credits and licenses](THIRD_PARTY_NOTICES.md) for the adapted pipeline. Effects are synthesized and there is no background music.
 
 ## Make a 60-second film
 
@@ -42,7 +64,7 @@ Expect 20 passing tests. After the first install, launch with just `npm run desk
 4. Type **60** under Target (s), then click **Fit length**. The readout should show **1800 frames**. This changes the timing of the existing shots. It never writes new scenes. For more story, add more shots or generate a new storyboard. The 2m example starts at the time limit. Shorten it before adding more shots.
 5. Adjust the Seconds field for a single shot and press Enter. This changes the total. Use Fit length once more if needed. Keep at least half a second per shot.
 6. Click **Save project** and choose a new JSON file. Reopen it later using **Open project**. The file stores the edited episode, including costume choices and frame counts. It excludes login details and the generation prompt. Save before replacing a storyboard.
-7. Choose **540p** to test or **1080p** for a final 1080 × 1920 render. Click **Export MP4** and choose a fresh filename. The saved video contains no audio. Leave the app open until it confirms completion.
+7. Choose **540p** to test or **1080p** for a final 1080 × 1920 render. Click **Export MP4** and choose a fresh filename. Leave the app open until it confirms completion.
 
 ## Generate a new storyboard
 
@@ -64,6 +86,8 @@ For a new environment, add its ID and display name to locations and placeNames i
 
 ### Other commands
 
+- `npm run demo:audio` renders a narrated 30-second MP4 in `output/narrated.mp4` alongside the project JSON, WAV and `narrated.timing.json`. Word times use seconds, cues use frames and shot indexes start at zero. Pass `-- 120` for the full two-minute sample.
+- `npm run check:voice` runs the real two-minute speech and timing check and verifies both voices. The first run downloads the model. The regular test suite runs offline.
 - `npm run demo` renders the 30-second sample into output/demo.mp4 and writes its JSON.
 - `npm run demo -- 120` renders the 40-shot sample. Both demo commands reuse the same output paths.
 - `npm run studio` opens the sample in Remotion Studio for scene development.

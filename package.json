@@ -9,15 +9,18 @@
   "scripts": {
     "studio": "remotion studio src/index.tsx",
     "check": "tsc --noEmit && node --test tests/*.test.mjs",
+    "check:voice": "node tests/voice.integration.mjs",
     "validate": "node tests/validate.mjs",
     "still": "remotion still src/index.tsx Reel output/reveal.png --frame=102",
     "draft": "remotion render src/index.tsx Reel output/draft.mp4 --scale=0.5 --concurrency=2",
     "render": "remotion render src/index.tsx Reel output/signal.mp4 --codec=h264 --concurrency=2",
     "demo": "node scripts/demo.mjs",
+    "demo:audio": "node scripts/demo.mjs --narrated",
     "build": "node scripts/build.mjs",
     "desktop": "npm run build && electron ."
   },
   "dependencies": {
+    "@met4citizen/headtts": "2.0.0",
     "@react-three/fiber": "9.8.2",
     "@remotion/bundler": "4.0.551",
     "@remotion/cli": "4.0.551",
@@ -25,6 +28,7 @@
     "@remotion/player": "4.0.551",
     "@remotion/renderer": "4.0.551",
     "@remotion/three": "4.0.551",
+    "onnxruntime-node": "1.30.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "remotion": "4.0.551",

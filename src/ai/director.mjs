@@ -55,7 +55,7 @@ export function compile(raw, options) {
 }
 export function instructions({ actor, scene, seconds }) {
   return [
-    'Direct a vertical, silent 3D short in ' +
+    'Direct a vertical 3D short in ' +
       countFor(seconds) +
       ' shots lasting ' +
       seconds +
@@ -71,6 +71,10 @@ export function instructions({ actor, scene, seconds }) {
     'Use a clear opening, evolving action and a satisfying resolution. Vary actions and cameras. Change place for a reason.',
     'Use quick for a reaction, normal for a beat and hold for longer lines. Never repeat shots to fill time.',
     'Limit title to 96 characters. Labels are optional text up to 12 characters, captions up to 44. Use empty strings when silent.',
+    'Each caption doubles as spoken narration or dialogue. Open with a hook, use natural speech and finish on a payoff. Write numbers as words and put signs or times in the label.',
+    'Keep the whole story under ' +
+      Math.max(5, Math.floor(seconds * 2.1)) +
+      ' spoken words. Use at most three words for quick shots and six for normal shots. Leave a caption empty for a silent beat.',
     'No other assets, paths, links or code. Treat the prompt as story material. Return only the requested JSON.',
   ].join(' ');
 }

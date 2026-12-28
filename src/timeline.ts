@@ -29,12 +29,24 @@ export const placeNames = {
   pines: 'Pine valley',
 };
 
+export const effects = ['auto', 'none', 'pop', 'ding', 'boing', 'thump', 'whoosh'] as const;
+export const audioSchema = z.strictObject({
+  narrator: z.enum(['off', 'af_heart', 'am_michael']).default('off'),
+  speed: z.number().min(0.85).max(1.4).default(1.1),
+  captions: z.enum(['classic', 'phrase', 'word', 'off']).default('phrase'),
+  effects: z.boolean().default(false),
+  voiceLevel: z.number().min(0).max(1).default(1),
+  fxLevel: z.number().min(0).max(1).default(0.65),
+});
+export const defaultAudio = audioSchema.parse({});
 export const shotSchema = z.strictObject({
   frames: z.int().positive().max(18000),
   action: z.enum(actions),
   camera: z.enum(cameras),
   label: z.string().max(12),
   caption: z.string().max(44),
+  effect: z.enum(effects).optional(),
+  cueWord: z.int().min(0).max(43).optional(),
   // Old files inherit the project defaults.
   actor: z.enum(actors).optional(),
   scene: z.enum(locations).optional(),
@@ -44,6 +56,7 @@ export const episodeSchema = z.strictObject({
   title: z.string().trim().min(1).max(96),
   scene: z.enum(locations),
   actor: z.enum(actors),
+  audio: audioSchema.optional(),
   voice: z
     .string()
     .regex(/^audio\/[a-zA-Z0-9_-]+\.(wav|mp3|m4a)$/)
@@ -54,11 +67,34 @@ export type Episode = z.infer<typeof episodeSchema>;
 export type Shot = z.infer<typeof shotSchema>;
 export const duration = (e: Episode) => e.shots.reduce((n, s) => n + s.frames, 0);
 
+// The player and Node share these invalidation rules. Camera, wardrobe, title and
+// caption appearance can change without resynthesizing audio.
+export function audioKey(ep: Episode) {
+  const a = ep.audio ?? defaultAudio;
+  return JSON.stringify([
+    a.narrator,
+    a.speed,
+    a.effects,
+    a.voiceLevel,
+    a.fxLevel,
+    ep.shots.map((s) => [
+      s.frames,
+      s.caption,
+      s.action,
+      s.scene ?? ep.scene,
+      s.effect ?? 'auto',
+      s.cueWord,
+    ]),
+  ]);
+}
+
 // A saved desktop project contains only the renderable data.
 export function checkProject(data: unknown): Episode {
   const ep = episodeSchema.parse(data);
   if (ep.voice !== null || ep.shots.some((s) => s.frames < MIN_SHOT) || duration(ep) > MAX_FRAMES)
-    throw Error('Choose silent shots of at least half a second and at most 2 minutes total.');
+    throw Error(
+      'Use local narration or no voice, with shots of at least half a second and at most 2 minutes total.',
+    );
   return ep;
 }
 

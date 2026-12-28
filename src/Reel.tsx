@@ -2,12 +2,14 @@ import { Atmosphere } from './scenes/Atmosphere';
 import { useLayoutEffect } from 'react';
 import { useThree } from '@react-three/fiber';
 import { ThreeCanvas } from '@remotion/three';
+import { WordCaptions } from './audio/WordCaptions';
+import { wordFrame, type RenderEpisode } from './audio/captions';
 import { Audio } from '@remotion/media';
-import { AbsoluteFill, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Html5Audio, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { Actor } from './characters/Actor';
 import { Scene } from './scenes/Scene';
 import { pose } from './animation/Movement';
-import { locate, smooth, type Beat, type Episode } from './timeline';
+import { locate, smooth, type Beat } from './timeline';
 
 function Camera({ beat }: { beat: Beat }) {
   const camera = useThree((state) => state.camera);
@@ -30,10 +32,12 @@ function Camera({ beat }: { beat: Beat }) {
   return null;
 }
 
-function Overlay({ beat }: { beat: Beat }) {
+function Overlay({ beat, classic, revealAt }: { beat: Beat; classic: boolean; revealAt?: number }) {
   const { shot, local } = beat;
   const reveal = shot.action === 'react';
-  const pop = reveal ? 1 + 0.08 * Math.sin(Math.min(1, local / 10) * Math.PI) : 1;
+  const labelFrame = local - (revealAt === undefined ? 0 : revealAt - beat.start);
+  const pop =
+    reveal || revealAt !== undefined ? 1 + 0.08 * Math.sin(Math.min(1, labelFrame / 10) * Math.PI) : 1;
   return (
     <AbsoluteFill
       style={{
@@ -44,7 +48,7 @@ function Overlay({ beat }: { beat: Beat }) {
         color: '#1d2035',
       }}
     >
-      {shot.label && (
+      {shot.label && labelFrame >= 0 && (
         <div
           style={{
             position: 'absolute',
@@ -61,7 +65,7 @@ function Overlay({ beat }: { beat: Beat }) {
           {shot.label}
         </div>
       )}
-      {shot.caption && (
+      {classic && shot.caption && (
         <div
           style={{
             position: 'absolute',
@@ -83,7 +87,20 @@ function Overlay({ beat }: { beat: Beat }) {
   );
 }
 
-export function Reel({ shots, scene, actor, voice }: Episode) {
+export function Reel({
+  shots,
+  scene,
+  actor,
+  voice,
+  audio,
+  track,
+  preview,
+}: RenderEpisode & {
+  preview?: { url: string; words: NonNullable<RenderEpisode['track']>['words'] };
+}) {
+  const source = track ? staticFile(track.file) : preview?.url;
+  const words = track?.words ?? preview?.words;
+  const animated = words?.length && (audio?.captions === 'phrase' || audio?.captions === 'word');
   const frame = useCurrentFrame();
   const { width, height } = useVideoConfig();
   const beat = locate(shots, frame);
@@ -95,7 +112,15 @@ export function Reel({ shots, scene, actor, voice }: Episode) {
         <Atmosphere scene={beat.shot.scene ?? scene} frame={frame} />
         <Actor actor={beat.shot.actor ?? actor} color={beat.shot.color} beat={beat} />
       </ThreeCanvas>
-      <Overlay beat={beat} />
+      <Overlay
+        beat={beat}
+        revealAt={wordFrame(words ?? [], beat.index, beat.shot.cueWord)}
+        classic={!animated && audio?.captions !== 'off'}
+      />
+      {animated && words ? (
+        <WordCaptions words={words} line={beat.index} single={audio?.captions === 'word'} />
+      ) : null}
+      {source && <Html5Audio src={source} />}
       {voice && <Audio src={staticFile(voice)} />}
     </AbsoluteFill>
   );

@@ -1,8 +1,12 @@
 import React, { useRef, useState, useEffect, useLayoutEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Player } from '@remotion/player';
+import { Sound } from './Sound';
 import { Reel } from '../src/Reel';
 import {
+  audioKey,
+  defaultAudio,
+  effects,
   actors,
   locations,
   actions,
@@ -23,6 +27,7 @@ import extended from '../episodes/loop.json';
 import sample from '../episodes/signal.json';
 
 const display = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const count = (n, unit) => n + ' ' + unit + (n === 1 ? '' : 's');
 const num = (n) => String(n).padStart(2, '0');
 const clock = (f) => num(Math.floor(f / 1800)) + ':' + num(Math.floor(f / 30) % 60);
 const decimal = (f) => Number((f / FPS).toFixed(2));
@@ -41,7 +46,8 @@ function Choose({ label, value, onChange, items, names = {} }) {
     </label>
   );
 }
-function Director({ busy, run, accept, close, canReplace }) {
+function Director({ busy, run, accept, close, canReplace, projectAudio }) {
+  const [soundtrack, chooseSoundtrack] = useState('project');
   const [provider, setProvider] = useState('openai'),
     [model, setModel] = useState(''),
     [ready, setReady] = useState(false);
@@ -91,9 +97,15 @@ function Director({ busy, run, accept, close, canReplace }) {
         options: { actor, scene, seconds: +seconds },
       });
       if (r.episode) {
-        accept(r.episode);
         say('');
         close();
+        const audio =
+          soundtrack === 'auto'
+            ? { ...defaultAudio, narrator: 'af_heart', effects: true }
+            : soundtrack === 'silent'
+              ? defaultAudio
+              : projectAudio;
+        await accept({ ...r.episode, audio });
       }
       return r;
     });
@@ -169,7 +181,23 @@ function Director({ busy, run, accept, close, canReplace }) {
           placeholder="A pilot follows a blinking light from the pier to a rooftop. Who is sending the signal?"
         />
       </label>
+      <label>
+        Story audio
+        <select value={soundtrack} onChange={(e) => chooseSoundtrack(e.target.value)}>
+          <option value="project">
+            Use current settings
+            {!projectAudio || (projectAudio.narrator === 'off' && !projectAudio.effects)
+              ? ' · Silent'
+              : ''}
+          </option>
+          <option value="auto">Narration + synced captions + effects</option>
+          <option value="silent">Silent · Full captions</option>
+        </select>
+      </label>
       <p>
+        {(soundtrack === 'auto' ||
+          (soundtrack === 'project' && projectAudio && projectAudio.narrator !== 'off')) &&
+          'Local narration downloads about 93 MB on first use. '}
         Choose 5–120 seconds. Generate sends your prompt and settings to the chosen provider. API charges
         may apply. A successful result replaces the storyboard.
       </p>
@@ -200,6 +228,18 @@ function Studio() {
     [dirty, change] = useState(false);
   const [time, setTime] = useState('3'),
     [director, showDirector] = useState(false);
+  const [sound, showSound] = useState(false);
+  const [master, setMaster] = useState(null);
+  const audio = ep.audio ?? defaultAudio;
+  const enabled = audio.narrator !== 'off' || audio.effects;
+  const fresh = master?.key === audioKey(ep);
+  useEffect(() => window.story.onStage(say), []);
+  useEffect(
+    () => () => {
+      if (master?.url) URL.revokeObjectURL(master.url);
+    },
+    [master],
+  );
   const player = useRef(null),
     jump = useRef(null),
     active = useRef(null);
@@ -207,6 +247,9 @@ function Studio() {
     shot = shots[index],
     total = duration(ep),
     start = pointIn(ep, index);
+  const spoken = fresh
+    ? master.words.filter((w) => w.line === index).map((w) => w.w)
+    : shot.caption.trim().split(/\s+/);
   const canAdd = shots.length < MAX_SHOTS && MAX_FRAMES - total >= MIN_SHOT;
   const actor = shot.actor ?? ep.actor,
     scene = shot.scene ?? ep.scene;
@@ -350,11 +393,57 @@ function Studio() {
         return r;
       });
   }
+  async function prepare(project, selected = index) {
+    say('Preparing audio…');
+    const r = await window.story.prepare(project);
+    if (r.error) return r;
+    const url = r.wav ? URL.createObjectURL(new Blob([r.wav], { type: 'audio/wav' })) : null;
+    setMaster({ url, words: r.words, key: audioKey(r.episode), count: r.cues.length });
+    if (r.adjusted) install(r.episode, selected, true);
+    say(
+      (r.adjusted ? 'Shots adjusted to fit speech. ' : '') +
+        (url
+          ? 'Ready · ' +
+            count(r.words.length, 'timed word') +
+            ' · ' +
+            count(r.cues.length, 'sound cue') +
+            '. Press play to listen.'
+          : 'No audio in these shots. Add a caption with narration or select an effect.'),
+    );
+    return r;
+  }
+  function applySound(options, build) {
+    if (!ep.title.trim()) {
+      showSound(false);
+      return say('Give this film a title first.');
+    }
+    const project = { ...ep, audio: options };
+    setEp(project);
+    change(true);
+    if (build) {
+      run(async () => {
+        try {
+          return await prepare(project);
+        } finally {
+          showSound(false);
+        }
+      });
+    } else {
+      showSound(false);
+      say('Settings applied. Export builds audio automatically.');
+    }
+  }
   function exportVideo() {
     if (!ep.title.trim()) return say('Give this film a title first.');
     run(async () => {
+      let episode = ep;
+      if (enabled && !fresh) {
+        const score = await prepare(ep);
+        if (score.error) return score;
+        episode = score.episode;
+      }
       say('Choose an MP4 destination…');
-      const r = await window.story.exportVideo({ episode: ep, quality });
+      const r = await window.story.exportVideo({ episode, quality });
       if (r.ok) say('MP4 saved. Use Save project to keep editable shots.');
       return r;
     });
@@ -371,10 +460,10 @@ function Studio() {
   }
   return (
     <>
-      <header inert={director}>
+      <header inert={director || sound}>
         <div className="logo">
           <i />
-          Story Studio<span> / &nbsp; DIRECTOR LAB</span>
+          OpenFrame<span> / &nbsp; DIRECTOR LAB</span>
         </div>
         <div className="buttons">
           <button disabled={busy} onClick={blank}>
@@ -415,7 +504,7 @@ function Studio() {
         </div>
       </header>
       <main>
-        <div className="workspace" inert={director}>
+        <div className="workspace" inert={director || sound}>
           <div className="row heading">
             <label className="label">
               PROJECT TITLE
@@ -554,15 +643,30 @@ function Studio() {
                   onChange={(camera) => edit({ camera })}
                 />
               </div>
-              <label>
-                Top label
-                <input
-                  maxLength={12}
-                  value={shot.label}
-                  onFocus={() => player.current?.pause()}
-                  onChange={(e) => edit({ label: e.target.value })}
+              <div className="pair">
+                <label>
+                  Top label
+                  <input
+                    maxLength={12}
+                    value={shot.label}
+                    onFocus={() => player.current?.pause()}
+                    onChange={(e) => edit({ label: e.target.value })}
+                  />
+                </label>
+                <Choose
+                  label="Shot effect"
+                  value={shot.effect ?? 'auto'}
+                  items={effects}
+                  names={{ auto: audio.effects ? 'Automatic' : 'Auto · FX off' }}
+                  onChange={(effect) => {
+                    edit({ effect });
+                    if (!audio.effects && effect !== 'auto' && effect !== 'none') {
+                      setEp((prev) => ({ ...prev, audio: { ...audio, effects: true } }));
+                      say('Effects enabled. Build audio to hear your changes.');
+                    }
+                  }}
                 />
-              </label>
+              </div>
               <label>
                 Caption <small>{shot.caption.length} / 44</small>
                 <textarea
@@ -570,9 +674,31 @@ function Studio() {
                   maxLength={44}
                   value={shot.caption}
                   onFocus={() => player.current?.pause()}
-                  onChange={(e) => edit({ caption: e.target.value.replace(/[\r\n]/g, ' ') })}
+                  onChange={(e) =>
+                    edit({ cueWord: undefined, caption: e.target.value.replace(/[\r\n]/g, ' ') })
+                  }
                 />
               </label>
+              {audio.narrator !== 'off' &&
+                shot.caption.trim() &&
+                (shot.label || (audio.effects && shot.effect !== 'none')) && (
+                  <label className="cue">
+                    Label &amp; effect timing
+                    <select
+                      value={shot.cueWord ?? ''}
+                      onChange={(e) =>
+                        edit({ cueWord: e.target.value === '' ? undefined : Number(e.target.value) })
+                      }
+                    >
+                      <option value="">Automatic</option>
+                      {spoken.map((word, i) => (
+                        <option key={i} value={i}>
+                          {i + 1} · {word}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
               <div className="buttons tools">
                 <button disabled={!index} title="Move shot earlier" onClick={() => alter(-1)}>
                   ↑
@@ -594,25 +720,36 @@ function Studio() {
             </section>
           </fieldset>
           <p role="status" className="status">
-            {status}
+            {enabled && !fresh && !busy && status.startsWith('Ready ·')
+              ? 'Audio changed. Rebuild the preview or export to hear the new version.'
+              : status}
           </p>
         </div>
-        <aside inert={director}>
+        <aside inert={director || sound}>
           <div className="row">
             <h2>Preview</h2>
-            <span className="stamp">9:16 &nbsp; / &nbsp; 30 FPS</span>
+            <button
+              className={'small sound-button' + (fresh && master.url ? ' ready' : '')}
+              disabled={busy}
+              onClick={() => {
+                player.current?.pause();
+                showSound(true);
+              }}
+            >
+              Voice &amp; sound
+            </button>
           </div>
           <div className={'screen ' + (busy ? 'locked' : '')}>
             <Player
               ref={player}
               component={Reel}
-              inputProps={ep}
+              inputProps={fresh && master.url ? { ...ep, preview: master } : ep}
               durationInFrames={total}
               fps={FPS}
               compositionWidth={1080}
               compositionHeight={1920}
-              numberOfSharedAudioTags={0}
-              showVolumeControls={false}
+              numberOfSharedAudioTags={1}
+              showVolumeControls={Boolean(fresh && master.url)}
               controls
               loop
               style={{ width: '100%' }}
@@ -632,15 +769,49 @@ function Studio() {
               Export MP4
             </button>
           </div>
-          <p>Local export · H.264 · Silent</p>
+          <p>
+            {!enabled ? (
+              '9:16 · 30 FPS · Silent'
+            ) : fresh ? (
+              master.url ? (
+                count(master.words.length, 'word') + ' · ' + count(master.count, 'sound cue')
+              ) : (
+                'Silent · No cues'
+              )
+            ) : (
+              <button className="refresh" disabled={busy} onClick={() => run(() => prepare(ep))}>
+                Build audio for preview
+              </button>
+            )}
+          </p>
         </aside>
       </main>
+      {sound && (
+        <Sound
+          initial={ep.audio}
+          submit={applySound}
+          close={() => showSound(false)}
+          busy={busy}
+          status={status}
+        />
+      )}
       <div className="shade" hidden={!director}>
         <Director
           busy={busy}
           run={run}
           close={() => showDirector(false)}
-          accept={replace}
+          projectAudio={ep.audio}
+          accept={async (project) => {
+            replace(project);
+            if (project.audio && (project.audio.narrator !== 'off' || project.audio.effects)) {
+              try {
+                const result = await prepare(project, 0);
+                if (result.error) say(result.error);
+              } catch {
+                say('Storyboard ready. Open Voice & sound to retry audio.');
+              }
+            }
+          }}
           canReplace={confirmReplace}
         />
       </div>

@@ -5,6 +5,8 @@ import { rename, rm, writeFile, readFile, stat } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { credentials, generate } from '../src/ai/providers.mjs';
 
+import { AudioError } from '../src/audio/kokoro.mjs';
+import { studioMixer } from '../src/audio/score.mjs';
 import { checked, exportMovie } from './export.mjs';
 
 app
@@ -13,7 +15,7 @@ app
     const built = join(app.getAppPath(), 'build');
     const home = pathToFileURL(join(built, 'index.html')).href;
     const win = new BrowserWindow({
-      title: 'Story Studio',
+      title: 'OpenFrame',
       width: 1250,
       height: 880,
       minWidth: 970,
@@ -31,6 +33,10 @@ app
     session.defaultSession.setPermissionRequestHandler((_wc, _permission, cb) => cb(false));
     let connection = null,
       busy = false;
+    const mix = studioMixer();
+    const stage = (message) => {
+      if (!win.isDestroyed()) win.webContents.send('story:stage', message);
+    };
     function listen(name, handler) {
       ipcMain.handle('story:' + name, async (e, data) => {
         if (
@@ -44,7 +50,8 @@ app
         busy = true;
         try {
           return await handler(data);
-        } catch {
+        } catch (error) {
+          if (error instanceof AudioError) return { error: error.message };
           return { error: 'Could not complete the operation. Check inputs, browser and disk space.' };
         } finally {
           busy = false;
@@ -95,9 +102,10 @@ app
         if (!file.toLowerCase().endsWith('.json') || (await stat(file)).size > 256000) throw Error();
         return { episode: checked(JSON.parse(await readFile(file, 'utf8'))) };
       } catch {
-        return { error: 'Choose a valid silent storyboard JSON, up to 60 shots and 120 seconds.' };
+        return { error: 'Choose a valid storyboard JSON, up to 60 shots and 120 seconds.' };
       }
     });
+    listen('prepare', (data) => mix(data, stage));
     listen('export', async ({ episode, quality }) => {
       const ep = checked(episode);
       const result = await dialog.showSaveDialog(win, {
@@ -117,6 +125,7 @@ app
             if (!win.isDestroyed()) win.webContents.send('story:progress', fraction);
           },
           quality === 'draft' ? 0.5 : 1,
+          (data) => mix(data, stage),
         );
         await rename(temp, path);
         return { ok: true };
@@ -131,6 +140,6 @@ app
     await win.loadURL(home);
   })
   .catch(() => {
-    dialog.showErrorBox('Story Studio', 'Could not start the local window.');
+    dialog.showErrorBox('OpenFrame', 'Could not start the local window.');
     app.quit();
   });
