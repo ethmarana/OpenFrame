@@ -211,12 +211,12 @@ export function direct(raw, script) {
         characters: [...stage.values()].map((c) => (part ? { id: c.id } : c)),
         camera: { type: s.camera, ...(focus.length ? { target: focus } : {}) },
         lighting: s.lighting,
-        events: part ? [] : timeline(s.actions, caption, speaker),
+        events: part ? [] : timeline(s.actions, caption),
       });
     });
   }
 
-  function timeline(list, caption, speaker) {
+  function timeline(list, caption) {
     const spoken = new Set(caption.split(/\s+/).map(plain));
     const out = [];
     for (const a of list.slice(0, 40)) {
@@ -264,9 +264,6 @@ export function direct(raw, script) {
         at: a.then && previous ? { after: previous.id } : word ? { word } : 0,
       });
     }
-    // Show the face of whoever is talking, unless the scene already turns them.
-    const turns = (e) => ['move', 'face', 'take', 'give', 'put'].includes(e.do) && [e.who, e.to].includes(speaker);
-    if (speaker && !out.some(turns)) out.unshift({ do: 'face', who: speaker, to: 'camera', at: 0 });
     return out;
   }
 
@@ -287,5 +284,12 @@ export function direct(raw, script) {
   });
   if (dropped + lost)
     notes.push(dropped + lost + ' impossible action(s) were removed, such as giving away something not held.');
-  return { episode: checkScene(settle(project)), notes };
+  // Show the face of whoever is talking, unless the scene already turns them.
+  const turns = ['move', 'face', 'take', 'give', 'put'];
+  const facing = project.shots.map((s) =>
+    s.speaker && !s.events.some((e) => turns.includes(e.do) && [e.who, e.to].includes(s.speaker))
+      ? { ...s, events: [{ do: 'face', who: s.speaker, to: 'camera', at: 0 }, ...s.events] }
+      : s,
+  );
+  return { episode: checkScene(settle({ ...project, shots: facing })), notes };
 }
