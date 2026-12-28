@@ -21,7 +21,7 @@ test('every hair style makes a finite, repeatable mesh of sensible size', () => 
     assert.ok(p.every(Number.isFinite), style);
     assert.ok(g.attributes.normal.array.every(Number.isFinite), style);
     assert.deepEqual(hairOf(plain(style)).attributes.position.array, p, style);
-    assert.ok(g.index.count / 3 < (style === 'ringlets' ? 60000 : 22000), style + ' ' + g.index.count / 3);
+    assert.ok(g.index.count / 3 < (style === 'ringlets' ? 30000 : 22000), style + ' ' + g.index.count / 3);
     assert.equal(g.index.count > 0, style !== 'bald');
   }
 });

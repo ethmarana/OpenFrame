@@ -102,25 +102,6 @@ function finish(c: HTMLCanvasElement, repeat = false) {
 }
 export const fabric = (color: string, pattern: Pattern, accent: string) => finish(tile(color, pattern, accent), true);
 
-// Fine lines along a lock of hair, multiplied with its color.
-export function strands() {
-  const [c, g] = canvas(128, 256);
-  g.fillStyle = '#f4f2ee';
-  g.fillRect(0, 0, 128, 256);
-  for (let i = 0; i < 150; i++) {
-    const dark = rnd(i + 40) > 0.45;
-    g.strokeStyle = dark ? 'rgba(150,92,40,' + (0.04 + 0.13 * rnd(i + 200)) + ')' : 'rgba(255,255,255,0.5)';
-    g.lineWidth = 0.6 + 1.3 * rnd(i + 400);
-    const x = rnd(i) * 128,
-      bow = 5 * (rnd(i + 600) - 0.5);
-    g.beginPath();
-    g.moveTo(x, 0);
-    g.bezierCurveTo(x + bow, 85, x + bow, 170, x, 256); // meets itself when it repeats
-    g.stroke();
-  }
-  return finish(c, true);
-}
-
 const PX = 256; // per rig unit on the shirt front
 // Front and back of the torso, side by side, each two units square.
 export function torsoTexture({ top, skin }: Look) {
