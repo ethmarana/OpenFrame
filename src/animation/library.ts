@@ -1,5 +1,5 @@
 import { bump, keys, ramp, rest, spring } from './curves.ts';
-import { ANKLE, clamp, HALF, HIP, lean, mix, MOUTH, THIGH, type Foot, type Vec } from './rig.ts';
+import { ANKLE, clamp, DROP, HALF, HIP, lean, mix, MOUTH, THIGH, type Foot, type Vec } from './rig.ts';
 
 // What characters can do. Each action is data for the AI and the scene runtime,
 // plus a pure function from its own frame to the body channels it moves.
@@ -83,13 +83,13 @@ export const LOW = 0.3; // below this height a seat is as good as the floor
 // Where to stand before sitting or lying: this far in front of the middle of the seat.
 export const standOff = (action: string, seat: number) =>
   action === 'sit' ? (seat > LOW ? THIGH + 0.12 : 0.45) : seat > LOW ? 1.65 : seat > 0.05 ? 1.47 : 0;
-const SHIN = 0.84; // longest the lower leg gets; on a higher seat the feet dangle
+const SHIN = 0.8; // longest the lower leg gets; on a higher seat the feet dangle
 function seated(c: Context, down: number, out: number): Pick<Body, 'hip' | 'feet'> {
   if (c.seat > LOW) {
     // The feet stay where they stood, right under the knees.
     const hip: Vec = [0, (c.seat - HIP) * down, -THIGH * ramp(down, 0, 0.8)];
-    const raise = HALF * down;
-    const y = Math.max(0, HIP + hip[1] + raise - ANKLE - SHIN) * ramp(down, 0.6, 1);
+    const raise = 0.12 * down; // the thighs sink a little into the cushion
+    const y = Math.max(0, HIP + hip[1] + raise - DROP - ANKLE - SHIN) * ramp(down, 0.6, 1);
     return { hip, feet: feet(() => foot(0, y, 0, 0, 1, raise, ramp(down, 0.35, 1))) };
   }
   // On the floor, legs straight out in front in the blocky style.

@@ -144,6 +144,9 @@ function Body({
     0,
     Math.min(...legs.map(({ top, knee, ankle }) => Math.atan2((knee ?? ankle)[2] - top[2], top[1] - (knee ?? ankle)[1]))) + m.torso[0],
   );
+  // A single raised knee pushes a skirt or an apron out, like a stride does.
+  const kneeOut = Math.max(0, ...legs.map(({ top, knee }) => (knee ? knee[2] - top[2] : 0))) / unit;
+  const sway = Math.max(stride, 1.8 * kneeOut * Math.max(0, 1 - 2 * lap));
   // The soft shadow lies under the feet, and stretches under a body on the floor.
   const feetAt = (legs[0].foot[2] + legs[1].foot[2]) / 2;
   const down = Math.max(0, Math.min(1, (0.6 - legs[0].top[1]) / 0.3));
@@ -184,7 +187,7 @@ function Body({
                 <group key={part} position={from.map((v, i) => (v + to[i]) / 2 / unit) as Vec} rotation={turn}>
                   <group position={[0, slip, 0]}>
                     {look && cloth ? (
-                      <BuiltLeg look={look} cloth={cloth} length={length} part={part} />
+                      <BuiltLeg look={look} cloth={cloth} length={length} part={part} lap={lap} />
                     ) : (
                       <B at={[0, 0, 0]} size={[0.985, length, 0.983]} color={pant} radius={0.027} />
                     )}
@@ -217,7 +220,7 @@ function Body({
       >
         <group position={[0, 0.989, 0]}>
           {look && cloth ? (
-            <BuiltTorso look={look} cloth={cloth} stride={stride} lap={lap} />
+            <BuiltTorso look={look} cloth={cloth} stride={sway} lap={lap} rise={(legs[0].top[1] - m.altitude - 2 * unit - bounce) / unit} />
           ) : (
             <Jacket who={actor} coat={coat} label={label} />
           )}
