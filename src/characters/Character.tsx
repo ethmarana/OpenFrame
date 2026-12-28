@@ -10,7 +10,7 @@ type Props = ComponentProps<typeof TownActor>;
 
 // An imported model posed by the same motion as the built cast. Its six named
 // parts turn around their own origins; see src/library/gltf.ts for the rules.
-function ModelActor({ url, m, running, held }: Props & { url: string }) {
+function ModelActor({ url, m, held }: Props & { url: string }) {
   const model = useModel(url);
   const rig = useMemo(() => {
     const box = new Box3().setFromObject(model);
@@ -36,7 +36,12 @@ function ModelActor({ url, m, running, held }: Props & { url: string }) {
   // The engine's side -1, which carries things, is the character's right.
   const right = m.arm(-1),
     left = m.arm(1);
-  const lean = running ? 0.185 : 0;
+  // These bodies have no knees or movable waist, so they only take small bends.
+  const small = (v: number) => Math.max(-0.2, Math.min(0.2, v));
+  const legOf = (side: number) => {
+    const { top, ankle } = m.leg(side);
+    return Math.max(-0.9, Math.min(0.9, Math.atan2(top[2] - ankle[2], Math.max(0.4, top[1] - ankle[1]))));
+  };
   // Set from the resting pose every time, so frames can be drawn in any order.
   useLayoutEffect(() => {
     const turn = (name: Limb, x: number, y = 0, z = 0) => {
@@ -45,15 +50,15 @@ function ModelActor({ url, m, running, held }: Props & { url: string }) {
       const q = new Quaternion().setFromEuler(new Euler(x, y, z));
       node.quaternion.copy(parent).invert().multiply(q).multiply(parent).multiply(rest);
     };
-    turn('torso', running ? 0.05 : 0, 0.07 * m.gait.swing + 0.09 * m.dance * m.pulse, 0.073 * m.dance * m.pulse);
+    turn('torso', small(m.torso[0]), small(m.torso[1]), small(m.torso[2]));
     turn('head', m.pitch, m.headYaw, m.tilt);
-    turn('right_arm', right.swing - lean, 0, right.spread);
-    turn('left_arm', left.swing - lean, 0, left.spread);
-    turn('right_leg', -Math.atan2(m.gait.foot(-1).z, 0.97));
-    turn('left_leg', -Math.atan2(m.gait.foot(1).z, 0.97));
+    turn('right_arm', right.swing, 0, right.spread);
+    turn('left_arm', left.swing, 0, left.spread);
+    turn('right_leg', legOf(-1));
+    turn('left_leg', legOf(1));
   });
   const { scale, shift, shoulder, length } = rig;
-  const hand = new Vector3(0, -length, 0).applyEuler(new Euler(right.swing - lean, 0, right.spread)).add(shoulder);
+  const hand = new Vector3(0, -length, 0).applyEuler(new Euler(right.swing, 0, right.spread)).add(shoulder);
   return (
     <group position={[0, 0, m.gait.z]}>
       {/* The same soft shadow the built cast has under its feet. */}
@@ -68,7 +73,7 @@ function ModelActor({ url, m, running, held }: Props & { url: string }) {
           <meshBasicMaterial transparent depthWrite={false} color="#282137" opacity={(1 - m.altitude) * 0.109} />
         </mesh>
       ))}
-      <group position={[0, m.bounce + m.altitude, 0]}>
+      <group position={[0, Math.max(-0.04, m.bounce) + m.altitude, 0]}>
         <group position={shift} scale={scale}>
           <primitive object={model} dispose={null} />
         </group>

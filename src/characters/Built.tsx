@@ -73,7 +73,10 @@ export function useCloth(look: Look) {
 }
 type Cloth = ReturnType<typeof useCloth>;
 
-export function BuiltTorso({ look, cloth, stride }: { look: Look; cloth: Cloth; stride: number }) {
+// `lap` is the angle between the torso and legs folded forward, as in sitting, and
+// `rise` how far the thighs then lie above the bottom of the torso.
+export function BuiltTorso({ look, cloth, stride, lap = 0, rise = 0 }: { look: Look; cloth: Cloth; stride: number; lap?: number; rise?: number }) {
+  const over90 = Math.sin(Math.min(Math.PI / 2, lap));
   const { top, bottoms, body, accessories } = look;
   const depth = depthOf(look);
   const z = depth / 2;
@@ -177,7 +180,7 @@ export function BuiltTorso({ look, cloth, stride }: { look: Look; cloth: Cloth; 
         </group>
       )}
       {parts.skirt && (
-        <mesh castShadow receiveShadow geometry={parts.skirt} position={[0, open ? -0.96 : -0.86, 0]} scale={[1, 1, 1 + 0.42 * stride]}>
+        <mesh castShadow receiveShadow geometry={parts.skirt} position={[0, (open ? -0.96 : -0.86) + (rise - 0.08) * over90, 0]} rotation={[-lap, 0, 0]} scale={[1, 1, 1 + 0.42 * stride]}>
           <meshStandardMaterial map={cloth.bottom} roughness={0.92} side={2} />
         </mesh>
       )}
@@ -239,7 +242,7 @@ export function BuiltTorso({ look, cloth, stride }: { look: Look; cloth: Cloth; 
       {apron && (
         <>
           <Limb at={[0, -0.21, over + 0.02]} size={[1.42, 1.48, 0.05]} radius={0.02} color={apron.color} />
-          <group position={[0, -0.93, over + 0.02]} rotation={[-0.42 * stride, 0, 0]}>
+          <group position={[0, -0.93 + (rise + 0.48) * over90, over + 0.02]} rotation={[-0.42 * stride - lap, 0, 0]}>
             <Limb at={[0, -0.42, 0]} size={[1.72, 0.88, 0.05]} radius={0.02} color={apron.color} />
             <B at={[0, -0.8, 0.005]} size={[1.73, 0.07, 0.055]} color={apron.trim} />
           </group>
@@ -290,23 +293,24 @@ export function BuiltArm({ look, cloth, side }: { look: Look; cloth: Cloth; side
 }
 
 // `length` reaches from the hip to the ankle and changes a little with each step.
-export function BuiltLeg({ look, cloth, length }: { look: Look; cloth: Cloth; length: number }) {
+type LegPart = 'leg' | 'thigh' | 'shin'; // a bent knee draws the leg in two
+export function BuiltLeg({ look, cloth, length, part = 'leg', lap = 0 }: { look: Look; cloth: Cloth; length: number; part?: LegPart; lap?: number }) {
   const { bottoms, skin, shoes } = look;
   const k: Vec = [1, length / 2, 1];
   if (bottoms.style === 'trousers' || bottoms.style === 'overalls')
     return (
       <>
         <Limb at={[0, 0, 0]} size={[0.985, 2, 0.983]} scale={k} map={cloth.bottom} />
-        <B at={[0, -length / 2 + 0.17, 0]} size={[0.997, 0.08, 0.995]} color={shade(bottoms.color, 0.8)} radius={0.02} />
+        {part !== 'thigh' && <B at={[0, -length / 2 + 0.17, 0]} size={[0.997, 0.08, 0.995]} color={shade(bottoms.color, 0.8)} radius={0.02} />}
       </>
     );
-  const cut = bottoms.style === 'shorts' ? 1.08 : 0.4;
-  const sock = shoes.socks ? (bottoms.style === 'skirt' ? 0.92 : 0.5) : 0;
+  const cut = Math.min(length, bottoms.style === 'shorts' ? 1.08 : 0.4 + 0.65 * Math.min(1, lap)); // a skirt covers the thighs when sitting
+  const sock = shoes.socks && part !== 'thigh' ? (bottoms.style === 'skirt' ? 0.92 : 0.5) : 0;
   return (
     <>
       <Limb at={[0, -0.02, 0]} size={[0.945, 1.95, 0.943]} scale={k} radius={0.06} color={skin} />
-      <Limb at={[0, length / 2 - cut / 2, 0]} size={[0.99, cut, 0.988]} map={cloth.bottom} />
-      {bottoms.style === 'shorts' && (
+      {part !== 'shin' && <Limb at={[0, length / 2 - cut / 2, 0]} size={[0.99, cut, 0.988]} map={cloth.bottom} />}
+      {bottoms.style === 'shorts' && part !== 'shin' && (
         <B at={[0, length / 2 - cut + 0.04, 0]} size={[1.0, 0.07, 0.998]} color={shade(bottoms.color, 0.78)} radius={0.02} />
       )}
       {sock > 0 && <Limb at={[0, -length / 2 + sock / 2, 0]} size={[0.965, sock, 0.963]} color={shoes.socks} />}
@@ -376,7 +380,7 @@ export function BuiltFace({ look, m, open, expression }: { look: Look; m: Motion
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, 768, 512);
     c.setTransform(2, 0, 0, 2, 384, 248);
-    drawFace(c, { look: look.face, expression, open, blink: m.blink, gaze: m.headYaw, surprise: m.surprise, dance: m.dance });
+    drawFace(c, { look: look.face, expression, open, blink: m.blink, gaze: Math.max(-1.6, Math.min(1.6, m.headYaw + 1.3 * m.gaze[0])), surprise: m.surprise, dance: m.dance });
     texture.needsUpdate = true;
   }, [texture, m, look.face, open, expression]);
   return (

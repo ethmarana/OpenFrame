@@ -3,10 +3,38 @@ import { STEP_FRAMES, earnings } from '../animation/treadmill.ts';
 // All event times are absolute video frames. No recorded audio dependencies.
 import { wordFrame } from './captions.ts';
 import { FPS } from '../timeline.ts';
-import { compile, drawnScale } from '../scene/compile.ts';
+import { compile, drawnScale, holdAt } from '../scene/compile.ts';
+import { gaitOf } from '../animation/gaits.ts';
+import { library } from '../animation/library.ts';
+import { gaitAct, successor } from '../animation/Movement.ts';
 import { strides } from '../animation/walk.ts';
 export const SR = 48000;
 export const perFrame = SR / FPS;
+
+// One quiet sound on the frame of contact: [sound, gain, repeats every so many frames].
+const contacts = {
+  sit: ['thump', 0.18],
+  kneel: ['thump', 0.18],
+  lie: ['thump', 0.15],
+  sleep: ['thump', 0.15],
+  fall: ['thump', 0.85],
+  clap: ['pop', 0.22, 9],
+  stomp: ['thump', 0.55, 14],
+  sneeze: ['whoosh', 0.6],
+  'high-five': ['pop', 0.6],
+  facepalm: ['pop', 0.35],
+  gasp: ['pop', 0.25],
+  throw: ['whoosh', 0.45],
+  catch: ['pop', 0.35],
+  celebrate: ['thump', 0.2, 18],
+};
+const PACES = { run: 0.45, sneak: 0.12 }; // loudness of a footstep
+// Frames on which a foot comes down, given the gait at each frame.
+function landings(gait, frames, put, gain) {
+  for (const side of [-1, 1])
+    for (let f = 1; f <= frames; f++)
+      if (gait(f).foot(side).y < 1e-6 && gait(f - 1).foot(side).y >= 1e-6) put('thump', f, gain);
+}
 
 // Contacts and accents that belong to a gesture, in frames from its start.
 function actionCues(action, frames, label, put, accent) {
@@ -42,8 +70,15 @@ function actionCues(action, frames, label, put, accent) {
     case 'dance':
       for (let i = 0; i < Math.min(frames, 90); i += (Math.PI / 8) * FPS) put('thump', i, 0.34);
       break;
-    default:
-      return false;
+    case 'run':
+    case 'sneak':
+      landings((f) => gaitAct(action, f, frames), Math.min(library[action].length, frames - 1), put, PACES[action]);
+      break;
+    default: {
+      if (!contacts[action]) return false;
+      const [kind, gain, every = Infinity] = contacts[action];
+      for (let i = library[action].key; i < frames; i += every) put(kind, i, gain);
+    }
   }
   return true;
 }
@@ -53,19 +88,36 @@ function sceneCues(project, words) {
   const cues = [];
   let start = 0,
     previous;
-  compile(project, words).shots.forEach(({ shot, timed, actors }, line) => {
+  compile(project, words).shots.forEach(({ shot, timed, actors, objects }, line) => {
     const put = (kind, offset, gain = 1) =>
       cues.push({ kind, frame: start + Math.min(shot.frames - 1, Math.round(offset)), gain, line });
     if (previous && previous !== shot.location) put('whoosh', 0, 0.62);
-    for (const [, { acts }] of actors)
-      for (const a of acts)
-        actionCues(a.action, a.end - a.start, shot.label, (kind, at, gain) => put(kind, a.start + at, gain));
+    // Something begun in an earlier shot of the sentence, or running on after this
+    // one, sounds only in the shot where it happens.
+    const inside = (kind, at, gain) => {
+      if (Math.round(at) >= 0 && Math.round(at) < shot.frames) put(kind, at, gain);
+    };
+    const thrown = (id) => [...objects.values()].some((o) => o.holds.some((h) => h.thrown?.by === id));
+    const caught = (id, f) => [...objects.values()].some((o) => holdAt(o, f + 1).holder === id);
+    for (const [id, { acts }] of actors)
+      acts.forEach((a, i) => {
+        if (a.action === 'high-five' && !a.leads) return; // one sound for two hands
+        if (a.action === 'throw' && !thrown(id)) return;
+        if (a.action === 'catch' && !caught(id, a.start + library.catch.key)) return;
+        const end = Math.min(a.end, successor(acts, i)?.start ?? Infinity);
+        actionCues(a.action, end - a.start, shot.label, (kind, at, gain) => inside(kind, a.start + at / (a.pace ?? 1), gain));
+      });
     for (const [, actor] of actors)
       for (const s of actor.position.segments) {
+        const length = Math.hypot(s.to[0] - s.from[0], s.to[2] - s.from[2]) / drawnScale(actor, s.start);
+        const span = s.end - s.start;
+        if (PACES[s.pace]) {
+          landings((f) => gaitOf(s.pace, f / span, length), span, (kind, at, gain) => inside(kind, s.start + at, gain), PACES[s.pace]);
+          continue;
+        }
         // One planted foot per stride, as in animation/walk.ts.
-        const size = drawnScale(actor, s.start);
-        const n = strides(Math.hypot(s.to[0] - s.from[0], s.to[2] - s.from[2]) / size) + 1;
-        for (let i = 1; i <= n; i++) put('thump', s.start + (i * (s.end - s.start)) / n, 0.35);
+        const n = strides(length) + 1;
+        for (let i = 1; i <= n; i++) inside('thump', s.start + (i * span) / n, 0.35);
       }
     for (const { event, start: at, end } of timed) {
       if (event.do === 'sound') put(event.sound, at, event.gain);

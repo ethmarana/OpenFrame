@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { paces } from '../animation/gaits.ts';
 import { faceExpressions } from '../characters/look.ts';
 import { itemId, itemSchema, scenePart } from '../library/schema.ts';
 import { ownPlaceSchema } from '../places/project.ts';
@@ -49,7 +50,17 @@ const when = { id: id.optional(), at: anchorSchema.default(0) };
 export const expressions = faceExpressions;
 export const eventSchema = z.discriminatedUnion('do', [
   // Gesture. Holds until the next gesture unless `seconds` is given.
-  z.strictObject({ ...when, do: z.literal('act'), who: id, action: z.enum(actions), seconds: seconds.optional() }),
+  // `target` is who or what it is aimed at: a point, an object or a character. Sitting and
+  // lying go to that seat or bed, and a point's height is the height of the seat. Hugs,
+  // handshakes and high-fives need a character, who joins in.
+  z.strictObject({
+    ...when,
+    do: z.literal('act'),
+    who: id,
+    action: z.enum(actions),
+    target: place.optional(),
+    seconds: seconds.optional(),
+  }),
   // Walk to a point, or stop `gap` short of a character or object.
   z.strictObject({
     ...when,
@@ -57,6 +68,7 @@ export const eventSchema = z.discriminatedUnion('do', [
     who: id,
     to: place,
     gap: z.number().min(0).max(10).optional(),
+    pace: z.enum(paces).optional(),
     seconds: seconds.optional(),
   }),
   z.strictObject({ ...when, do: z.literal('face'), who: id, to: z.union([place, z.literal('camera')]) }),
@@ -94,6 +106,7 @@ export const objectSchema = z
     holder: id.optional(),
     at: point.optional(),
     location: location.optional(),
+    facing: z.number().min(-360).max(360).optional(), // degrees; 0 looks at the camera
   })
   .refine((o) => (o.parts === undefined) !== (o.prop === undefined), 'Give an object either parts or prop')
   .refine((o) => o.text === undefined || o.prop !== undefined, 'Only a prop from the library can take text')
