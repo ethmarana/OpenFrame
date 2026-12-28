@@ -1,20 +1,158 @@
+import { useEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import { AbsoluteFill } from 'remotion';
+import {
+  Fog,
+  Mesh,
+  MeshBasicMaterial,
+  Vector3,
+  type DirectionalLight,
+  type HemisphereLight,
+  type PointLight,
+  type Scene,
+} from 'three';
 import type { Snapshot } from '../scene/evaluate';
+import { headOf } from './camera';
+import { Leaves } from './light/Leaves';
+import { moodOf, setups, treeless } from './light/moods';
+import { Pipeline } from './light/Pipeline';
+import { scenery } from './light/scenery';
+import { Sky } from './light/Sky';
+import './light/shadows';
 
-// Lights and post-processing that live inside the canvas.
-export function Light(_: { snapshot: Snapshot; frame: number }) {
-  return null;
+const SHADOW = 2048;
+const REACH = 13; // half the width of the area with shadows, in world units
+
+// Faces are drawn without lights, so tell them how bright the place is.
+function inkFaces(scene: Scene, level: number) {
+  scene.traverse((o) => {
+    const m = o instanceof Mesh ? o.material : null;
+    if (m instanceof MeshBasicMaterial && m.map && m.transparent && !m.toneMapped) m.color.setScalar(level);
+  });
 }
 
-const tint = { natural: null, warm: '#ffd9a8', cool: '#b4cdff', dim: '#6f749c' };
-// Color applied over the finished picture, below captions and labels.
-export function Grade({ snapshot }: { snapshot: Snapshot }) {
-  const { flash, beat } = snapshot;
-  const shade = beat.shot.mood ? null : tint[beat.shot.lighting];
+// All lights, the sky and the finished picture for one frame. The set of lights
+// never changes between moods, only their values, so no shader is rebuilt at a cut.
+export function Light({ snapshot }: { snapshot: Snapshot; frame: number }) {
+  const { shot } = snapshot.beat;
+  const mood = moodOf(shot);
+  const setup = setups[mood];
+  const ambient = useRef<HemisphereLight>(null);
+  const key = useRef<DirectionalLight>(null);
+  const fill = useRef<DirectionalLight>(null);
+  const rim = useRef<DirectionalLight>(null);
+  const lamp = useRef<PointLight>(null);
+  const pipeline = useMemo(() => new Pipeline(), []);
+  useEffect(() => () => pipeline.dispose(), [pipeline]);
+
+  // A positive priority hands drawing over to this component.
+  useFrame(({ gl, scene, camera }) => {
+    const sun = key.current!;
+    const heads = snapshot.subjects.map(headOf);
+    const middle = heads
+      .reduce((v, h) => v.add(new Vector3(...h.center)), new Vector3())
+      .multiplyScalar(1 / Math.max(1, heads.length));
+    if (!heads.length) middle.set(...snapshot.camera.target);
+    const size = Math.max(1, ...snapshot.subjects.map((s) => s.scale));
+
+    scenery.windows.value = setup.windows;
+    scenery.neon.value = setup.neon;
+    scenery.drain.value = setup.drain;
+    inkFaces(scene, setup.ink);
+
+    ambient.current!.color.set(setup.ambient.sky);
+    ambient.current!.groundColor.set(setup.ambient.ground);
+    ambient.current!.intensity = setup.ambient.power;
+
+    // Shadows follow the subject in whole shadow pixels, so edges never crawl.
+    const reach = REACH * (size > 2 ? 2 : 1);
+    const way = new Vector3(...setup.key.from).normalize();
+    const right = new Vector3(0, 1, 0).cross(way).normalize();
+    const up = way.clone().cross(right);
+    const step = (2 * reach) / SHADOW;
+    const center = new Vector3(middle.x, 0, middle.z - 3);
+    const snap = (v: Vector3) => Math.round(center.dot(v) / step) * step;
+    const at = new Vector3().addScaledVector(right, snap(right)).addScaledVector(up, snap(up));
+    at.addScaledVector(way, center.dot(way));
+    sun.target.position.copy(at);
+    sun.target.updateMatrixWorld();
+    sun.position.copy(at).addScaledVector(way, 30);
+    sun.color.set(setup.key.color);
+    sun.intensity = setup.key.power;
+    sun.shadow.radius = setup.key.soft;
+    const box = sun.shadow.camera;
+    if (box.right !== reach) {
+      box.left = box.bottom = -reach;
+      box.right = box.top = reach;
+      box.updateProjectionMatrix();
+    }
+
+    // Fill and rim turn with the camera but stay level.
+    const back = new Vector3(0, 0, 1).applyQuaternion(camera.quaternion).setY(0).normalize();
+    const side = new Vector3(0, 1, 0).cross(back);
+    const place = (v: [number, number, number]) =>
+      new Vector3(0, v[1], 0).addScaledVector(side, v[0]).addScaledVector(back, v[2]);
+    for (const [light, s] of [
+      [fill.current!, setup.fill],
+      [rim.current!, setup.rim],
+    ] as const) {
+      light.position.copy(place(s.from)).multiplyScalar(10);
+      light.color.set(s.color);
+      light.intensity = s.power;
+    }
+    const lampAt = place(setup.lamp.at).multiplyScalar(size).setY(setup.lamp.at[1] * size).add(new Vector3(middle.x, 0, middle.z));
+    lamp.current!.position.copy(lampAt);
+    lamp.current!.color.set(setup.lamp.color);
+    lamp.current!.intensity = setup.lamp.power * size * size;
+
+    // Everyone the camera is on stays sharp; the rest falls out of focus.
+    const eye = camera.position;
+    const look = camera.getWorldDirection(new Vector3());
+    const depths = heads.length
+      ? heads.map((h) => new Vector3(...h.center).sub(eye).dot(look))
+      : [middle.clone().sub(eye).dot(look)];
+    const nearest = Math.max(0.5, Math.min(...depths) - 1.5 * size);
+    const farthest = Math.max(0.6, Math.max(...depths) + 0.7 * size);
+    // Haze starts behind the subject, however far back the camera stands.
+    if (scene.fog instanceof Fog) {
+      scene.fog.near = farthest + setup.fog.near;
+      scene.fog.far = farthest + setup.fog.far;
+    }
+    scene.updateMatrixWorld();
+    pipeline.render(gl, scene, camera, setup, {
+      near: nearest,
+      far: farthest,
+      lamp: lampAt,
+      // Wide groups need a wider pool.
+      reach: setup.lamp.reach && setup.lamp.reach * size + 0.5 * snapshot.camera.extra,
+      veilSide: way.dot(side),
+    });
+  }, 1);
+
   return (
     <>
-      {shade && <AbsoluteFill style={{ backgroundColor: shade, mixBlendMode: 'multiply' }} />}
-      {flash > 0 && <AbsoluteFill style={{ backgroundColor: 'white', opacity: 0.85 * flash }} />}
+      <Sky sky={setup.sky} />
+      <fog key={mood + shot.location} attach="fog" args={[setup.fog.color, setup.fog.near, setup.fog.far]} />
+      <hemisphereLight ref={ambient} />
+      <directionalLight
+        ref={key}
+        castShadow
+        shadow-mapSize={[SHADOW, SHADOW]}
+        shadow-camera-near={1}
+        shadow-camera-far={70}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.03}
+      />
+      <directionalLight ref={fill} />
+      <directionalLight ref={rim} />
+      <pointLight ref={lamp} decay={2} />
+      {setup.key.leaves && !treeless.has(shot.location) && <Leaves from={setup.key.from} />}
     </>
   );
+}
+
+// Laid over the finished picture, below captions and labels.
+export function Grade({ snapshot }: { snapshot: Snapshot }) {
+  const { flash } = snapshot;
+  return flash > 0 ? <AbsoluteFill style={{ backgroundColor: 'white', opacity: 0.85 * flash }} /> : null;
 }
