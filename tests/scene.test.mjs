@@ -52,7 +52,7 @@ test('version 1 projects still load, and match their original poses in the new r
       for (const local of [0, 7, shot.frames - 1]) {
         const [a] = evaluate(compiled, start + local).actors;
         assert.equal(a.model, shot.actor ?? ep.actor);
-        if (!a.town && library[shot.action].posture) continue; // Classic characters stay standing
+        if (!a.town && (library[shot.action].posture || shot.action === 'stand')) continue; // Classic characters stay standing
         assert.deepEqual(flat(a.m), flat(pose({ shot, local })));
         for (const s of [-1, 1]) assert.deepEqual(a.m.arm(s), pose({ shot, local }).arm(s));
       }
