@@ -3,6 +3,8 @@ import { isGait, library as moves, standOff, type ActionName } from '../animatio
 import { findCharacter, findProp, projectLibrary, statureOf } from '../library/registry.ts';
 import type { CharacterItem, PropItem } from '../library/schema.ts';
 import { actors as originals, FPS, smooth } from '../timeline.ts';
+import { tilesOf } from '../props/tiles.ts';
+import { PAN } from '../render/camera.ts';
 import type { Word } from '../audio/captions.ts';
 import { spotsOf } from '../places/registry.ts';
 import { bodyOf, deskAt, settle, spread, type Land } from './placement.ts';
@@ -30,6 +32,7 @@ export type Act = {
   desk?: number; // height of the table in front of a seat, at scale 1
   size?: number; // how large the character was on sitting down
   leads?: boolean;
+  on?: string; // the object sat or lain on
 };
 export type ActorTrack = {
   position: Track<Vec>;
@@ -52,6 +55,7 @@ export type CompiledShot = {
   timed: TimedEvent[];
   labelAt?: number;
   graphicsAt: number[]; // start frame of each entry in shot.graphics
+  quiet: number; // frame at which the last word ends; 0 when nobody speaks
   wants: number; // frames needed to finish every action at its natural pace
 };
 export type CompiledScene = {
@@ -159,6 +163,7 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
   const places = new Map<string, { at: Vec; facing: number }>(); // by location and character
   const looks = new Map<string, { scale: number; expression: Expression }>();
   const rests = new Map<string, Act>(); // who is sitting, kneeling or lying, by location and character
+  const chores = new Map<string, Act>(); // knitting goes on from shot to shot, like the seat it is done on
   // Tracks of everyone seen since the sentence began, and the frame they count from.
   const running = new Map<string, { track: ActorTrack; at: number }>();
   const kept = new Map<string, { track: ObjectTrack; at: number }>();
@@ -254,7 +259,11 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
       const moving = going?.position.segments.some((s) => s.end > 0);
       const resting = rests.get(shot.location + ':' + c.id);
       const acts = going?.acts ?? [];
-      if (stayed && resting && !acts.length) acts.push({ ...resting, start: -SETTLED, end: horizon });
+      if (stayed && resting && !acts.length) {
+        acts.push({ ...resting, start: -SETTLED, end: horizon });
+        const chore = chores.get(shot.location + ':' + c.id);
+        if (chore) acts.push({ ...chore, start: -SETTLED, end: horizon });
+      }
       else if (onSeat && !acts.length) acts.push(onSeat);
       const slot: Vec = [(i - (shot.characters.length - 1) / 2) * 2.1, 0, 0];
       actors.set(c.id, {
@@ -294,14 +303,21 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
       const { holder, at } = holdAt(object, f);
       return holder ? spot(holder, f) : at;
     };
-    for (const id of [shot.speaker, shot.camera.target].flat())
+    // Someone can also speak from a tile of a class on a screen.
+    const calling = (id: string) => project.objects.some((o) => objects.has(o.id) && tilesOf(o, props.get(o.id), { project, models })?.some((t) => t.id === id));
+    for (const id of [shot.speaker && !actors.has(shot.speaker) && calling(shot.speaker) ? undefined : shot.speaker, shot.camera.target].flat())
       if (id && ((!actors.has(id) && !objects.has(id)) || !spot(id, 0))) {
         complain(`${id} is not in this shot`);
         absent.push({ line, id });
       }
 
+    // Nobody just sits in a rocking chair.
+    function eased(e: SceneEvent): SceneEvent {
+      const rocks = e.do === 'act' && e.action === 'sit' && typeof e.target === 'string' && props.get(e.target)?.actions.includes('rock');
+      return rocks ? { ...e, action: 'rock' } : e;
+    }
     // Whoever sits down where they already are, as the shot opens, is seated by then.
-    for (const e of shot.events) {
+    for (const e of shot.events.map(eased)) {
       if (e.do !== 'act' || typeof e.at !== 'number' || e.at > 0.2 || !moves[e.action].seat || typeof e.target !== 'string') continue;
       const actor = actors.get(e.who);
       const object = project.objects.find((o) => o.id === e.target);
@@ -314,7 +330,7 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
       const step = standOff(e.action, height / size) * size;
       actor.position.initial = [at[0] + step * Math.sin(angle), mine[1], at[2] + step * Math.cos(angle)];
       actor.facing = track(angle);
-      actor.acts.push({ start: -SETTLED, end: horizon, action: e.action, seat: height, size });
+      actor.acts.push({ start: -SETTLED, end: horizon, action: e.action, seat: height, size, on: object.id });
     }
 
     const timed: TimedEvent[] = underway.map((t) => ({ ...t, start: t.start - base, end: t.end - base })).filter((t) => t.end > 0);
@@ -468,7 +484,8 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
     }
 
     // Apply one event and return the frame it completes, or null if it is impossible.
-    function apply(e: SceneEvent, f: number): number | null {
+    function apply(given: SceneEvent, f: number): number | null {
+      const e = eased(given);
       const fail = (text: string) => (complain(`${e.do} · ${text}`), null);
       if ('who' in e && !actors.has(e.who)) return fail(`${e.who} is not on stage`);
       // Events tied to the end move with it, so they must not push it further away.
@@ -536,7 +553,9 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
             const step = standOff(e.action, height / scale) * scale;
             const start = approach(e.who, [seat.at[0] + step * Math.sin(angle), floor, seat.at[2] + step * Math.cos(angle)], 0, f);
             turn(e.who, angle, start);
-            begin(e.who, start === f ? f : Math.min(limit, start + 5), { seat: height, size: scale });
+            // Already rocking in it: the chair keeps its swing.
+            if (e.action === 'rock' && object && actor.acts.findLast((a) => a.on && a.start < f)?.on === object.id) return until(span);
+            begin(e.who, start === f ? f : Math.min(limit, start + 5), { seat: height, size: scale, ...(object ? { on: object.id } : {}) });
             return until(start - f + span);
           }
           if (e.target && layer !== 'head') face(e.who, place!, f);
@@ -713,7 +732,7 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
     if (land)
       for (const [id, a] of actors)
         for (const act of a.acts) {
-          if (act.action !== 'sit' || !act.seat || !act.size) continue;
+          if ((act.action !== 'sit' && act.action !== 'rock') || !act.seat || !act.size) continue;
           const f = Math.max(0, act.start);
           const tables = project.objects.flatMap((object) => {
             const t = objects.get(object.id);
@@ -731,6 +750,9 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
       const body = a.acts.findLast((x) => moves[x.action].layer === 'body');
       if (body && moves[body.action].posture && body.end >= shot.frames) rests.set(shot.location + ':' + id, body);
       else rests.delete(shot.location + ':' + id);
+      const busy = a.acts.findLast((x) => moves[x.action].layer === 'upper');
+      if (busy?.action === 'knit' && busy.end >= shot.frames) chores.set(shot.location + ':' + id, busy);
+      else chores.delete(shot.location + ':' + id);
     }
     for (const [id, o] of objects) {
       const { holder, at, worn = false } = o.holds.at(-1)!;
@@ -750,9 +772,12 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
     for (const [id, track] of objects) kept.set(id, { track, at: base });
     underway = timed.map((t) => ({ ...t, start: t.start + base, end: t.end + base }));
     owed = base + Math.max(0, wants);
+    const quiet = said.length ? Math.max(0, Math.ceil(said.at(-1)!.e * FPS) - base) : shot.caption.trim() ? Math.round(shot.frames * 0.55) : 0;
+    // A slow turn begins when the words end, and rests on what it finds.
+    if (shot.camera.type === 'pan') wants = Math.max(wants, (said.length ? quiet : 0) + PAN + 36);
     // The last shot of a sentence waits for its actions; the ones before are cut on words.
     if (horizon > shot.frames) wants = 0;
-    return { shot, gone, since: base - opened, actors, objects, timed, labelAt, graphicsAt, wants };
+    return { shot, gone, since: base - opened, actors, objects, timed, labelAt, graphicsAt, quiet, wants };
   });
   return { project, models, props, shots, issues, failed, absent, notes };
 }

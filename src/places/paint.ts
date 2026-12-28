@@ -756,10 +756,23 @@ function paint(c: C, art: Print, w: number, h: number) {
       c.fillRect(0, 0, w, h);
       for (let i = 0; i < 11; i++) {
         c.fillStyle = r.pick(['#7fc7ff', '#ffd479', '#a5e08a', '#e58fb0', '#c8cfda']);
-        if (art.theme === 'code') c.fillRect(w * (0.06 + r.int(0, 3) * 0.05), h * (0.07 + i * 0.082), w * r.between(0.15, 0.6), h * 0.035);
-        else {
-          const tall = h * r.between(0.15, 0.7);
-          c.fillRect(w * (0.07 + i * 0.08), h * 0.88 - tall, w * 0.05, tall);
+        c.fillRect(w * (0.06 + r.int(0, 3) * 0.05), h * (0.07 + i * 0.082), w * r.between(0.15, 0.6), h * 0.035);
+      }
+      if (art.theme === 'chart') {
+        c.fillStyle = '#0c1526';
+        c.fillRect(0, 0, w, h);
+        c.fillStyle = '#223352';
+        for (let i = 1; i < 5; i++) c.fillRect(0, (h * i) / 5, w, Math.max(1, h * 0.006));
+        // Candles that follow on from each other, with wicks.
+        let price = r.between(0.4, 0.6);
+        for (let i = 0; i < 15; i++) {
+          const next = Math.min(0.84, Math.max(0.16, price + r.between(-0.13, 0.15))),
+            [top, low] = [1 - Math.max(price, next), 1 - Math.min(price, next)],
+            x = w * (0.04 + i * 0.0625);
+          c.fillStyle = next >= price ? '#2be39a' : '#ff5767';
+          c.fillRect(x, h * top, w * 0.04, Math.max(2, h * (low - top)));
+          c.fillRect(x + w * 0.016, h * (top - r.between(0.02, 0.07)), w * 0.008, h * (low - top + 0.1));
+          price = next;
         }
       }
     } else if (art.theme === 'game') {

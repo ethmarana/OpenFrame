@@ -7,6 +7,8 @@ import type { SceneCamera } from '../scene/schema.ts';
 export const VIEW = { fov: 36, aspect: 9 / 16 };
 
 // A character or object as the camera sees it, in world units.
+// The main screen of an object: its middle, size, and the way it faces. Pitch looks down.
+export type Panel = { center: Vec; size: [number, number]; yaw: number; pitch: number };
 export type Subject = {
   id: string;
   at: Vec; // floor under the feet, or the middle of an object's underside
@@ -20,7 +22,7 @@ export type Subject = {
   drift?: [x: number, z: number]; // how far bending or lying down carries the head from `at`
   // Set when the subject is an object. `pieces` are its parts, when one can see
   // through between them, as with a window frame.
-  object?: { size: Vec; holder?: string; pieces?: Box[] };
+  object?: { size: Vec; holder?: string; lit?: boolean; screen?: Panel; pieces?: Box[] };
   worn?: boolean; // on its holder's body rather than in their hand
 };
 export type Box = { min: Vec; max: Vec };
@@ -36,6 +38,7 @@ export type Shot = {
   scenery?: () => readonly Solid[];
   ceiling?: () => number; // how high the room is, asked for once per shot
   round?: boolean; // the place is complete on all sides, so any direction works
+  quiet?: number; // frame at which the last word of the shot ends
   storefront?: boolean; // show the shop above the character in wide shots
 };
 
@@ -101,12 +104,18 @@ export function personOf({ id, position, facing, scale, town, treadmill, m }: Po
 // `room` is the space an object takes up around its origin, before scaling.
 export function objectOf(
   id: string,
-  room: { min: Vec; max: Vec; size?: Vec },
+  room: { min: Vec; max: Vec; size?: Vec; screen?: Panel },
   { at, facing, scale }: { at: Vec; facing: number; scale: number },
   holder?: string,
 ): Subject {
   const base = [0, 1, 2].map((i) => (i === 1 ? room.min[1] : (room.min[i] + room.max[i]) / 2)) as Vec;
   const size = (room.size ?? sub(room.max, room.min)).map((v) => v * scale) as Vec;
+  const panel = room.screen && {
+    ...room.screen,
+    center: add(at, turned(room.screen.center, facing), scale),
+    size: room.screen.size.map((v) => v * scale) as [number, number],
+    yaw: room.screen.yaw + facing,
+  };
   return {
     id,
     at: add(at, turned(base, facing), scale),
@@ -116,7 +125,7 @@ export function objectOf(
     facing,
     tall: 0,
     hands: [],
-    object: holder ? { size, holder } : { size },
+    object: holder ? { size, holder, ...(room.screen ? { lit: true } : {}) } : { size, ...(panel ? { screen: panel } : {}) },
   };
 }
 
@@ -222,7 +231,9 @@ function pointsOf(s: Subject, kind: Kind): Point[] {
 // How each kind of shot looks: what must be in it, the lens, where on screen, the
 // tilt, and how far it creeps forward while it runs.
 type Style = { kind: Kind; fov: number; frame: Frame; pitch: number; creep: number; sway: number };
-const styles: Record<Exclude<SceneCamera, 'over-shoulder' | 'first-person'>, Style> = {
+// Solved by themselves, below.
+type Special = 'fly' | 'pan' | 'black';
+const styles: Record<Exclude<SceneCamera, 'over-shoulder' | 'first-person' | Special>, Style> = {
   wide: { kind: 'full', fov: 36, frame: { side: 0.9, top: 0.25, bottom: 0.88 }, pitch: 5, creep: 0.05, sway: 2 },
   push: { kind: 'medium', fov: 36, frame: { side: 0.92, top: 0.15, bottom: 0.88 }, pitch: 3, creep: 0.14, sway: 1 },
   close: { kind: 'bust', fov: 36, frame: { side: 0.95, top: 0.12, bottom: 0.76 }, pitch: 2, creep: 0.05, sway: 1.5 },
@@ -248,6 +259,7 @@ type Plan = {
   ids: string[]; // who is in focus, main one first
   hand?: number; // follow this hand instead of the body
   eyes?: { of: string; to?: string }; // first person
+  hide?: string[]; // people who would stand between the lens and a screen
 };
 const find = ({ people, objects }: Stage, id: string) =>
   people.find((s) => s.id === id) ?? objects.find((s) => s.id === id);
@@ -388,7 +400,7 @@ function plan(shot: Set): Plan & { awkward?: number } {
   const wanted = shot.targets.filter((id) => find(first, id) || find(shot.stage(when.at(-1)!), id));
   const ids = wanted.length ? wanted : first.people.map((s) => s.id);
   const limit = (shot.round ? 180 : 75) * deg;
-  let type = shot.type;
+  let type = shot.type as Exclude<SceneCamera, Special>;
 
   // Shots across to someone else need two parties.
   if (type === 'over-shoulder' || type === 'first-person') {
@@ -518,8 +530,10 @@ function plan(shot: Set): Plan & { awkward?: number } {
         return sub(from, eye);
       });
       const looks = [when[0], when[when.length >> 1], when.at(-1)!];
+      // Close up, half a face behind something is as bad as none.
+      const cheeks = (s: Stage) => (intimate ? seen(s).filter((x) => !x.object) : []).flatMap((x) => [-0.42, 0.42].map((k) => add(headOf(x).center, axes({ yaw, pitch: 0 }).right, k * x.scale)));
       const awkward =
-        looks.reduce((n, f, i) => n + trouble(shot, [f], (s) => ({ eye: add(at(s), drift[i]), seen: seen(s) })), 0) / looks.length;
+        looks.reduce((n, f, i) => n + trouble(shot, [f], (s) => ({ eye: add(at(s), drift[i]), seen: seen(s), spots: cheeks(s) })), 0) / looks.length;
       // Show as many faces as possible, and stand close when the shot is about them.
       const away = faces.reduce((n, a) => n + Math.max(0, Math.abs(wrap(yaw - a)) / deg - 50) / 40, 0) / faces.length;
       const cost =
@@ -573,6 +587,7 @@ function insert(shot: Set, when: number[], thing: string | undefined, person: st
   const lead = stages.flatMap((s) => seenAt(s) ?? []);
   const last = lead.at(-1);
   if (!last) return { ...style, yaw: 0, pitch: 0.2, distance: 4, aim: [0, 1, 0], follow: false, punch: 0, ids: [] };
+  if (last.object?.screen && !last.object.holder) return onScreen(shot, when, last, last.object.screen);
   const size: Vec = last.object?.size ?? [0.5, 0.5, 0.5];
   const held = lead.some((s) => s.object?.holder) || !last.object;
   const frame = Math.max(...size) > 1.2 ? { side: 0.92, top: 0.2, bottom: 0.8 } : style.frame;
@@ -583,14 +598,16 @@ function insert(shot: Set, when: number[], thing: string | undefined, person: st
   const changes = new Set(lead.map((s) => s.object?.holder)).size > 1;
   const flat = size[1] < 0.35 * Math.min(size[0], size[2]);
   const [, height] = spot(stages[0]);
-  const pitch = flat ? 58 : held ? 9 : height < 0.7 ? 26 : 14;
+  // Only its reader sees the screen of a phone, so look past their shoulder.
+  const reader = last.object?.lit && limit > 120 * deg ? find(stages.at(-1)!, last.object.holder!) : undefined;
+  const pitch = reader ? 40 : flat ? 58 : held ? 9 : height < 0.7 ? 26 : 14;
   // Loose objects face the audience unless they were turned; held ones face away from
   // their holder.
   const thin = !held && size[0] < 0.4 * size[2] ? 60 * deg : 0;
   // Something turned on purpose, such as a laptop towards its user, is seen from its
   // own front.
   const facing = mainFacing(lead);
-  const front = held ? facing + 14 * deg : thin || (shot.round && Math.abs(facing) > 0.1 ? facing - 16 * deg * Math.sign(facing) : -16 * deg);
+  const front = reader ? wrap(reader.facing + 180 * deg) : held ? facing + 14 * deg : thin || (shot.round && Math.abs(facing) > 0.1 ? facing - 16 * deg * Math.sign(facing) : -16 * deg);
   const points = (follow: boolean): Point[] =>
     framed.flatMap((s) => {
       const it = seenAt(s);
@@ -624,7 +641,7 @@ function insert(shot: Set, when: number[], thing: string | undefined, person: st
       const awkward = trouble(shot, [when[0], when.at(-1)!], (s) => ({
         eye: at(s),
         seen: thing ? [seenAt(s)].flatMap((x) => x ?? []) : [],
-        skip: [person],
+        skip: reader ? [] : [person],
         // Look at its edges too, so nothing covers half of it.
         spots: [-0.6, 0.6].flatMap((k) => [
           add(spot(s), right, k * Math.max(size[0], size[2])),
@@ -648,6 +665,30 @@ function insert(shot: Set, when: number[], thing: string | undefined, person: st
         };
     }
   return best!;
+}
+
+// Straight at a screen, closing in until it fills the width of the picture. Whoever
+// sits in front of it is left out, with the chair, as if the camera had moved in past them.
+function onScreen(shot: Set, when: number[], thing: Subject, { center, size: [w, h], yaw, pitch }: Panel): Plan {
+  const fov = 34;
+  const tall = Math.tan((fov * deg) / 2);
+  const distance = Math.max(w / (2 * tall * VIEW.aspect * 0.97), h / (2 * tall * 0.62));
+  const { back, up } = axes({ yaw, pitch });
+  // A little above the middle, which leaves room for the caption.
+  const aim = add(center, up, -0.1 * distance * tall);
+  const creep = shot.frames < 24 ? 0.06 : 0.3;
+  const hide = new Set<string>();
+  const corners = [[0, 0], [-0.47, -0.47], [0.47, -0.47], [-0.47, 0.47], [0.47, 0.47]].map(([x, y]) => add(add(center, axes({ yaw, pitch }).right, x * w), up, y * h));
+  for (const f of when) {
+    const { people, objects } = shot.stage(f);
+    for (const s of [...people, ...objects.filter((o) => o.id !== thing.id && !o.worn)])
+      for (const far of [distance, distance * (1 + creep)]) {
+        const eye = add(aim, back, far);
+        const room = s.object ? (s.object.pieces ?? [boxOf(s)]) : [bodyBox(s, 0.6), armBox(s, 0), armBox(s, 1)];
+        if (room.some((b) => inside(b, eye, 0.3) || corners.some((p) => blocks(b, eye, p)))) hide.add(s.id);
+      }
+  }
+  return { yaw, pitch, distance, aim, follow: false, fov, creep, sway: 0.8, punch: 0, ids: [thing.id], hide: [...hide] };
 }
 
 // Behind the first person's shoulder, with the second in the open half of the picture.
@@ -740,7 +781,118 @@ function smoothed(shot: Shot, f: number, read: (s: Stage) => Vec | undefined) {
   return list.length ? mean(list) : ([0, 0, 0] as Vec);
 }
 
-export function shoot(shot: Shot, f: number, shake = 0) {
+// A long level flight down the clearest line through the place, looking ahead and
+// a little toward the nearer row of buildings.
+const flights = new WeakMap<readonly Solid[], { from: Vec; to: Vec; side: number }>();
+const nothing: readonly Solid[] = [];
+function flightOf(all: readonly Solid[]) {
+  const known = flights.get(all);
+  if (known) return known;
+  const CLEAR = 0.7,
+    STEP = 0.5,
+    FAR = 24;
+  const within = (b: Solid) => Math.max(b.min[0], -b.max[0], b.min[2], -b.max[2]) < FAR + 14;
+  const boxes = bulk(all).filter(within),
+    walled = boxes.filter((b) => b.max[1] - b.min[1] > 2.4);
+  let best = { from: [0, 3.3, 6] as Vec, to: [0, 3.3, -2] as Vec, side: -1, score: -Infinity };
+  // Every seven and a half degrees, at three heights, on both sides of the middle.
+  for (let k = 0; k < 24; k++) {
+    const a = (k * 7.5 - 90) * deg;
+    const ahead: Vec = [Math.sin(a), 0, -Math.cos(a)],
+      out: Vec = [Math.cos(a), 0, Math.sin(a)];
+    for (const height of [3.3, 4.4]) {
+      const level = boxes.filter((b) => b.min[1] < height + CLEAR && b.max[1] > height - CLEAR);
+      for (let off = -5; off <= 5; off += 1) {
+        const at = (d: number) => add(add([0, height, 0], out, off), ahead, d);
+        const free = (d: number) => {
+          const p = at(d);
+          return !level.some((b) => inside(b, p, CLEAR));
+        };
+        if (!free(0)) continue;
+        let [near, far] = [0, 0];
+        while (far < FAR && free(far + STEP)) far += STEP;
+        while (near > -FAR && free(near - STEP)) near -= STEP;
+        const plain = far - near - Math.abs(off) * 0.4 - (height - 3.3);
+        if (plain + 14 <= best.score) continue;
+        // Buildings close by on a side make the flight worth watching.
+        const walls = [-1, 1].map((d) => {
+          let n = 0;
+          for (let s = near; s <= far; s += 4) {
+            const [p, q] = [at(s), add(at(s), out, d * 14)];
+            const tall = walled.filter((b) => blocks(b, p, q));
+            // Too near, a wall is all there is to see.
+            if (tall.some((b) => blocks(b, p, add(p, out, d * 4)))) n -= 1.5;
+            else if (tall.some((b) => b.max[1] - b.min[1] > 4)) n++;
+          }
+          return n / Math.max(1, (far - near) / 4);
+        });
+        const side = walls[0] > walls[1] ? -1 : 1;
+        const score = plain + 14 * (Math.max(...walls) + Math.min(0, ...walls));
+        if (score > best.score) best = { from: at(near), to: at(far), side, score };
+      }
+    }
+  }
+  flights.set(all, best);
+  return best;
+}
+function fly(shot: Shot, f: number) {
+  const { from, to, side } = flightOf(shot.scenery?.() ?? nothing);
+  const line = sub(to, from);
+  const length = Math.hypot(...line);
+  const ahead = line.map((v) => v / length) as Vec;
+  const right: Vec = [-ahead[2], 0, ahead[0]];
+  // About seven units a second, through the middle of the way.
+  const run = Math.min(length, (7 * shot.frames) / 30);
+  const u = f / Math.max(1, shot.frames - 1);
+  const d = (length - run) / 2 + run * u;
+  const position = add(add(from, ahead, d), [0, 0.12 * Math.sin(f / 21), 0]);
+  // The head turns slowly to the windows as they pass.
+  const turn = side * (28 + 16 * Math.sin((u - 0.25) * Math.PI)) * deg;
+  const target = add(add(add(position, ahead, 9 * Math.cos(turn)), right, 9 * Math.sin(turn)), [0, 0.25, 0]);
+  return { extra: 0, position, target, fov: 50, subjects: [] as Subject[], hide: [] as string[] };
+}
+
+// Holds on the first target while anyone speaks, then turns slowly to the last.
+export const PAN = 100; // frames a slow pan takes when there is time
+function pan(shot: Shot, f: number, shake: number): View {
+  const [from, to] = [shot.targets[0], shot.targets.at(-1)];
+  const now = shot.stage(0);
+  const kind = (id?: string): SceneCamera => (id && find(now, id)?.object ? 'insert' : 'push');
+  // Each half keeps its own plan, under its own stage.
+  const half = (id: string | undefined, key: 'a' | 'b') => shoot({ ...shot, type: kind(id), targets: id ? [id] : [], stage: twin(shot.stage, key) }, f, shake);
+  const a = half(from, 'a');
+  if (!to || to === from) return a;
+  const b = half(to, 'b');
+  const [start, end] = panTime(shot);
+  const u = clamp((f - start) / Math.max(1, end - start), 0, 1);
+  const w = u * u * u * (u * (6 * u - 15) + 10);
+  const mix = (p: Vec, q: Vec) => p.map((v, i) => v + (q[i] - v) * w) as Vec;
+  return {
+    extra: a.extra + (b.extra - a.extra) * w,
+    position: mix(a.position, b.position),
+    target: mix(a.target, b.target),
+    fov: a.fov + (b.fov - a.fov) * w,
+    subjects: w < 0.5 ? a.subjects : b.subjects,
+    hide: [],
+  };
+}
+export function panTime({ frames, quiet = 0 }: Pick<Shot, 'frames' | 'quiet'>): [start: number, end: number] {
+  const start = Math.min(quiet ? quiet + 6 : Math.round(frames * 0.12), Math.round(frames * 0.6));
+  const hold = Math.min(36, Math.round((frames - start) * 0.25));
+  return [start, Math.min(frames - 1 - hold, start + PAN * 1.4)];
+}
+const twins = new WeakMap<Shot['stage'], Record<string, Shot['stage']>>();
+function twin(stage: Shot['stage'], key: string) {
+  const known = twins.get(stage) ?? {};
+  twins.set(stage, known);
+  return (known[key] ??= (f) => stage(f));
+}
+
+type View = { extra: number; position: Vec; target: Vec; fov: number; subjects: Subject[]; hide: string[] };
+export function shoot(shot: Shot, f: number, shake = 0): View {
+  if (shot.type === 'fly') return fly(shot, f);
+  if (shot.type === 'pan') return pan(shot, f, shake);
+  if (shot.type === 'black') return shoot({ ...shot, type: 'wide' }, f, 0); // nothing is drawn
   const p = planOf(shot);
   const seconds = shot.frames / 30;
   const u = f / Math.max(1, shot.frames - 1);
@@ -806,6 +958,7 @@ export function shoot(shot: Shot, f: number, shake = 0) {
     fov,
     // Who the camera is on; the first is the point of focus.
     subjects: p.ids.flatMap((id) => find(now, id) ?? []),
+    hide: p.hide ?? [],
   };
 }
 

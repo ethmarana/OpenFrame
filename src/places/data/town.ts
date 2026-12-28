@@ -59,6 +59,12 @@ const trees = (list: [number, number, number, ('round' | 'tall')?, ('green' | 'f
   list.map(([x, z, height, kind = 'round', leaves = 'green'], i) => ({ part: 'tree', at: [x, 0, z], height, kind, leaves, seed: i }));
 const road = { part: 'road', width: 8, pavement: 3 } as const;
 const lawn = (x: number, z: number, w: number, d: number): PlacedInput => ({ part: 'floor', surface: 'grass', color: '#7fae4f', at: [x, 0, z], size: [w, d] });
+// A narrow street with pavements, flat on the lawn.
+const lane = (x: number, z: number, length: number, turn = 0): PlacedInput[] => [
+  { part: 'floor', surface: 'paving', color: '#c2bcb0', at: [x, 0.012, z], turn, size: [length, 7.8] },
+  { part: 'floor', surface: 'asphalt', color: '#7d858d', at: [x, 0.03, z], turn, size: [length, 5.2] },
+  ...(turn ? [] : [{ part: 'floor', surface: 'paint', color: '#e8e6de', at: [x - length / 2 + 2, 0.045, z], size: [1.7, 0.2], repeat: { count: Math.min(60, Math.floor(length / 4)), step: [4, 0, 0] } } as PlacedInput]),
+];
 const car = (x: number, z: number, turn: number, color: string, style: 'small' | 'van' | 'saloon' = 'small'): PlacedInput => ({ part: 'car', at: [x, -0.14, z], turn, color, style });
 
 export const town: SetInput = {
@@ -169,7 +175,13 @@ export const town: SetInput = {
       [-40.5, 12, 7, 'tall', 'green'], [-40.5, 36, 7.5, 'tall', 'fresh'], [46, 15, 8, 'round', 'fresh'], [46, 43, 8, 'round', 'green'], [-20, 66, 7.5, 'tall'], [10, 66, 8, 'tall', 'fresh'], [36, 66, 7.5, 'tall'],
     ]),
     // Behind the first rows: more roofs, woods and hills.
-    { part: 'tower', at: [-22, 0, -42] },
+    { part: 'tower', at: [-22, 0, -39] },
+    // Quiet streets between the rows, laid on the lawn, with trees along them.
+    ...lane(0, -23, 190), ...lane(0, -45.4, 170), ...lane(0, SOUTH + 25, 160), ...lane(-EAST - 24, 32, 74, 90),
+    ...[-23, -45.4, SOUTH + 25].flatMap((z, i): PlacedInput[] => [
+      { part: 'tree', at: [-66 + i * 5, 0.1, z - 3.4], height: 5.2, kind: 'tall', leaves: i % 2 ? 'fresh' : 'green', repeat: { count: 5, step: [31, 0, 0] }, seed: 30 + i },
+      { ...car(-30 + i * 23, z + 1.2, 180, ['#d8a02f', '#3f7396', '#b5432f'][i]), at: [-30 + i * 23, 0.01, z + 1.2] },
+    ]),
     ...row(-74, 78, north(-32), 5),
     ...row(-60, 66, north(-54), 8),
     ...row(-52, 60, (x) => ({ at: [x, 0, SOUTH + 36], turn: 180 }), 6),
@@ -187,7 +199,22 @@ export const town: SetInput = {
   ],
 };
 
+// The same streets with somebody at most windows, for flying past them.
+export const busyTown: SetInput = {
+  id: 'busy_town',
+  parts: town.parts.flatMap((p): PlacedInput[] => (p.part === 'house' ? [{ ...p, people: 0.78, lit: 0.95 }] : (p.part === 'post_sign' && p.text === 'MAPLE ROAD') || (p.part === 'tree' && p.at![1] === 0 && Math.abs(p.at![2] + 8.8) < 0.5) ? [] : [p])),
+};
+
 export const outdoors: PlaceInput[] = [
+  {
+    id: 'street_windows', name: 'Street, people at windows', about: 'The town street at dusk with people in the windows of the houses, lit by price charts on their screens. Made for the fly camera',
+    indoor: false, mood: 'lamp', haze: 3,
+    view: { set: 'busy_town', at: [-13, 0, -4.4], turn: -20, detail: 21, reach: 85 },
+    spots: [
+      { name: 'pavement_left', at: [-1.2, 0, 0], facing: 25 },
+      { name: 'pavement_right', at: [1.2, 0, 0], facing: -25 },
+    ],
+  },
   {
     id: 'street', name: 'Town street', about: 'A sunny town road with a striped crossing, houses with gardens and parked cars',
     indoor: false, mood: 'sunny', haze: 2.4,

@@ -12,14 +12,38 @@ type Wall = 'brick' | 'siding' | 'plaster' | 'stone';
 // How brightly one window is lit: some rooms are dark, and none match.
 const inside = (b: Builder, share: number) => (b.rand() < share ? shade(warm, b.rand.between(0.65, 1)) : dark);
 
+const skins = ['#f0c49c', '#8a5a3c', '#d9a273', '#6f4530', '#eec7a8', '#c98d62'];
+const hairs = ['#2c211f', '#6b4327', '#cdcad0', '#1d1a21', '#a2542a', '#d8b26a'];
+// Someone at home, up late in front of a wall of price charts. Drawn almost flat
+// against the pane, in the light of the screen.
+function occupant(b: Builder, w: number, h: number) {
+  const r = b.rand;
+  const [skin, hair, top] = [r.pick(skins), r.pick(hairs), r.pick(['#d9544d', '#3f7fae', '#e6b84c', '#5b9a68', '#7a5b93'])];
+  const [x, long, turn] = [r.between(-0.16, 0.16) * w, r.chance(0.4), r.between(-0.03, 0.03)];
+  const seed = r.int(0, 5);
+  b.box('lit', '#16304a', [w, h, 0.07], [0, 0, 0]);
+  b.print({ kind: 'screen', theme: 'chart', seed }, [w * 0.94, h * 0.5], [0, h * 0.72, 0.038], undefined, 'screen');
+  const k = Math.min(1, w / 1.35);
+  b.put([x, 0, 0.03], 0, () => {
+    b.box('lit', shade(top, 0.72), [0.86, 0.5, 0.05], [0, 0.02, 0], b.low ? {} : { bevel: 0.02 });
+    if (long) b.box('lit', shade(hair, 0.8), [0.68, 0.62, 0.03], [0, 0.42, 0]);
+    b.box('lit', shade(skin, 0.86), [0.54, 0.52, 0.07], [0, 0.5, 0], b.low ? {} : { bevel: 0.03 });
+    b.box('lit', shade(hair, 0.8), [0.62, 0.2, 0.09], [0, 0.93, 0], b.low ? {} : { bevel: 0.03 });
+    for (const s of sides) b.box('lit', shade(hair, 0.8), [0.07, 0.24, 0.085], [s * 0.28, 0.76, 0]);
+    for (const s of sides) b.box('paint', '#0d0a10', [0.055, 0.1, 0.01], [s * 0.11 + turn, 0.7, 0.04]);
+    b.box('paint', '#5a2a2a', [0.12, 0.025, 0.01], [turn, 0.6, 0.04]);
+  }, k);
+}
 // A window on an outside wall, with panes, sill and optional shutters.
-function pane(b: Builder, [w, h]: [number, number], at: Vec, look: { trim: string; light: string; shutters?: string; box?: boolean; lintel?: string }) {
+function pane(b: Builder, [w, h]: [number, number], at: Vec, look: { trim: string; light: string; people?: number; shutters?: string; box?: boolean; lintel?: string }) {
   b.put(at, 0, () => {
-    b.box('lit', look.light, [w, h, 0.06], [0, 0, 0]);
+    const someone = !b.far && look.people ? b.rand() < look.people : false;
+    if (someone) occupant(b, w, h);
+    else b.box('lit', look.light, [w, h, 0.06], [0, 0, 0]);
     if (b.far) return;
     if (b.low) {
       b.box('satin', look.trim, [w + 0.16, 0.12, 0.12], [0, -0.1, 0]);
-      b.box('satin', look.trim, [0.08, h, 0.09], [0, 0, 0.01]);
+      if (!someone) b.box('satin', look.trim, [0.08, h, 0.09], [0, 0, 0.01]);
       b.box('satin', look.trim, [w, 0.08, 0.09], [0, h * 0.5, 0.01]);
       if (look.shutters) for (const s of sides) b.box('satin', look.shutters, [w * 0.42, h, 0.06], [s * w * 0.73, 0, 0]);
       return;
@@ -27,8 +51,9 @@ function pane(b: Builder, [w, h]: [number, number], at: Vec, look: { trim: strin
     for (const s of sides) b.box('satin', look.trim, [0.12, h + 0.1, 0.14], [s * (w / 2), 0, 0.02]);
     b.box('satin', look.trim, [w + 0.12, 0.12, 0.14], [0, h, 0.02]);
     b.box('satin', look.trim, [w + 0.36, 0.13, 0.3], [0, -0.13, 0.08]);
-    for (const k of [1, 2]) b.box('satin', look.trim, [0.045, h, 0.09], [(k / 3 - 0.5) * w, 0, 0.01]);
-    for (const k of [1, 2, 3]) b.box('satin', look.trim, [w, k === 2 ? 0.09 : 0.045, 0.09], [0, (k / 4) * h, 0.01]);
+    if (someone) b.box('satin', look.trim, [w, 0.07, 0.1], [0, h * 0.66, 0.01]);
+    else for (const k of [1, 2]) b.box('satin', look.trim, [0.045, h, 0.09], [(k / 3 - 0.5) * w, 0, 0.01]);
+    if (!someone) for (const k of [1, 2, 3]) b.box('satin', look.trim, [w, k === 2 ? 0.09 : 0.045, 0.09], [0, (k / 4) * h, 0.01]);
     if (look.lintel) b.box('stone', look.lintel, [w + 0.5, 0.32, 0.12], [0, h + 0.1, 0]);
     if (look.shutters)
       for (const s of sides) {
@@ -119,7 +144,7 @@ function display(b: Builder, kind: string, w: number, x: number) {
 export const buildings = {
   house: part(
     'A town house facing +z: walls, windows, shutters, door, pitched roof and chimneys',
-    { width: length(9, 5, 24), depth: length(8, 4, 24), floors: count(2, 1, 4), wall: z.enum(['siding', 'brick', 'plaster', 'stone']).default('siding'), color: color('#a9b5a0'), base: z.enum(['brick', 'stone', 'same']).default('same'), baseColor: color('#a5694d'), trim: color('#f1ede2'), roof: color('#565560'), roofHeight: length(3.1, 0.6, 9), shutters: hex.optional(), door: color('#a02c33'), doorAt: z.enum(['left', 'middle', 'right']).default('middle'), porch: z.enum(['none', 'hood', 'portico']).default('hood'), chimneys: count(1, 0, 3), lit: z.number().min(0).max(1).default(0.7), boxes: flag(false), bay: flag(false), dormers: count(0, 0, 4) },
+    { width: length(9, 5, 24), depth: length(8, 4, 24), floors: count(2, 1, 4), wall: z.enum(['siding', 'brick', 'plaster', 'stone']).default('siding'), color: color('#a9b5a0'), base: z.enum(['brick', 'stone', 'same']).default('same'), baseColor: color('#a5694d'), trim: color('#f1ede2'), roof: color('#565560'), roofHeight: length(3.1, 0.6, 9), shutters: hex.optional(), door: color('#a02c33'), doorAt: z.enum(['left', 'middle', 'right']).default('middle'), porch: z.enum(['none', 'hood', 'portico']).default('hood'), chimneys: count(1, 0, 3), lit: z.number().min(0).max(1).default(0.7), people: z.number().min(0).max(1).default(0), boxes: flag(false), bay: flag(false), dormers: count(0, 0, 4) },
     (b, p) => {
       const { width: w, depth: d, trim } = p,
         s = 3.95,
@@ -150,19 +175,19 @@ export const buildings = {
               for (const k of seq(4)) b.box('satin', trim, [0.1, 1.95, 0.1], [x(i) + (k / 3 - 0.5) * (bw - 0.1), 1.2, 0.86]);
               for (const y of [1.15, 2.4, 3.1]) b.box('satin', trim, [bw + (y === 2.4 ? 0 : 0.14), 0.12, 1.06], [x(i), y, 0.4]);
               b.box('shingle', p.roof, [bw + 0.2, 0.14, 1.25], [x(i), 3.3, 0.42], { rot: [14, 0, 0] });
-            } else pane(b, [1.35, f ? 1.9 : 2.1], [x(i), f * s + 1.45, 0], { trim, light, shutters: p.shutters, box: p.boxes });
+            } else pane(b, [1.35, f ? 1.9 : 2.1], [x(i), f * s + 1.45, 0], { trim, light, people: p.people, shutters: p.shutters, box: p.boxes });
           }
         frontDoor(b, x(door), p.door, trim, p.porch, p.roof);
       });
       // Back and sides, so the house is whole from every direction.
       b.put([0, 0, -d / 2 - 0.02], 180, () => {
-        for (const f of seq(p.floors)) for (const i of seq(cols)) if (f || i) pane(b, [1.35, 1.8], [x(i), f * s + 1.45, 0], { trim, light: inside(b, p.lit) });
+        for (const f of seq(p.floors)) for (const i of seq(cols)) if (f || i) pane(b, [1.35, 1.8], [x(i), f * s + 1.45, 0], { trim, light: inside(b, p.lit), people: p.people });
         b.box('satin', trim, [1.7, 3.2, 0.12], [x(0), 0.2, 0]);
         b.box('satin', shade(p.door, 0.8), [1.4, 3, 0.16], [x(0), 0.2, 0]);
       });
       for (const e of sides)
         b.put([e * (w / 2 + 0.02), 0, 0], e * 90, () => {
-          for (const f of seq(p.floors)) for (const k of sides) pane(b, [1.15, 1.8], [k * d * 0.24, f * s + 1.45, 0], { trim, light: inside(b, p.lit) });
+          for (const f of seq(p.floors)) for (const k of sides) pane(b, [1.15, 1.8], [k * d * 0.24, f * s + 1.45, 0], { trim, light: inside(b, p.lit), people: p.people });
           if (b.low) return;
           b.tube('satin', trim, [0.5, 0.5, 0.1], [0, h + p.roofHeight * 0.42, 0], { rot: [90, 0, 0], seg: 20 });
           b.tube('glaze', '#ffffff', [0.38, 0.38, 0.12], [0, h + p.roofHeight * 0.42, 0.01], { rot: [90, 0, 0], seg: 20 });
@@ -171,7 +196,7 @@ export const buildings = {
         const dx = (i + 0.5 - p.dormers / 2) * (w / p.dormers),
           y = h + p.roofHeight * 0.22;
         b.box(p.wall, p.color, [1.7, 1.5, 2.2], [dx, y, d / 2 - 1.5]);
-        pane(b, [1.05, 1.1], [dx, y + 0.25, d / 2 - 0.38], { trim, light: inside(b, p.lit) });
+        pane(b, [1.05, 1.1], [dx, y + 0.25, d / 2 - 0.38], { trim, light: inside(b, p.lit), people: p.people });
         b.put([dx, y + 1.5, d / 2 - 1.5], 90, () => {
           b.gable(p.wall, p.color, [2.2, 0.8, 1.7], [0, 0, 0]);
           for (const k of sides) b.beam('shingle', p.roof, [0, -0.1, k * 1.05], [0, 0.9, 0], 2.6, 0.12);

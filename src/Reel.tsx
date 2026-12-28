@@ -37,6 +37,8 @@ export function Reel(
   const open = word
     ? Math.sin((Math.PI * (now - word.s)) / (word.e - word.s)) * (0.74 - 0.26 * Math.cos(36 * now))
     : 0;
+  // The canvas stays mounted, so the preview does not rebuild the scene afterwards.
+  const black = shot.camera.type === 'black';
   return (
     <AbsoluteFill>
       <ThreeCanvas
@@ -54,7 +56,7 @@ export function Reel(
         <Stage snapshot={snapshot} open={open} />
       </ThreeCanvas>
       <Grade snapshot={snapshot} />
-      <Captions scene={scene} snapshot={snapshot} words={words} style={audio?.captions} />
+      {black ? <AbsoluteFill style={{ backgroundColor: '#000000' }} /> : <Captions scene={scene} snapshot={snapshot} words={words} style={audio?.captions} />}
       {source && <Html5Audio src={source} />}
       {voice && <Audio src={staticFile(voice)} />}
     </AbsoluteFill>

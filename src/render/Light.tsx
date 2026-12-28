@@ -19,8 +19,8 @@ import { seq } from '../scenes/shared';
 import { aimKey, levelAxes, pointsOf } from './light/aim';
 import { Footing } from './light/Footing';
 import { Leaves } from './light/Leaves';
-import { moodOf, setups, treeless } from './light/moods';
-import { nearest, practicals as builtIn, SHINING, type Practical } from './light/practicals';
+import { moodOf, setupOf, setups, treeless } from './light/moods';
+import { glowOf, nearest, practicals as builtIn, SHINING, type Practical } from './light/practicals';
 import { Pipeline } from './light/Pipeline';
 import { scenery } from './light/scenery';
 import { practicalsOf } from '../places/registry';
@@ -54,7 +54,7 @@ export function Light({ snapshot, scene: story, practicals }: Props) {
   const sources = practicals ?? (place ? practicalsOf(place) : builtIn[shot.location]) ?? none;
   const haze = place?.haze ?? 1;
   const mood = moodOf(shot, place?.mood);
-  const setup = setups[mood];
+  const setup = setupOf(mood, place?.indoor);
   const { start } = snapshot.beat;
   const first = useMemo(() => story && evaluate(story, start), [story, start]);
   const way = useMemo(() => aimKey(first ?? snapshot, setup, sources), [first ?? snapshot, setup, sources]);
@@ -85,7 +85,8 @@ export function Light({ snapshot, scene: story, practicals }: Props) {
     ambient.current!.intensity = setup.ambient.power;
 
     const { back, side } = levelAxes(snapshot);
-    const near = nearest(sources, [middle.x, middle.y, middle.z]);
+    const screens = snapshot.objects.flatMap((o) => glowOf(o.item?.model.type === 'parts' ? o.item.model.parts : [], o.at, o.facing, o.scale) ?? []);
+    const near = [...screens.slice(0, 2), ...nearest(sources, [middle.x, middle.y, middle.z])].slice(0, SHINING);
 
     // Shadows follow the subject in whole shadow pixels, so edges never crawl.
     const reach = REACH * (size > 2 ? 2 : 1);

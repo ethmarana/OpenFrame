@@ -1,10 +1,12 @@
 import { gaitOf } from '../animation/gaits.ts';
-import { library, type ActionName } from '../animation/library.ts';
+import { library, rocking, type ActionName } from '../animation/library.ts';
 import { perform, type Act } from '../animation/Movement.ts';
 import { fromTorso, mix, turnX, turnY, turnZ } from '../animation/rig.ts';
-import { headBoxes, objectOf, personOf, shoot, solids, type Shot } from '../render/camera.ts';
+import { headBoxes, objectOf, personOf, shoot, solids, type Panel, type Shot } from '../render/camera.ts';
 import { boundsOf } from '../library/registry.ts';
-import type { CharacterItem, PropItem } from '../library/schema.ts';
+import type { CharacterItem, PropItem, ScreenKind } from '../library/schema.ts';
+import { tilesOf } from '../props/tiles.ts';
+import type { Tile } from '../props/screens.ts';
 import { laid, layOf, liesFlat, openOf, piecesOf, roomOfPieces } from './shape.ts';
 import { fitOf, HEAD_AT, type Worn } from './wear.ts';
 import { raisedBy } from '../places/stage.ts';
@@ -89,7 +91,11 @@ function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, sc
     const base = holder ? outside([-0.6, 1.3, 0.6], standing(holder, at)) : hold.at;
     const thing = project.objects.find((o) => o.id === target)!;
     const [w, h, d] = sized(thing, at);
-    if (action === 'type') return [base[0], base[1] + 0.05, base[2]];
+    if (action === 'type') {
+      // A desk has its keyboard on top.
+      const item = props.get(thing.id);
+      return h > 0.9 && item?.attach.top ? outside(item.attach.top, { at: base, facing: radians(thing.facing), scale: numberAt(object.scale, at) }) : [base[0], base[1] + 0.05, base[2]];
+    }
     if (action !== 'push' && action !== 'pull') return [base[0], base[1] + h / 2, base[2]];
     // The near side of something big, at a height the hands reach.
     const far = Math.hypot(base[0] - from.at[0], base[2] - from.at[2]) || 1;
@@ -156,13 +162,42 @@ const inTown = ({ project, models }: CompiledScene, id: string) => {
 };
 
 // What to draw for an object: its own parts, or a prop from the library.
-// `lay` moves it to its place after turning it onto its back.
-type Shown = { parts?: SceneObject['parts']; item?: PropItem; text?: string; scale: number; lay?: Vec };
+type Shown = { parts?: SceneObject['parts']; item?: PropItem; text?: string; screen?: ScreenKind; tiles?: Tile[]; grown?: number; scale: number; lay?: Vec }; // `lay` moves it to its place after turning it onto its back
+// How far a piece of knitting has come: it starts with the first stitch and is done after half a minute.
+const starts = new WeakMap<CompiledScene, number>();
+function knitted(scene: CompiledScene, frame: number) {
+  let first = starts.get(scene);
+  if (first === undefined) {
+    let at = 0;
+    first = Infinity;
+    for (const { shot, actors } of scene.shots) {
+      if ([...actors.values()].some((a) => a.acts.some((x) => x.action === 'knit'))) first = Math.min(first, at);
+      at += shot.frames;
+    }
+    starts.set(scene, first);
+  }
+  return first === Infinity ? 0.5 : clamp((frame - first) / 900);
+}
+// How far a rocking chair has tipped under whoever sits in it.
+function tipped(id: string, { actors, since }: CompiledShot, f: number) {
+  for (const { acts } of actors.values()) {
+    const now = acts.findLast((a) => library[a.action].layer === 'body' && a.start <= f);
+    if (now?.action === 'rock' && f < now.end && acts.findLast((a) => a.on && a.start <= f)?.on === id) return rocking(f - now.start, (since + f) / 30);
+  }
+  return 0;
+}
 // The room it takes up around its origin. Model files are stood on it.
-function roomOf({ parts = [], item, lay }: Omit<Shown, 'scale'>): { min: Vec; max: Vec; size?: Vec } {
+type Room = { min: Vec; max: Vec; size?: Vec; screen?: Panel };
+function screenOf(list: readonly Pick<NonNullable<SceneObject['parts']>[number], 'at' | 'size' | 'turn' | 'screen'>[]): Panel | undefined {
+  const p = list.find((x) => x.screen);
+  if (!p) return undefined;
+  const [pitch, yaw] = (p.turn ?? [0, 0]).map((d) => radians(d));
+  return { center: [p.at[0], p.at[1] + p.size[1] / 2, p.at[2] + p.size[2] / 2], size: [p.size[0], p.size[1]], yaw, pitch: -pitch };
+}
+function roomOf({ parts = [], item, lay }: Omit<Shown, 'scale'>): Room {
   if (lay) return roomOfPieces(laid(piecesOf(parts, item)));
   const list = item?.model.type === 'parts' ? item.model.parts : parts;
-  if (list.length) return { ...boundsOf(list), size: item?.size };
+  if (list.length) return { ...boundsOf(list), size: item?.size, screen: screenOf(list) };
   const [w, h, d] = item?.size ?? [1, 1, 1];
   return { min: [-w / 2, 0, -d / 2], max: [w / 2, h, d / 2] };
 }
@@ -173,11 +208,11 @@ function extent(o: Shown): Vec {
 }
 
 // Who and what is on stage at one frame of a shot.
-function staged(scene: CompiledScene, compiled: CompiledShot, f: number) {
+function staged(scene: CompiledScene, compiled: CompiledShot, f: number, frame = 0) {
   const { project, models, props } = scene;
   const { shot } = compiled;
   const looks = new Map(project.cast.map((c) => [c.id, c]));
-  const shown = (o: SceneObject, scale: number): Shown => ({ parts: o.parts, item: props.get(o.id), text: o.text, scale });
+  const shown = (o: SceneObject, scale: number): Shown => ({ parts: o.parts, item: props.get(o.id), text: o.text, screen: o.screen, tiles: tilesOf(o, props.get(o.id), scene), grown: knitted(scene, frame), scale });
   const held = (id: string, worn = false) =>
     project.objects.flatMap((o) => {
       const t = compiled.objects.get(o.id);
@@ -216,7 +251,7 @@ function staged(scene: CompiledScene, compiled: CompiledShot, f: number) {
     const flying = thrown && f < thrown.until;
     const item = props.get(o.id);
     const lay = !flying && liesFlat(item) ? layOf(roomOfPieces(piecesOf(o.parts, item))) : undefined;
-    const thing = { id: o.id, at, facing: radians(o.facing), ...shown(o, numberAt(t.scale, f)), ...(lay ? { lay } : {}) };
+    const thing = { id: o.id, at, facing: radians(o.facing), tip: tipped(o.id, compiled, f), ...shown(o, numberAt(t.scale, f)), ...(lay ? { lay } : {}) };
     const thrower = thrown && f < thrown.until && (compiled.actors.get(thrown.by) ?? compiled.gone.actors.get(thrown.by));
     if (!thrower) return [thing];
     // In the air: from where the hand was when it let go.
@@ -292,7 +327,7 @@ export function evaluate(scene: CompiledScene, frame: number) {
   const beat = locate(project.shots, frame);
   const compiled = shots[beat.index];
   const { shot, local: f } = beat;
-  const { actors, objects } = staged(scene, compiled, f);
+  const { actors, objects } = staged(scene, compiled, f, frame);
   const stage = viewOf(scene, compiled);
   const strength = (kind: 'flash' | 'shake') =>
     Math.max(
@@ -301,11 +336,12 @@ export function evaluate(scene: CompiledScene, frame: number) {
         event.do === 'effect' && event.effect === kind && f >= start ? 1 - (f - start) / (end - start) : 0,
       ),
     );
-  const { subjects, ...camera } = shoot(
+  const { subjects, hide, ...camera } = shoot(
     {
       type: shot.camera.type,
       targets: [shot.camera.target ?? []].flat(),
       frames: shot.frames,
+      quiet: compiled.quiet,
       stage,
       scenery: () => (shot.place ? stageOf(shot.place).solids : (solids[shot.location] ?? [])),
       ceiling: () => {
@@ -320,15 +356,16 @@ export function evaluate(scene: CompiledScene, frame: number) {
     strength('shake'),
   );
   return {
+    frame,
     beat,
-    actors,
-    objects,
+    actors: hide.length ? actors.filter((a) => !hide.includes(a.id)) : actors,
+    objects: hide.length ? objects.filter((o) => !hide.includes(o.id)) : objects,
     labelAt: compiled.labelAt,
     graphicsAt: compiled.graphicsAt,
     flash: strength('flash'),
     camera,
     subjects, // who the camera is on; the first is the point of focus
-    heads: headBoxes(camera, stage(f).people),
+    heads: headBoxes(camera, stage(f).people.filter((p) => !hide.includes(p.id))),
   };
 }
 export type Snapshot = ReturnType<typeof evaluate>;

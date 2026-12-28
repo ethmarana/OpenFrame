@@ -46,6 +46,10 @@ const curves = {
   police: [[0.67, 0], [0.67, 0.16], [0.86, 0.3], [0.87, 0.345], [0.82, 0.38], [0.5, 0.43], [0.0001, 0.44]] as [number, number][],
   sunhat: [[1.12, -0.04], [1.1, 0], [0.92, 0.035], [0.74, 0.03], [0.72, 0.2], [0.67, 0.34], [0.52, 0.4], [0.0001, 0.42]] as [number, number][],
 };
+const shell = domed(0.71, 0.47, 0.56);
+// The raised ribs that run from front to back over a hard hat.
+const rib = new CatmullRomCurve3([...shell.map(([x, y]) => new Vector3(0, y, x)), ...shell.slice(0, -1).reverse().map(([x, y]) => new Vector3(0, y, -x))]);
+const rim: [number, number][] = [[0.69, 0.05], [0.71, 0.03], [0.79, 0.012], [0.8, -0.006], [0.79, -0.022], [0.69, -0.012]];
 const band = new CatmullRomCurve3(Array.from({ length: 25 }, (_, i) => new Vector3(...arch(i / 24, 0.12, 0.02 + 0.115 * Math.min(1, 6 * Math.min(i, 24 - i) / 24)))));
 const seam = new CatmullRomCurve3(curves.cap.map(([x, y]) => new Vector3(0, y + 0.002, x + 0.002)));
 const seams = [0.52, 1.57, 2.62, 3.67, 4.71, 5.76];
@@ -149,6 +153,24 @@ export function Headwear({ hat }: { hat: NonNullable<Look['headwear']> }) {
           <meshStandardMaterial color="#1b1c22" roughness={0.22} />
         </mesh>
         <Shape points={starPoints} depth={0.03} at={[0, 0.2, 0.735]} turn={[0.45, 0, 0]} color={trim} />
+      </Lathe>
+    );
+  if (kind === 'hardhat')
+    return (
+      <Lathe points={shell} color={color} position={[0, 0.29, -0.01]} rotation={[-0.07, 0, 0]}>
+        <Lathe points={rim} color={color} />
+        {/* The peak is a flat shell that reaches forward from the rim. */}
+        <mesh castShadow receiveShadow position={[0, 0.0, 0.42]} rotation={[0.1, 0, 0]} scale={[0.66, 0.035, 0.6]}>
+          <sphereGeometry args={[1, 40, 12]} />
+          <meshStandardMaterial color={color} roughness={0.4} />
+        </mesh>
+        {[-0.17, 0, 0.17].map((x) => (
+          <mesh key={x} castShadow position={[x, x ? -0.012 : 0.004, 0]} scale={[1, 1, x ? 0.97 : 1]}>
+            <tubeGeometry args={[rib, 48, x ? 0.032 : 0.05, 8]} />
+            <meshStandardMaterial color={color} roughness={0.4} />
+          </mesh>
+        ))}
+        <B at={[0, 0.17, 0.735]} turn={[-0.2, 0, 0]} size={[0.24, 0.15, 0.03]} radius={0.012} color={trim} />
       </Lathe>
     );
   if (kind === 'sunhat')
