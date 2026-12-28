@@ -309,7 +309,7 @@ function trouble(shot: Set, when: number[], place: (s: Stage) => { eye: Vec; see
       ...stage.people
         .filter((s) => !ids.has(s.id))
         .flatMap((s) => (holders.has(s.id) ? [bodyBox(s, 0.45), armBox(s, 1)] : [bodyBox(s, 0.6), armBox(s, 0), armBox(s, 1)])),
-      ...stage.objects.filter((s) => !ids.has(s.id)).flatMap((s) => s.object!.pieces ?? [boxOf(s)]),
+      ...stage.objects.filter((s) => !ids.has(s.id) && !s.worn).flatMap((s) => s.object!.pieces ?? [boxOf(s)]),
     ];
     const all = [...others, ...seen.map((s) => s.object ? boxOf(s) : bodyBox(s, 0.6))];
     const lines = [
@@ -584,9 +584,13 @@ function insert(shot: Set, when: number[], thing: string | undefined, person: st
   const flat = size[1] < 0.35 * Math.min(size[0], size[2]);
   const [, height] = spot(stages[0]);
   const pitch = flat ? 58 : held ? 9 : height < 0.7 ? 26 : 14;
-  // Loose objects face the audience; held ones face away from their holder.
+  // Loose objects face the audience unless they were turned; held ones face away from
+  // their holder.
   const thin = !held && size[0] < 0.4 * size[2] ? 60 * deg : 0;
-  const front = held ? mainFacing(lead) + 14 * deg : thin || -16 * deg;
+  // Something turned on purpose, such as a laptop towards its user, is seen from its
+  // own front.
+  const facing = mainFacing(lead);
+  const front = held ? facing + 14 * deg : thin || (shot.round && Math.abs(facing) > 0.1 ? facing - 16 * deg * Math.sign(facing) : -16 * deg);
   const points = (follow: boolean): Point[] =>
     framed.flatMap((s) => {
       const it = seenAt(s);
@@ -605,7 +609,7 @@ function insert(shot: Set, when: number[], thing: string | undefined, person: st
   const [still, moving] = [points(false), points(true)];
   let best: (Plan & { cost: number }) | undefined;
   for (const turn of [0, 18, -18, 36, -36, 58, -58, 85, -85])
-    for (const tilt of [0, 14, 30]) {
+    for (const tilt of [0, 14, 30, 44]) {
       const yaw = clamp(front, -limit, limit) + turn * deg;
       if (Math.abs(wrap(yaw)) > limit + 1e-6) continue;
       const aimed = { yaw, pitch: Math.min(78, pitch + tilt) * deg };
