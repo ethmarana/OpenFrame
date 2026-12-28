@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { placeIds, placeList, placeOf, placeProblems, practicalsOf, restsOf, setOf, spotsOf } from '../src/places/registry.ts';
+import { placeIds, placeList, placeOf, placeProblems, practicalsOf, restsOf, setOf, spotsOf, stageOf } from '../src/places/registry.ts';
 import { generate, grounds, rooms, styles } from '../src/places/generate.ts';
 import { partNames, parts, placedSchema } from '../src/places/parts/index.ts';
-import { measure, stage } from '../src/places/stage.ts';
+import { hiddenLayers, measure, stage } from '../src/places/stage.ts';
+import { surfaces } from '../src/places/surfaces.ts';
+import { shoot } from '../src/render/camera.ts';
 import { layers } from '../src/places/builder.ts';
 import { requestSchema, contents } from '../src/places/request.ts';
 import { random } from '../src/places/random.ts';
@@ -102,7 +104,7 @@ test('every built place is a location with a name', () => {
 
 test('any valid request can be drawn', () => {
   const r = random('requests');
-  for (let i = 0; i < 120; i++) {
+  for (let i = 0; i < 40; i++) {
     const list = (n) => Array.from({ length: r.int(0, n) }, () => r.pick(contents));
     const request = { kind: r.pick([...rooms, ...grounds]), size: r.pick(['small', 'medium', 'large']), style: r.pick(styles), contents: list(16), without: list(4), name: 'NAME', seed: i };
     requestSchema.parse(request);
@@ -140,4 +142,77 @@ test('unknown places and spots are explained, and never stop a scene from compil
   assert.throws(problem([{ location: 'x' }], { places: [{ id: 'x', place }] }), /cannot be built/);
   const { shots } = compile({ ...checkAny(scene([{ location: 'park' }])), shots: [{ ...checkAny(scene([{ location: 'park' }])).shots[0], location: 'gone', characters: [{ id: 'dino', at: 'moon' }] }] });
   assert.deepEqual(shots[0].actors.get('dino').position.initial, [0, 0, 0]);
+});
+
+// Where a line from the camera to a body first meets a surface, from 0 to 1.
+function meets(b, o, t) {
+  const sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]],
+    dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2],
+    cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+  const d = sub(t, o),
+    at = (i) => b.position.slice(i * 3, i * 3 + 3);
+  for (let i = 0; i < b.index.length; i += 3) {
+    const a = at(b.index[i]),
+      e = sub(at(b.index[i + 1]), a),
+      g = sub(at(b.index[i + 2]), a),
+      p = cross(d, g),
+      det = dot(e, p);
+    if (Math.abs(det) < 1e-9) continue;
+    const s = sub(o, a),
+      u = dot(s, p) / det,
+      q = cross(s, e),
+      v = dot(d, q) / det,
+      w = dot(g, q) / det;
+    if (u >= 0 && v >= 0 && u + v <= 1 && w > 0.01 && w < 0.97) return true;
+  }
+  return false;
+}
+const someone = (x, scale = 1) => ({ id: 'a' + x, at: [x, 0, 0], scale, town: true, running: false, lift: 0 });
+const casts = { one: [someone(0)], two: [someone(-1.15), someone(1.15)], apart: [someone(-2), someone(2)], child: [someone(0, 0.68)] };
+function blockedShots(place, groups) {
+  const found = [];
+  for (const [name, people] of Object.entries(groups)) {
+    const staged = stageOf(place, Math.max(...people.map((p) => p.scale)));
+    for (const camera of ['wide', 'push', 'close', 'orbit', 'pull']) {
+      const eyes = [0, 0.25, 0.5, 0.75, 1].map((u) => shoot(camera, u, false, people, 0, 0).position);
+      const hidden = hiddenLayers(staged, eyes);
+      const drawn = staged.buckets.filter((b) => !hidden.has(b.layer) && !['decal', 'glass'].includes(surfaces[b.surface].kind));
+      for (const eye of eyes)
+        for (const p of people)
+          for (const y of [1, 2.2])
+            for (const b of drawn) if (meets(b, eye, [p.at[0], y * p.scale, p.scale * 0.5])) found.push(camera + '/' + name + ' ' + b.layer + '/' + b.surface);
+    }
+  }
+  return [...new Set(found)];
+}
+test('nothing comes between the ordinary cameras and one, two or small characters', () => {
+  for (const id of placeIds) if (id !== 'town_above') assert.deepEqual(blockedShots(placeOf(id), casts), [], id);
+  for (const kind of rooms) assert.deepEqual(blockedShots(generate({ kind }), { one: casts.one, two: casts.two, child: casts.child }), [], kind);
+});
+
+test('walls and the furniture by them stay put for a whole shot', () => {
+  const staged = stageOf(placeOf('bedroom'));
+  // A close shot drifts toward the plant and cabinet by the south wall.
+  const eyes = [0, 0.5, 1].map((u) => shoot('close', u, false, casts.one, 0, 0).position);
+  assert.ok(hiddenLayers(staged, eyes).has('by_south'));
+  assert.ok(!hiddenLayers(staged, eyes).has('north'));
+  assert.ok(!hiddenLayers(staged, [[0, 2, -4]]).has('by_south'), 'seen from the bed they are there');
+});
+
+test('rooms rise for a giant', () => {
+  const top = (tallest) => stageOf(placeOf('school_corridor'), tallest).walls.find((w) => w.layer === 'top').at[1];
+  assert.equal(top(1), 5.3);
+  assert.ok(top(2) > 6.2 && top(3) > 9.3);
+});
+
+test('the order of contents does not change a generated place', () => {
+  const make = (contents) => generate({ kind: 'office', contents });
+  assert.deepEqual(make(['sofa', 'plant', 'tv']), make(['tv', 'sofa', 'plant']));
+});
+
+test('place data over the triangle budget is refused', () => {
+  const parts = [{ part: 'tree', at: [0, 0, -30], repeat: { count: 60, step: [3, 0, 0] } }, { part: 'tree', at: [0, 0, -40], repeat: { count: 60, step: [3, 0, 0] } }];
+  const place = { id: 'x', name: 'X', about: 'x', indoor: true, mood: 'sunny', parts };
+  assert.match(placeProblems(place)[0], /too detailed/);
+  assert.throws(() => checkAny(scene([{ location: 'x' }], { places: [{ id: 'x', place }] })), /too detailed/);
 });

@@ -1,5 +1,5 @@
 import { places as built, sets as shared } from './data/index.ts';
-import { stage, type Staged } from './stage.ts';
+import { BUDGET, intrudes, raise, stage, type Staged } from './stage.ts';
 import { placeSchema, setSchema, type Place, type PlaceInput, type PlaceSet } from './schema.ts';
 
 // Built places by id. Free of React, so the director, tests and exporter can use it.
@@ -22,7 +22,12 @@ export function placeProblems(input: unknown): string[] {
   const place = parsed.data,
     problems: string[] = [];
   if (place.view && !sets.has(place.view.set)) return ['view.set: unknown set ' + place.view.set];
-  const staged = stage(place, place.view && sets.get(place.view.set));
+  let staged: Staged;
+  try {
+    staged = stage(place, place.view && sets.get(place.view.set), BUDGET);
+  } catch (error) {
+    return [error instanceof Error ? error.message : String(error)];
+  }
   const names = [...staged.spots, ...staged.rests].map((s) => s.name);
   for (const [list, what] of [
     [staged.spots, 'spot'],
@@ -41,19 +46,18 @@ export function placeProblems(input: unknown): string[] {
   }
   return problems;
 }
-// Characters act here, so nothing taller than a rug may stand in it.
-export function intrudes({ min, max }: Staged['solids'][number]) {
-  return max[1] > 0.25 && min[1] < 2.9 && min[0] < 2.6 && max[0] > -2.6 && min[2] < 1 && max[2] > -2.6;
-}
-
 const staged = new Map<string, Staged>();
 const KEEP = 4;
-// Shapes for a place, remembered for the few most recent ones.
-export function stageOf(place: Place): Staged {
-  const key = JSON.stringify(place);
+// Shapes for a place, remembered for the few most recent ones. Rooms rise for a
+// character who would not fit under the ceiling.
+export function stageOf(built: Place, tallest = 1): Staged {
+  const place = raise(built, tallest),
+    set = place.view && sets.get(place.view.set),
+    room = set && raise(set, tallest);
+  const key = JSON.stringify([place, room === set ? 0 : tallest]);
   let found = staged.get(key);
   if (found) staged.delete(key);
-  else found = stage(place, place.view && sets.get(place.view.set));
+  else found = stage(place, room);
   staged.set(key, found);
   if (staged.size > KEEP) staged.delete(staged.keys().next().value!);
   return found;

@@ -15,7 +15,7 @@ export const cafe: PlaceInput = {
     { part: 'counter', id: 'counter', at: [-0.4, 0, -4.4], width: 6.6, color: wood, panel: '#3d6a63' },
     { part: 'cabinet', on: 'north', at: [0, 0, -7.55], width: 8, height: 1.6, color: wood, doors: true, things: ['jar', 'jar', 'mug', 'mug', 'bottle', 'bottle', 'jar'] },
     { part: 'coffee', on: 'north', at: [2.2, 1.6, -7.5] },
-    { part: 'board', style: 'menu', on: 'north', at: [0, 4.05, -8.18], size: [4.6, 1.75], title: 'TODAY', lines: ['cocoa  3    apple tea  2', 'carrot cake  4    toast  2'] },
+    { part: 'board', style: 'menu', on: 'north', at: [0, 4.05, -8.18], size: [4.6, 1.75], title: 'WARM THINGS', lines: ['cocoa  3    apple tea  2', 'carrot cake  4    toast  2'] },
     { part: 'shelf', on: 'north', at: [-3.9, 3.4, -8.18], width: 2.4, things: ['jar', 'bottle', 'jar', 'box'] },
     { part: 'shelf', on: 'north', at: [-3.9, 4.5, -8.18], width: 2.4, things: ['mug', 'plant', 'mug'] },
     { part: 'shelf', on: 'north', at: [3.9, 3.4, -8.18], width: 2.4, things: ['bottle', 'jar', 'bottle', 'jar'] },

@@ -29,7 +29,7 @@ export const signs = {
   }),
   notice_board: part(
     'A cork notice board covered with pinned notes',
-    { size: size(3.4, 2), notes: z.array(z.string().max(24)).max(12).default(['BAKE SALE FRIDAY', 'BE KIND', 'LOST: ONE SHOE', 'CHESS CLUB', 'PLAY TRYOUTS']), color: color('#7a4a2b') },
+    { size: size(3.4, 2), notes: z.array(z.string().max(24)).max(12).default(['SNAIL RACE, ROOM 9', 'MITTEN SEEKS HAND', 'TUBA FOR SALE. LOUD.', 'PLEASE FEED THE FERN', 'WHO MOVED THE MOON?']), color: color('#7a4a2b') },
     (b, p) => {
       const [w, h] = p.size;
       b.box('wood', p.color, [w + 0.18, h + 0.18, 0.1], [0, -h / 2 - 0.09, 0.05], { bevel: 0.03 });

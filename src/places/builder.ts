@@ -4,10 +4,12 @@ import { hash, random, type Random } from './random.ts';
 import { surfaces, type SurfaceName } from './surfaces.ts';
 
 export type Vec = [number, number, number];
-// Walls and ceilings of a room. A layer is hidden while the camera is behind it,
-// and `beyond_...` floors, which carry on where that wall was, show only then.
-export const layers = ['main', 'north', 'south', 'east', 'west', 'top', 'beyond_north', 'beyond_south', 'beyond_east', 'beyond_west'] as const;
-export type Layer = (typeof layers)[number];
+// What can hide so the camera sees into a room: a wall or ceiling, the furniture
+// by a wall, and the floor that carries on where a wall was.
+export const surroundings = ['main', 'north', 'south', 'east', 'west', 'top'] as const;
+type Side = Exclude<(typeof surroundings)[number], 'main' | 'top'>;
+export type Layer = (typeof surroundings)[number] | `by_${Side}` | `beyond_${Side}`;
+export const layers: Layer[] = [...surroundings, ...(['north', 'south', 'east', 'west'] as const).flatMap((s): Layer[] => [`by_${s}`, `beyond_${s}`])];
 export type Bucket = {
   surface: SurfaceName;
   layer: Layer;
@@ -22,7 +24,7 @@ export type Bucket = {
 export type Lamp = { at: Vec; color: string; power: number };
 export type Stand = { name: string; at: Vec; facing: number; pose: 'stand' | 'sit' | 'lie' };
 export type Rest = { name: string; at: Vec; size: [number, number] };
-export type Solid = { part: string; min: Vec; max: Vec };
+export type Solid = { part: string; item: number; layer: Layer; min: Vec; max: Vec };
 type Turn = { rot?: Vec; bevel?: number; open?: boolean; seg?: number; uv?: number };
 
 const rad = Math.PI / 180;
@@ -81,6 +83,8 @@ export class Builder {
   layer: Layer = 'main';
   shell = false;
   part = '';
+  item = -1; // which of the place's own parts is being drawn
+  triangles = 0;
   name = '';
   private matrix = new Matrix4();
   private origin = new Matrix4();
@@ -165,7 +169,8 @@ export class Builder {
       b.color.push(c[0], c[1], c[2]);
     }
     for (let i = 0; i < index.length; i++) b.index.push(base + index[i]);
-    if (surfaces[surface].kind !== 'decal') this.solids.push({ part: this.part, min, max });
+    if (surfaces[surface].kind !== 'decal') this.solids.push({ part: this.part, item: this.item, layer: this.layer, min, max });
+    this.triangles += index.length / 3;
   }
   private local(at: Vec, rot?: Vec) {
     const m = new Matrix4();

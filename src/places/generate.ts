@@ -1,9 +1,10 @@
 import type { z } from 'zod';
 import { outlook } from './data/outlook.ts';
-import type { PlacedInput } from './parts/index.ts';
+import type { Placed, PlacedInput } from './parts/index.ts';
 import { hash, random, type Random } from './random.ts';
 import { grounds, requestSchema, rooms, styles, type contents, type PlaceRequest } from './request.ts';
 import { placeSchema, type Place, type PlaceInput } from './schema.ts';
+import { BUDGET, intrudes, measure, stage } from './stage.ts';
 export { grounds, rooms, styles } from './request.ts';
 
 // Builds a new place from a short request. The same request always gives the
@@ -66,7 +67,7 @@ const against: Partial<Record<Item, Fit>> = {
   notice_board: { w: 3, d: 0.1, high: true, make: () => ({ part: 'notice_board', size: [2.8, 1.7] }) },
   chalkboard: { w: 5.6, d: 0.2, high: true, make: () => ({ part: 'board', size: [5.2, 2.2], title: 'GOOD MORNING', lines: ['1. read quietly', '2. draw a map', '3. tidy up'], lift: -0.35 }) },
   whiteboard: { w: 3.8, d: 0.2, high: true, make: () => ({ part: 'board', style: 'white', size: [3.5, 1.8], title: 'PLAN', lines: ['call Sam', 'finish the poster', 'cake at four'] }) },
-  menu: { w: 4.2, d: 0.2, high: true, make: (l, r, n) => ({ part: 'board', style: 'menu', size: [4, 1.5], title: 'MENU', lines: ['soup  3    toast  2', 'pie  4    cocoa  2'], seed: n, lift: 0.5 }) },
+  menu: { w: 4.2, d: 0.2, high: true, make: (l, r, n) => ({ part: 'board', style: 'menu', size: [4, 1.5], title: 'MENU', lines: ['leek soup  3    flatbread  2', 'pear tart  4    cocoa  2'], seed: n, lift: 0.5 }) },
   clock: { w: 1.1, d: 0.1, high: true, make: (l, r) => ({ part: 'clock', radius: 0.42, hour: r.int(1, 12), minute: r.int(0, 11) * 5, lift: 0.75 }) },
   sign: { w: 4, d: 0.2, high: true, make: (l) => ({ part: 'sign', size: [3.8, 0.9], paper: l.accent, frame: l.wood, text: 'OPEN', lift: 0.8 }) },
   wall_shelf: { w: 2.4, d: 0.5, high: true, make: (l) => ({ part: 'shelf', width: 2.2, color: l.wood, things: ['jar', 'plant', 'mug', 'bottle'] }) },
@@ -261,13 +262,34 @@ function along(reach: number, step: number, use: (x: number, i: number) => void)
   for (let i = -n; i <= n; i++) use(i * step, i);
 }
 
+// Move anything out of the acting area, or leave it out if it still does not fit,
+// and leave out the last things asked for if the place is too detailed.
+function tidy(place: Place): Place {
+  for (let round = 0; round < 12; round++) {
+    const { solids, buckets } = stage(place),
+      heavy = measure({ buckets }).triangles > BUDGET;
+    const bad = new Set(solids.filter(intrudes).map((s) => s.item));
+    if (!bad.size && !heavy) break;
+    const extra = heavy ? place.parts.findLastIndex((p) => ['tree', 'market_stall', 'bench', 'bookshelf', 'house'].includes(p.part)) : -1;
+    place = {
+      ...place,
+      parts: place.parts.flatMap((p, i) => {
+        if (i === extra || (bad.has(i) && (place.indoor || round > 3))) return [];
+        return bad.has(i) ? [{ ...p, at: [p.at[0] + (p.at[0] < 0 ? -1.2 : 1.2), p.at[1], p.at[2]] as Placed['at'] }] : [p];
+      }),
+    };
+  }
+  return place;
+}
 export function generate(request: PlaceRequest): Place {
-  const q = requestSchema.parse(request),
+  const asked = requestSchema.parse(request),
+    // The order of a list means nothing, so it must not change the place.
+    q = { ...asked, contents: asked.contents.toSorted(), without: asked.without.toSorted() },
     key = hash(JSON.stringify(q)),
     r = random(key);
   const indoors = (rooms as readonly string[]).includes(q.kind);
   const label = q.kind.replace('_', ' ');
-  return placeSchema.parse({
+  return tidy(placeSchema.parse({
     id: 'new_' + q.kind + '_' + key.toString(36),
     name: q.name || label[0].toUpperCase() + label.slice(1),
     about: ('A ' + q.size + ', ' + q.style + ' ' + label + (q.contents.length ? ' with ' + q.contents.join(', ').replaceAll('_', ' ') : '')).slice(0, 200),
@@ -277,5 +299,5 @@ export function generate(request: PlaceRequest): Place {
       { name: 'back', at: [0, 0, -2.2], facing: 0 },
     ],
     ...(indoors ? room(q, r) : ground(q, r)),
-  });
+  }));
 }

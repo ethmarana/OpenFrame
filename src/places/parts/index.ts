@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { layers } from '../builder.ts';
+import { surroundings } from '../builder.ts';
 import { buildings } from './buildings.ts';
 import type { Part } from './define.ts';
 import { furniture } from './furniture.ts';
@@ -23,7 +23,7 @@ const common = {
   seed: z.int().min(0).max(9999).default(0),
   scale: z.number().min(0.05).max(10).default(1),
   // Hangs on, or stands against, a wall of the room, so it hides with that wall.
-  on: z.enum(layers).default('main'),
+  on: z.enum(surroundings).default('main'),
   repeat: z.strictObject({ count: z.int().min(2).max(60), step: point }).optional(),
 };
 const placement = z.object(common);

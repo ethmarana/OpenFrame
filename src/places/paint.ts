@@ -441,38 +441,57 @@ function write(c: C, text: string, font: keyof typeof fonts, x: number, y: numbe
 }
 const hsl = (h: number, s: number, l: number) => `hsl(${h},${s}%,${l}%)`;
 const posters: Record<string, (c: C, w: number, h: number, r: Random) => void> = {
+  // A rocket leaving a striped trail over a pale moon.
   space(c, w, h, r) {
-    c.fillStyle = '#171a35';
+    c.fillStyle = r.pick(['#1f4a5c', '#3d2f63', '#7a3a4a']);
     c.fillRect(0, 0, w, h);
-    c.fillStyle = '#ffffff';
-    for (let i = 0; i < 40; i++) c.fillRect(r() * w, r() * h, w * 0.008, w * 0.008);
-    c.fillStyle = r.pick(['#e08a4a', '#7fb1d8', '#c96f9a']);
+    c.fillStyle = '#f2ead2';
+    for (let i = 0; i < 26; i++) c.fillRect(r() * w, r() * h * 0.7, w * 0.012, w * 0.012);
     c.beginPath();
-    c.arc(w * 0.5, h * 0.42, w * 0.25, 0, 7);
+    c.arc(w * 0.2, h * 1.02, w * 0.62, 0, 7);
     c.fill();
-    c.strokeStyle = '#f2d9a4';
-    c.lineWidth = w * 0.035;
+    c.save();
+    c.translate(w * 0.56, h * 0.36);
+    c.rotate(0.5);
+    for (const [k, color] of ['#e8743b', '#f3b23f', '#f7e3a0'].entries()) {
+      c.fillStyle = color;
+      c.fillRect(-w * 0.09 + k * w * 0.06, h * 0.12, w * 0.06, h * (0.34 - k * 0.05));
+    }
+    c.fillStyle = '#ffffff';
     c.beginPath();
-    c.ellipse(w * 0.5, h * 0.42, w * 0.41, w * 0.1, -0.35, 0, 7);
-    c.stroke();
+    c.ellipse(0, 0, w * 0.115, h * 0.17, 0, 0, 7);
+    c.fill();
+    c.fillStyle = '#2b8f8a';
+    c.beginPath();
+    c.arc(0, -h * 0.03, w * 0.05, 0, 7);
+    c.fill();
+    c.restore();
   },
+  // A bat and ball on a two-tone table.
   sport(c, w, h) {
-    for (let i = 0; i < 7; i++) {
-      c.fillStyle = i % 2 ? '#2f7d4c' : '#389159';
-      c.fillRect(0, (i * h) / 7, w, h / 7 + 1);
-    }
+    c.fillStyle = '#f0a43a';
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = '#2c6f8f';
+    c.beginPath();
+    c.moveTo(0, h * 0.62);
+    c.lineTo(w, h * 0.4);
+    c.lineTo(w, h);
+    c.lineTo(0, h);
+    c.fill();
+    c.save();
+    c.translate(w * 0.42, h * 0.38);
+    c.rotate(-0.6);
+    c.fillStyle = '#e8d2a8';
+    c.fillRect(-w * 0.05, w * 0.18, w * 0.1, w * 0.3);
+    c.fillStyle = '#b8323a';
+    c.beginPath();
+    c.ellipse(0, 0, w * 0.21, w * 0.24, 0, 0, 7);
+    c.fill();
+    c.restore();
     c.fillStyle = '#ffffff';
     c.beginPath();
-    c.arc(w / 2, h * 0.42, w * 0.26, 0, 7);
+    c.arc(w * 0.78, h * 0.22, w * 0.065, 0, 7);
     c.fill();
-    c.fillStyle = '#20242a';
-    for (let i = 0; i < 6; i++) {
-      const a = i * 1.2566,
-        d = i ? w * 0.18 : 0;
-      c.beginPath();
-      c.arc(w / 2 + Math.sin(a) * d, h * 0.42 + Math.cos(a) * d, w * 0.06, 0, 7);
-      c.fill();
-    }
   },
   music(c, w, h, r) {
     c.fillStyle = r.pick(['#5a2f7a', '#b8364a', '#1f5f74']);

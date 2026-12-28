@@ -1,12 +1,13 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { BufferAttribute, BufferGeometry, Vector3, type Group } from 'three';
-import { layers, type Bucket, type Layer } from './builder.ts';
+import { BufferAttribute, BufferGeometry, type Group } from 'three';
+import { layers, type Bucket, type Layer, type Vec } from './builder.ts';
 import { useSignFonts } from './fonts/ready';
 import { material } from './materials.ts';
 import { printed } from './paint.ts';
 import { resolve, stageOf } from './registry.ts';
 import type { Place as PlaceData } from './schema.ts';
+import { hiddenLayers } from './stage.ts';
 import { surfaces } from './surfaces.ts';
 
 function geometry(b: Bucket) {
@@ -24,12 +25,15 @@ function geometry(b: Bucket) {
 
 // A complete place by id, or from generated data. It adds no lights: pass
 // practicalsOf(place) to Light.
-export const Place = memo(function Place({ id, place }: { id?: string; place?: PlaceData }) {
+// `view` tells it where the camera goes in this shot and how tall anyone gets.
+export type ShotView = { eyes: Vec[]; tallest: number };
+export const Place = memo(function Place({ id, place, view }: { id?: string; place?: PlaceData; view?: ShotView }) {
   const chosen = useMemo(() => resolve(place ?? id!), [id, place]);
-  return useSignFonts() ? <Built place={chosen} /> : null;
+  return useSignFonts() ? <Built place={chosen} view={view} /> : null;
 });
-function Built({ place }: { place: PlaceData }) {
-  const staged = useMemo(() => stageOf(place), [place]);
+function Built({ place, view }: { place: PlaceData; view?: ShotView }) {
+  const tallest = view?.tallest ?? 1;
+  const staged = useMemo(() => stageOf(place, tallest), [place, tallest]);
   const built = useMemo(() => {
     const prints = staged.prints.length ? printed(staged.prints) : null;
     return { prints, meshes: staged.buckets.map((b) => ({ b, geometry: geometry(b), material: material(b.surface, prints) })) };
@@ -44,19 +48,12 @@ function Built({ place }: { place: PlaceData }) {
     },
     [built],
   );
-  // Hide walls and ceiling the camera is behind. This depends only on where the
-  // camera is in this frame, and runs before the frame is drawn.
+  // Hide what stands between the camera and the room. Without a shot to go by,
+  // the camera in this frame decides, just before the frame is drawn.
   const groups = useRef<Partial<Record<Layer, Group | null>>>({});
   useFrame(({ camera }) => {
-    const to = new Vector3();
-    for (const layer of layers) {
-      const group = groups.current[layer],
-        beyond = layer.startsWith('beyond_'),
-        wall = staged.walls.find((w) => layer.endsWith(w.layer));
-      if (!group) continue;
-      const inside = !wall || to.copy(camera.position).sub(new Vector3(...wall.at)).dot(new Vector3(...wall.into)) > 0.1;
-      group.visible = inside !== beyond;
-    }
+    const hidden = hiddenLayers(staged, view?.eyes ?? [camera.position.toArray()]);
+    for (const layer of layers) if (groups.current[layer]) groups.current[layer].visible = !hidden.has(layer);
   });
   return (
     <>

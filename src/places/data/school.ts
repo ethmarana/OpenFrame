@@ -27,10 +27,10 @@ const corridor: SetInput = {
     { part: 'notice_board', on: 'east', at: [W - 0.02, 2.9, -7.9], turn: -90, size: [1.7, 1.6], seed: 3 },
     { part: 'clock', on: 'north', at: [0, 4.45, -30.8], radius: 0.42, hour: 8, minute: 40 },
     { part: 'clock', on: 'west', at: [-W + 0.02, 4.68, 2.6], turn: 90, radius: 0.36, hour: 8, minute: 40 },
-    { part: 'picture', on: 'west', at: [-W + 0.02, 4.68, -1.6], turn: 90, theme: 'science', text: 'SCIENCE FAIR', size: [1.4, 0.9] },
+    { part: 'picture', on: 'west', at: [-W + 0.02, 4.68, -1.6], turn: 90, theme: 'science', text: 'ASK WHY', size: [1.4, 0.9] },
     { part: 'picture', on: 'west', at: [-W + 0.02, 4.68, 0.4], turn: 90, theme: 'letters', size: [1.3, 0.9] },
-    { part: 'picture', on: 'east', at: [W - 0.02, 4.68, -2], turn: -90, theme: 'sport', text: 'GO TEAM', size: [1.4, 0.9] },
-    { part: 'banner', on: 'top', at: [0, 5.2, -10.5], text: 'SPRING DANCE FRIDAY', size: [5, 0.85], paper: '#a5333f' },
+    { part: 'picture', on: 'east', at: [W - 0.02, 4.68, -2], turn: -90, theme: 'sport', text: 'PLAY OUTSIDE', size: [1.4, 0.9] },
+    { part: 'banner', on: 'top', at: [0, 5.2, -10.5], text: 'KITE DAY IS COMING', size: [5, 0.85], paper: '#a5333f' },
     { part: 'bin', on: 'west', at: [-W + 0.55, 0, -17] },
     { part: 'plant', on: 'east', at: [W - 0.7, 0, -30], height: 2.6 },
     { part: 'plant', on: 'west', at: [-W + 0.7, 0, -30.2], height: 2.4 },
@@ -43,7 +43,7 @@ const corridor: SetInput = {
 
 // Rows face +z. The board wall is behind the usual camera and the back wall
 // behind the class, so both ends of the room are complete.
-const columns = [-5.4, -2.95, 2.95, 5.4];
+const columns = [-5.8, -3.4, 3.4, 5.8];
 const extras = [['books'], ['papers', 'pencils'], ['laptop'], ['books', 'mug'], ['papers'], ['pencils', 'books']] as const;
 const desks = [-4.6, -6.9, -9.2].flatMap((z, j) =>
   columns.flatMap((x, i): PlacedInput[] => [
@@ -64,12 +64,12 @@ const classroom: SetInput = {
     { part: 'board', on: 'south', at: [0, 2.95, 5.98], turn: 180, size: [6.4, 2.5], title: 'GOOD MORNING CLASS', lines: ['1. read chapter four', '2. draw your town', '3. 12 x 12 = 144'] },
     { part: 'clock', on: 'south', at: [0, 4.75, 5.98], turn: 180, radius: 0.42, hour: 9, minute: 10 },
     { part: 'picture', on: 'south', at: [4.6, 3.1, 5.98], turn: 180, theme: 'map', size: [2, 1.4] },
-    { part: 'picture', on: 'south', at: [-4.6, 3.1, 5.98], turn: 180, theme: 'science', text: 'BE CURIOUS', size: [1.3, 1.7] },
+    { part: 'picture', on: 'south', at: [-4.6, 3.1, 5.98], turn: 180, theme: 'science', text: 'TRY IT TWICE', size: [1.3, 1.7] },
     { part: 'desk', style: 'office', on: 'south', at: [4.6, 0, 3], turn: 180, width: 3, color: '#8a5a35', things: ['books', 'globe', 'mug'], id: 'teacher_desk' },
     { part: 'chair', style: 'office', on: 'south', at: [4.6, 0, 4.4], turn: 180, color: '#3a4350', id: 'teacher_chair' },
     { part: 'plant', on: 'south', at: [-6.6, 0, 5], height: 2.8 },
     // Back wall, seen behind the class.
-    { part: 'notice_board', on: 'north', at: [0, 3.05, -11.98], size: [4.2, 2.1], notes: ['READING STARS', 'BE KIND', 'ART CLUB', 'CLASS PET: MOSS'], seed: 5 },
+    { part: 'notice_board', on: 'north', at: [0, 3.05, -11.98], size: [4.2, 2.1], notes: ['WE MEASURED A PUDDLE', 'POEMS ABOUT SOCKS', 'OUR SNAIL IS CALLED JET', 'FERN MONITOR: YOU'], seed: 5 },
     { part: 'picture', on: 'north', at: [0, 4.75, -11.98], theme: 'letters', size: [3.6, 0.75] },
     { part: 'bookshelf', on: 'north', at: [4.2, 0, -11.5], width: 3.2, height: 2.3, color: '#b98450', things: ['globe', 'trophy', 'plant'] },
     { part: 'cabinet', on: 'north', at: [-4.2, 0, -11.4], width: 3.2, height: 1.6, color: '#b98450', doors: true, things: ['books', 'jar', 'plant', 'box'] },
@@ -87,8 +87,8 @@ const classroom: SetInput = {
 export const schoolSets = [corridor, classroom];
 export const schoolPlaces: PlaceInput[] = [
   {
-    id: 'school_corridor', name: 'School corridor', about: 'A long bright school corridor with lockers on both sides, notice boards and a dance banner',
-    indoor: true, mood: 'corridor', haze: 3, view: { set: 'corridor' },
+    id: 'school_corridor', name: 'School corridor', about: 'A long bright school corridor with lockers on both sides, notice boards and a kite day banner',
+    indoor: true, mood: 'corridor', haze: 6, view: { set: 'corridor' },
     spots: [
       { name: 'middle_left', at: [-1.1, 0, 0], facing: 30 },
       { name: 'middle_right', at: [1.1, 0, 0], facing: -30 },
@@ -97,7 +97,7 @@ export const schoolPlaces: PlaceInput[] = [
   },
   {
     id: 'school_lockers', name: 'School lockers', about: 'Close in front of a wall of teal lockers in the school corridor',
-    indoor: true, mood: 'corridor', haze: 3, view: { set: 'corridor', at: [0, 0, 0], turn: 90 },
+    indoor: true, mood: 'corridor', haze: 6, view: { set: 'corridor', at: [0, 0, 0], turn: 90 },
     spots: [
       { name: 'locker_left', at: [-1.2, 0, -1.2], facing: 20 },
       { name: 'locker_right', at: [1.2, 0, -1.2], facing: -20 },

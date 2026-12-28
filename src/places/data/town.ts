@@ -99,11 +99,11 @@ export const town: SetInput = {
     { part: 'bush', at: [12.4, 0, -9.2], size: 1.5, flowers: '#f7d154' },
     { part: 'street_lamp', at: [-6.2, 0, -5], repeat: { count: 5, step: [-14, 0, 0] } },
     { part: 'street_lamp', at: [12.4, 0, -4.9], repeat: { count: 4, step: [14, 0, 0] } },
-    { part: 'street_lamp', at: [10, 0, 5], repeat: { count: 2, step: [13, 0, 0] } },
+    { part: 'street_lamp', at: [15, 0, 5], repeat: { count: 2, step: [13, 0, 0] } },
     { part: 'street_lamp', at: [-21, 0, 5], repeat: { count: 2, step: [-13, 0, 0] } },
     { part: 'post_box', at: [13.5, 0, -5.4] },
     { part: 'bin', at: [28.6, 0, -4.9] },
-    { part: 'easel', at: [28.2, 0, -7.2], title: 'TODAY', lines: ['warm buns', 'hot cocoa', 'apple pie'], turn: 14 },
+    { part: 'easel', at: [28.2, 0, -7.2], title: 'JUST BAKED', lines: ['warm buns', 'hot cocoa', 'apple pie'], turn: 14 },
     { part: 'flowers', at: [16.8, 0, -9], size: [2.6, 0.7], box: '#7a4a2b' },
     { part: 'flowers', at: [37, 0, -9.1], size: [2.4, 0.6], box: '#7a4a2b' },
     { part: 'bench', at: [44, 0, -8.6], width: 3.4 },
@@ -155,7 +155,7 @@ export const town: SetInput = {
     { part: 'pond', at: [13, 0, 38], radius: 5 },
     ...trees([
       [20.5, 10.8, 9, 'round', 'autumn'], [7, 11, 7.5, 'tall', 'fresh'], [22, 22, 8.5], [5.5, 34, 8, 'round', 'blossom'], [-21, 12, 8.5, 'round', 'fresh'],
-      [-22.5, 24, 9], [-20, 41, 8, 'round', 'autumn'], [-7, 42, 9.5], [21, 45, 9, 'tall', 'fresh'], [-11, 33.5, 8, 'tall'], [9, 46, 8],
+      [-22.5, 24, 9], [-20, 41, 8, 'round', 'autumn'], [-7, 42, 9.5], [21, 45, 9, 'tall', 'fresh'], [-17.5, 33.5, 8, 'tall'], [9, 46, 8],
     ]),
     { part: 'bush', at: [-3, 0, 10], size: 1.6, flowers: '#ffffff' },
     { part: 'bush', at: [3.4, 0, 10.2], size: 1.5 },
@@ -191,7 +191,7 @@ export const outdoors: PlaceInput[] = [
   {
     id: 'street', name: 'Town street', about: 'A sunny town road with a striped crossing, houses with gardens and parked cars',
     indoor: false, mood: 'sunny', haze: 2.4,
-    view: { set: 'town', at: [0, -0.14, -1.7], turn: -60, detail: 19 },
+    view: { set: 'town', at: [0, -0.14, -1.7], turn: -65, detail: 19 },
     spots: [
       { name: 'crossing_left', at: [-1.2, 0, 0], facing: 30 },
       { name: 'crossing_right', at: [1.2, 0, 0], facing: -30 },
