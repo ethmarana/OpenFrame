@@ -738,7 +738,10 @@ const table = {
     play: ({ f, target, side }) => {
       const go = keys(f, [[3, 0], [14, 1]]);
       const wind = bump(f, 0, 9);
-      const to: Vec = target ?? [side * 0.35, HIP + 0.75, 1.05];
+      const goal: Vec = target ?? [side * 0.35, HIP + 0.75, 1.05];
+      // Towards what is too far away the arm goes out; the body does not fold down to get there.
+      const near = Math.min(1, 1.3 / Math.max(1e-6, Math.hypot(goal[0], goal[2])));
+      const to: Vec = [goal[0] * near, goal[1], goal[2] * near];
       const [yaw, pitch] = towards(to);
       // Bend at the waist, and crouch as well for something near the floor.
       const crouch = 0.56 * clamp(0.9 - to[1], 0, 0.8);

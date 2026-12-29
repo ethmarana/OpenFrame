@@ -142,6 +142,13 @@ export function judge({ people, items }: Scene, { position: eye, target, fov }: 
       }
     cost += 3.5 * Math.max(0, front / (nx * ny) - 0.06) + 3 * Math.max(0, arm / (nx * ny) - 0.2);
   }
+  // The blank back of a machine, right beside what it is about.
+  if (whole)
+    for (const { front, boxes } of things) {
+      if (!front || depth === Infinity || Math.max(...boxes.map((b) => b.y1)) - Math.min(...boxes.map((b) => b.y0)) < 1.5) continue;
+      const at = onScreen(front.at);
+      if (at && at.x > 0 && at.x < 1 && at.z < depth + 2 && dot(front.way, unit(sub(eye, front.at))) < -0.1) cost += 1;
+    }
   // Somebody of whom only a shoulder or an arm is in the picture.
   for (const [id, f] of shown) {
     if (leads.includes(id) || id === frame) continue;

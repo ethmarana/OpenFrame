@@ -437,3 +437,7 @@ test('a high-five with a child is held below the face', () => {
   assert.ok(apart(p, q) < 0.08, 'hands meet, ' + apart(p, q));
   assert.ok(p[1] + 0.235 < 0.68 * 1.95, 'under the chin, at ' + p[1]);
 });
+test('reaching for someone out of reach holds the arm out and does not fold the body down', () => {
+  const lean = (z) => perform(acts('reach', { target: [0, 1.9, z], side: 1 }), 60).torso[0];
+  assert.ok(Math.abs(lean(1.3) - lean(3)) < 0.02, lean(1.3) + ' ' + lean(3));
+});

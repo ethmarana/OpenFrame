@@ -183,7 +183,7 @@ export const solids: Record<string, Box[]> = {
 
 // ---- Framing ----
 
-type Point = { p: Vec; r: number; up?: number }; // r widens a point sideways
+type Point = { p: Vec; r: number; up?: number; core?: boolean }; // r widens a point sideways
 type Frame = { side: number; top: number; bottom: number }; // screen, 0 top to 1 bottom
 // Yaw 0 stands in front of the stage. Positive pitch looks down.
 type Aim = { yaw: number; pitch: number };
@@ -216,7 +216,11 @@ function fit(points: Point[], aim: Aim, fov: number, { side, top, bottom }: Fram
   const byWidth = (a - b) / (2 * side * wide),
     byHeight = (c - d) / (hi - lo);
   const z = Math.max(byWidth, byHeight);
-  const x = (a + b) / 2;
+  // Between the edges, or straight at whoever it is about wherever that still fits: a
+  // raised hand does not push them out of the middle.
+  const spare = side * wide * z;
+  const core = points.filter((q) => q.core);
+  const x = core.length ? clamp(dot(mean(core.map((q) => q.p)), right), a - spare, Math.max(a - spare, b + spare)) : (a + b) / 2;
   // With height to spare keep the feet or chest on the lower edge.
   const y = byHeight >= byWidth ? c - hi * z : (c - hi * z) * 0.35 + (d - lo * z) * 0.65;
   return add(add(add([0, 0, 0], right, x), up, y), back, z);
@@ -230,12 +234,12 @@ function pointsOf(s: Subject, kind: Kind): Point[] {
     return [0, h].map((y) => ({ p: add(at, [0, y, 0]), r: Math.max(w, d) / 2 }));
   }
   const y = (h: number, r: number): Point => ({ p: bodyPoint(s, h), r: r * k });
-  if (kind === 'face') return [y(1.74, 0.3), y(2.2, 0.46), y(Math.min(2.62, s.tall), 0.3)];
+  if (kind === 'face') return [y(1.74, 0.3), { ...y(2.2, 0.46), core: true }, y(Math.min(2.62, s.tall), 0.3)];
   const raised = s.hands.filter((h) => h[1] > at[1] + (kind === 'bust' ? 1.95 : 1.3) * k);
   return [
     kind === 'full' ? y(0, reclined(s) ? 1.1 : 0.55) : kind === 'medium' ? y(0.85, 0.7) : y(1.35, 0.6),
     y(1.6, kind === 'bust' ? 0.72 : 0.95),
-    y(s.tall, 0.35),
+    { ...y(s.tall, 0.35), core: true },
     ...raised.map((p) => ({ p, r: 0.24 * k, up: 0.24 * k })),
   ];
 }
@@ -601,7 +605,7 @@ function plan(shot: Set): Plan & { awkward?: number; score?: number } {
           if (o.object?.holder && ids.includes(o.object?.holder)) list.push({ p: middle(o), r: kind === 'bust' ? 0 : 0.2 });
       if (type === 'wide' && (shot.storefront || lead.some((x) => x.running)))
         list.push({ p: [home[0] - 0.4, 5.4, home[2]], r: 1.6 });
-      return list.map((q) => ({ ...q, p: sub(q.p, home) }));
+      return list.map((q) => ({ ...q, p: sub(q.p, home), core: q.core && people.length === 1 && !lying }));
     });
   const [still, moving] = [points(false, style.kind), points(true, style.kind)];
   const solve = (list: Point[], yaw: number, tilt: number, floor = 0) => {
@@ -684,7 +688,6 @@ function plan(shot: Set): Plan & { awkward?: number; score?: number } {
         if (awkward > 20 || (best && 0.3 * cost >= best.score!)) continue;
         const made = { yaw, pitch: tiltUsed, distance, aim, follow, fov, creep: style.creep, sway: style.sway, punch: type === 'reaction' ? 0.09 : 0, ids, ...(hide.length ? { hide } : {}) };
         const score = 0.3 * cost + 1.5 * rate(shot, made, type);
-(globalThis as any).DBG?.push({type,ids:ids.join(),turn,tilt,yaw:Math.round(yaw/deg),d:+distance.toFixed(1),score:+score.toFixed(2),cost:+cost.toFixed(2)}); //DBG
         if (!best || score < best.score! - 1e-9) best = { ...made, cost, awkward, score };
         continue;
       }
@@ -834,7 +837,6 @@ function insert(shot: Set, when: number[], thing: string | undefined, person: st
         const made = { ...aimed, distance: depth, aim: add(eye, back, -depth), follow, fov: style.fov, creep: style.creep, sway: style.sway, punch: 0, ids: [thing] };
         if (best && 0.3 * cost >= best.cost) continue;
         cost = (awkward > 20 ? 20 : 0) + 0.3 * cost + 1.5 * rate(shot, made, 'insert', { whole: false });
-(globalThis as any).DBG?.push({type:'insert',turn,tilt,yaw:Math.round(yaw/deg),d:+depth.toFixed(1),score:+cost.toFixed(2),awkward:+awkward.toFixed(2)}); //DBG
       }
       if (!best || cost < best.cost - 1e-9)
         best = {

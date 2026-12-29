@@ -95,13 +95,15 @@ function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, sc
       const item = props.get(thing.id);
       return h > 0.9 && item?.attach.top ? outside(item.attach.top, { at: base, facing: radians(thing.facing), scale: numberAt(object.scale, at) }) : [base[0], base[1] + 0.05, base[2]];
     }
-    if (action !== 'push' && action !== 'pull') return [base[0], base[1] + h / 2, base[2]];
+    // Hands go to the front of a machine at the height of the chest, not up at its middle.
+    const machine = action === 'reach' && h > 2 * from.scale && !holder;
+    if (action !== 'push' && action !== 'pull' && !machine) return [base[0], base[1] + h / 2, base[2]];
     // The near side of something big, at a height the hands reach.
     const far = Math.hypot(base[0] - from.at[0], base[2] - from.at[2]) || 1;
     const way = Math.atan2(base[0] - from.at[0], base[2] - from.at[2]) - radians(thing.facing);
     const half = Math.min(w / 2 / Math.max(1e-6, Math.abs(Math.sin(way))), d / 2 / Math.max(1e-6, Math.abs(Math.cos(way))));
     const near = Math.max(0, far - half) / far;
-    return [mix(from.at[0], base[0], near), base[1] + Math.min(1.45 * from.scale, 0.8 * h), mix(from.at[2], base[2], near)];
+    return [mix(from.at[0], base[0], near), base[1] + Math.min((machine ? 1.2 : 1.45) * from.scale, 0.8 * h), mix(from.at[2], base[2], near)];
   };
   const holding = (at: number) => project.objects.filter((o) => compiled.objects.has(o.id) && carried(holdAt(compiled.objects.get(o.id)!, at)) === id);
   // Imported and Classic models have no knees: they stay on their feet by the seat or the bed.
@@ -340,7 +342,11 @@ function panelInHand(a: Performer, o: Performer['held'][number]): Panel | undefi
 function frontOf({ parts = [], item, lay }: Omit<Shown, 'scale'>) {
   const list = item?.model.type === 'parts' ? item.model.parts : parts;
   const p = list.filter((x) => x.screen || x.text).sort((a, b) => b.size[0] * b.size[1] - a.size[0] * a.size[1])[0];
-  if (!p) return;
+  if (!p) {
+    // A machine delivered as a model file faces +z like everything else.
+    const [w, h, d] = item?.model.type === 'gltf' ? item.size : [0, 0, 0];
+    return h > 1.5 && h > 0.8 * w && !lay ? { at: [0, h / 2, d / 2] as Vec, way: [0, 0, 1] as Vec } : undefined;
+  }
   const [pitch, yaw, roll] = (p.turn ?? [0, 0, 0]).map((d) => radians(d));
   const way = turnY(turnX(turnZ([0, 0, 1], roll), pitch), yaw);
   const at: Vec = [p.at[0], p.at[1] + p.size[1] / 2, p.at[2] + p.size[2] / 2];
