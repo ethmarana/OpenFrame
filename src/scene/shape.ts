@@ -77,6 +77,16 @@ export function piecesOf(parts: Parts | undefined, item?: PropItem): Piece[] {
   }
   return found;
 }
+// An open book has its writing on the back of its covers: more thin marks behind than in
+// front. Its reader has to hold it the other way round from a note.
+export function pagesBehind(parts: SceneObject['parts'], item?: PropItem) {
+  const list = (item?.model.type === 'parts' ? item.model.parts : parts) ?? [];
+  const thin = list.filter((p) => p.size[2] < 0.012);
+  if (thin.length < 4) return false;
+  const middle = list.reduce((n, p) => n + p.at[2], 0) / list.length;
+  const behind = thin.filter((p) => p.at[2] < middle).length;
+  return behind > 2 * (thin.length - behind);
+}
 export const roomOfPieces = (list: readonly Room[]): Room => ({
   min: [0, 1, 2].map((k) => Math.min(...list.map((p) => p.min[k]))) as Vec,
   max: [0, 1, 2].map((k) => Math.max(...list.map((p) => p.max[k]))) as Vec,

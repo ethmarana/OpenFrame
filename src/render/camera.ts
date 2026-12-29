@@ -1,5 +1,7 @@
 import type { Vec } from '../scene/compile.ts';
 import type { SceneCamera } from '../scene/schema.ts';
+import { judge, type Scene } from './jury.ts';
+import type { Box as Slab } from '../scene/shape.ts';
 
 // Every shot is solved the same way: list the points that must be visible, pick
 // a direction that sees them, then stand exactly far enough away. Nothing here
@@ -42,6 +44,10 @@ export type Shot = {
   busy?: string[]; // whoever does something in this shot, or has it done to them
   round?: boolean; // the place is complete on all sides, so any direction works
   quiet?: number; // frame at which the last word of the shot ends
+  // The bodies and things as they are drawn, and the scenery as drawn from a point.
+  // With them the camera compares the pictures its positions would give.
+  drawn?: (f: number) => Scene;
+  walls?: (eye: Vec) => readonly Slab[];
   storefront?: boolean; // show the shop above the character in wide shots
 };
 
@@ -148,7 +154,9 @@ function bodyPoint(s: Subject, height: number): Vec {
   const k = Math.min(1, height / 2.25);
   return add(add(s.at, sub(center, s.at), k), [0, Math.max(0, height - 2.25) * s.scale, 0]);
 }
-const reclined = (s: Subject) => Math.hypot(...(s.drift ?? [0, 0])) > 0.7 * s.scale;
+const reclined = (s: Subject) => Math.hypot(...(s.drift ?? [0, 0])) > 0.7 * s.scale && !bowed(s);
+// Bent far forward: the face looks at the ground and is seen from low in front.
+const bowed = (s: Subject) => (s.drift?.[0] ?? 0) * Math.sin(s.facing) + (s.drift?.[1] ?? 0) * Math.cos(s.facing) > 0.35 * s.scale;
 
 // Rough solids of the built-in places. Replace them with data from the place itself.
 const block = (x: number, z: number, w: number, h: number, d: number): Box => ({
@@ -382,8 +390,11 @@ function trouble(shot: Set, when: number[], place: (s: Stage) => { eye: Vec; see
     const { eye, seen, skip = [], spots = [] } = place(stage);
     const ids = new Set([...seen.map((s) => s.id), ...skip]);
     const holders = new Set(seen.flatMap((s) => s.object?.holder ?? []));
+    // Only scenery between the lens and what it looks at matters.
+    const marks = [eye, ...spots, ...seen.flatMap((s) => (s.object ? [middle(s)] : [headOf(s).center, bodyPoint(s, 1.3)]))];
+    const [x0, x1, z0, z1] = [Math.min(...marks.map((m) => m[0])) - 0.6, Math.max(...marks.map((m) => m[0])) + 0.6, Math.min(...marks.map((m) => m[2])) - 0.6, Math.max(...marks.map((m) => m[2])) + 0.6];
     const others: Box[] = [
-      ...shot.solids,
+      ...shot.solids.filter((b) => b.max[0] > x0 && b.min[0] < x1 && b.max[2] > z0 && b.min[2] < z1),
       ...stage.people
         .filter((s) => !ids.has(s.id))
         .flatMap((s) => (holders.has(s.id) ? [bodyBox(s, 0.45), armBox(s, 1)] : [bodyBox(s, 0.6), armBox(s, 0), armBox(s, 1)])),
@@ -466,8 +477,20 @@ const closer: Partial<Record<SceneCamera, SceneCamera>> = {
   push: 'close',
 };
 
-type Set = Shot & { solids: Box[]; roof: number };
-function plan(shot: Set): Plan & { awkward?: number } {
+type Set = Shot & { solids: Box[]; roof: number; wild?: string[] }; // `wild` things are taken away for this shot
+// How tall a head should at least be in each kind of shot, as a share of the picture.
+const goals: Partial<Record<SceneCamera, number>> = { wide: 0.1, pull: 0.1, high: 0.1, orbit: 0.15, push: 0.17, low: 0.12, close: 0.24, reaction: 0.34 };
+// How bad the picture of a plan is from its first frame to its last.
+function rate(shot: Set, p: Plan, type: SceneCamera, { leads = p.ids, near, whole }: { leads?: string[]; near?: string; whole?: boolean } = {}) {
+  const at = [0, (shot.frames - 1) >> 1, shot.frames - 1];
+  const intimate = type === 'close' || type === 'reaction' || type === 'push';
+  return at.reduce((n, f) => {
+    const s = shot.stage(f);
+    const look = lens(shot, p, f, p.follow ? homeOf(shot, p, s) : [0, 0, 0]);
+    return n + judge(shot.drawn!(f), look, { leads, speaker: shot.speaker, hide: p.hide ?? [], walls: shot.walls!(look.position), goal: goals[type] ?? 0.1, frontal: intimate ? 1.3 : 0.8, near, whole });
+  }, 0) / at.length;
+}
+function plan(shot: Set): Plan & { awkward?: number; score?: number } {
   const when = moments(shot.frames);
   const first = shot.stage(when[0]);
   const wanted = shot.targets.filter((id) => find(first, id) || find(shot.stage(when.at(-1)!), id));
@@ -504,6 +527,8 @@ function plan(shot: Set): Plan & { awkward?: number } {
     if (from && type === 'first-person' && !to) return through(actor);
     const other = to && find(first, to);
     if (from && other && other.object?.holder !== actor) {
+      // Whoever talks has their face to us: turn the shot round.
+      if (shot.drawn && type === 'over-shoulder' && !other.object && shot.speaker === actor && first.people.some((x) => x.id === to)) return plan({ ...shot, targets: [to, actor], speaker: undefined });
       // Looking up at a giant from right below shows only a chin.
       const [p, q] = [headOf(from).center, headOf(other).center];
       if (q[1] - p[1] > 0.9 * Math.hypot(q[0] - p[0], q[2] - p[2])) 
@@ -514,6 +539,11 @@ function plan(shot: Set): Plan & { awkward?: number } {
       const apart = sub(headOf(other).center, headOf(from).center);
       if (shot.round && !other.object && Math.hypot(...apart) > 2.9 * from.scale) return plan({ ...shot, type: 'close', targets: [to] });
       const over = overShoulder(shot, when, actor, to, limit);
+      if (shot.drawn) {
+        const score = rate(shot, over, type, { leads: [to], near: actor });
+        const other = plan({ ...shot, type: find(first, to)!.object ? 'insert' : 'close', targets: [to] });
+        return score < 0.7 + (other.score ?? 0) ? { ...over, score } : other;
+      }
       // No room behind them.
       return over.cost < 3 ? over : plan({ ...shot, type: other.object ? 'insert' : 'close', targets: [to] });
     }
@@ -591,12 +621,15 @@ function plan(shot: Set): Plan & { awkward?: number } {
     }
     return { eye, pitch };
   };
-  let best: (Plan & { cost: number; awkward: number }) | undefined;
+  let best: (Plan & { cost: number; awkward: number; score?: number }) | undefined;
   // Someone turned away from the audience usually sits at a wall, behind a screen. Go
   // round it rather than over it: from above, hair hides the face.
   const facesAway = Boolean(shot.round) && Math.abs(face) > 75 * deg;
-  const tilts = type === 'low' ? [0, 14] : [0, 10, 22];
-  for (const turn of [0, 14, -14, 28, -28, 44, -44, 62, -62, 85, -85])
+  const bow = shot.drawn && lead.some(bowed);
+  const tilts = type === 'low' ? [0, 14] : bow ? [0, -12, -22, 10, 22] : [0, 10, 22];
+  // Where the drawn picture can be judged, a group may be seen from any side.
+  const turns = [0, 14, -14, 28, -28, 44, -44, 62, -62, 85, -85, ...(shot.drawn ? [110, -110, 140, -140, 180] : [])];
+  for (const turn of turns)
     for (const tilt of tilts) {
       const yaw = front + turn * deg;
       if (Math.abs(wrap(yaw)) > limit + 1e-6) continue;
@@ -628,14 +661,14 @@ function plan(shot: Set): Plan & { awkward?: number } {
       );
       // Close on one of two people face to face, the other steps out of the way of the
       // lens, as on a film set.
-      const hide = !intimate || !shot.round ? [] : [...new Set(looks.flatMap((f) => {
+      const hide = !intimate || !shot.round ? [] : [...new Set([...(shot.wild ?? []), ...looks.flatMap((f) => {
         const s = shot.stage(f);
         const eye = at(s);
         const to = seen(s).filter((x) => !x.object).flatMap((x) => [headOf(x).center, bodyPoint(x, 1.5)]);
         return s.people.filter((x) => !ids.includes(x.id) && [bodyBox(x, 0.6), armBox(x, 0), armBox(x, 1)].some((b) => inside(b, eye, 0.3) || to.some((p) => blocks(b, eye, p)))).map((x) => x.id);
-      }))];
+      })])];
       const awkward =
-        looks.reduce((n, f, i) => n + trouble(shot, [f], (s) => ({ eye: add(at(s), drift[i]), seen: seen(s), spots: cheeks(s), skip: hide })), 0) / looks.length + (hide.length ? 0.6 : 0);
+        looks.reduce((n, f, i) => n + trouble(shot, [f], (s) => ({ eye: add(at(s), drift[i]), seen: seen(s), spots: cheeks(s), skip: hide })), 0) / looks.length + (hide.length > (shot.wild?.length ?? 0) ? 0.6 : 0);
       // Show as many faces as possible, and stand close when the shot is about them.
       const away = faces.reduce((n, a) => n + Math.max(0, Math.abs(wrap(yaw - a)) / deg - (facesAway ? 45 : 50)) / 40, 0) / faces.length + (shot.round ? 0.8 * faces.filter((a) => Math.abs(wrap(yaw - a)) > 95 * deg).length : 0);
       const middleOf = shot.stage(when[when.length >> 1]);
@@ -643,10 +676,18 @@ function plan(shot: Set): Plan & { awkward?: number } {
         awkward +
         (type === 'wide' && people.length > 2 ? distance / 6 : 0) +
         Math.abs(turn) / 70 +
-        tilt / (facesAway || intimate ? 18 : type === 'wide' && people.length > 2 ? 60 : 30) +
+        Math.abs(tilt) / (facesAway || intimate ? 18 : type === 'wide' && people.length > 2 ? 60 : 30) +
         (away || 0) * (facesAway ? 2 : intimate ? (lying ? 1 : 1.5) : 0.8) +
         (intimate ? distance / 12 : 0) +
         (eye[1] + (follow ? home[1] : 0) < 0.15 ? 2 : 0);
+      if (shot.drawn) {
+        if (awkward > 20 || (best && 0.3 * cost >= best.score!)) continue;
+        const made = { yaw, pitch: tiltUsed, distance, aim, follow, fov, creep: style.creep, sway: style.sway, punch: type === 'reaction' ? 0.09 : 0, ids, ...(hide.length ? { hide } : {}) };
+        const score = 0.3 * cost + 1.5 * rate(shot, made, type);
+(globalThis as any).DBG?.push({type,ids:ids.join(),turn,tilt,yaw:Math.round(yaw/deg),d:+distance.toFixed(1),score:+score.toFixed(2),cost:+cost.toFixed(2)}); //DBG
+        if (!best || score < best.score! - 1e-9) best = { ...made, cost, awkward, score };
+        continue;
+      }
       if (!best || cost < best.cost) cost += clutter(shot, middleOf, ids, at(middleOf), { yaw, pitch: tiltUsed }, fov, hide);
       if (!best || cost < best.cost - 1e-9)
         best = {
@@ -668,6 +709,35 @@ function plan(shot: Set): Plan & { awkward?: number } {
   // An arm across the face is a fair price for a giant seen from below, but not
   // for anyone of ordinary size.
   const next = closer[type];
+  if (shot.drawn) {
+    // In front of a wide desk of screens no face can be seen. The screens go, as on a film set.
+    if ((type === 'close' || type === 'reaction' || type === 'push') && people.length === 1 && (best?.score ?? 9) > 0.9 && !shot.wild) {
+      const s = shot.stage(when[when.length >> 1]);
+      const it = find(s, people[0]);
+      const ahead = it && add(headOf(it).center, [Math.sin(it.face ?? it.facing), 0, Math.cos(it.face ?? it.facing)], 3.4 * it.scale);
+      const wild = it ? s.objects.filter((o) => !o.object!.holder && (o.object!.pieces ?? [boxOf(o)]).some((b) => blocks(b, ahead!, headOf(it).center))).map((o) => o.id) : [];
+      if (wild.length) {
+        const open = plan({ ...shot, type: type === 'push' ? 'close' : type, wild });
+        if ((open.score ?? 9) + 0.5 < (best?.score ?? 9)) return open;
+      }
+    }
+    if (!best) return plan({ ...shot, drawn: undefined });
+    // A crowd nobody asked for is no reason to be far away from everybody, or to have the
+    // one it is about with their back to us.
+    if (!wanted.length && people.length > 1) {
+      const main = shot.speaker && ids.includes(shot.speaker) ? shot.speaker : ids[0];
+      const gaps = heads.flatMap((a) => heads.filter((b) => a.id === main && b !== a).map((b) => Math.hypot(a.at[0] - b.at[0], a.at[2] - b.at[2])));
+      const lost = Math.min(...gaps) > 1.2 && rate(shot, best, type, { leads: [main] }) > (shot.speaker === main ? 1.5 : 2.2);
+      if (lost || (Math.max(...gaps) > 7 && best.score! > 3)) {
+        const alone = plan({ ...shot, targets: [main], speaker: undefined });
+        if ((alone.score ?? 9) < best.score! - 0.7) return alone;
+      }
+    }
+    // Nothing good from any side: something tighter may still show the faces.
+    if (!next || best.score! < 1.6) return best;
+    const near = plan({ ...shot, type: next });
+    return (near.score ?? 9) < best.score! - 0.9 ? near : best;
+  }
   if (next && best!.awkward > (type === 'low' && lead.at(-1)!.scale > 2 ? 1.3 : 1)) {
     const near = plan({ ...shot, type: next });
     if ((near.awkward ?? 0) < best!.awkward - 0.5) return near;
@@ -735,7 +805,7 @@ function insert(shot: Set, when: number[], thing: string | undefined, person: st
     });
   const [still, moving] = [points(false), points(true)];
   let best: (Plan & { cost: number }) | undefined;
-  for (const turn of [0, 18, -18, 36, -36, 58, -58, 85, -85])
+  for (const turn of [0, 18, -18, 36, -36, 58, -58, 85, -85, ...(shot.drawn && thing ? [120, -120, 160] : [])])
     for (const tilt of [0, 14, 30, 44]) {
       const yaw = clamp(front, -limit, limit) + turn * deg;
       if (Math.abs(wrap(yaw)) > limit + 1e-6) continue;
@@ -745,7 +815,7 @@ function insert(shot: Set, when: number[], thing: string | undefined, person: st
         const eye = fit(list, aimed, style.fov, frame);
         return { eye, depth: dot(sub(eye, mean(list.map((q) => q.p))), back) };
       });
-      const follow = !changes && a.depth > b.depth * (thing ? 1.6 : 1.2);
+      const follow = (!changes || (shot.drawn !== undefined && !lifted && a.depth > 2.2 * b.depth)) && a.depth > b.depth * (thing ? 1.6 : 1.2);
       const { eye, depth } = follow ? b : a;
       const at = (s: Stage) => (follow ? add(eye, spot(s)) : eye);
       const awkward = trouble(shot, [when[0], when.at(-1)!], (s) => ({
@@ -758,7 +828,14 @@ function insert(shot: Set, when: number[], thing: string | undefined, person: st
           add(spot(s), up, k * size[1]),
         ]),
       }));
-      const cost = awkward + Math.abs(turn) / 80 + tilt / 60;
+      let cost = awkward + Math.abs(turn) / 80 + tilt / 60;
+      if (shot.drawn && thing) {
+        if (awkward > 20 && best) continue;
+        const made = { ...aimed, distance: depth, aim: add(eye, back, -depth), follow, fov: style.fov, creep: style.creep, sway: style.sway, punch: 0, ids: [thing] };
+        if (best && 0.3 * cost >= best.cost) continue;
+        cost = (awkward > 20 ? 20 : 0) + 0.3 * cost + 1.5 * rate(shot, made, 'insert', { whole: false });
+(globalThis as any).DBG?.push({type:'insert',turn,tilt,yaw:Math.round(yaw/deg),d:+depth.toFixed(1),score:+cost.toFixed(2),awkward:+awkward.toFixed(2)}); //DBG
+      }
       if (!best || cost < best.cost - 1e-9)
         best = {
           ...aimed,
@@ -774,7 +851,7 @@ function insert(shot: Set, when: number[], thing: string | undefined, person: st
           cost,
         };
     }
-  return best!;
+  return { ...best!, score: best!.cost } as Plan;
 }
 
 // A phone as its holder sees it: upright and filling the picture, from right in front
@@ -790,7 +867,8 @@ function inHand(shot: Set, when: number[], thing: Subject): Plan | null {
   const k = holder.scale;
   // A little more from above than square on, which clears the chest.
   for (const more of [0, 8, 16, 24])
-    for (const distance of [1.5, 1.2, 1, 0.85, 0.7].map((d) => d * k)) {
+    // A wide page needs more room than a phone.
+    for (const distance of [...(w > 0.7 * k ? [3, 2.6, 2.2, 1.8] : []), 1.5, 1.2, 1, 0.85, 0.7].map((d) => d * k)) {
       const pitch = Math.min(80 * deg, panel.pitch + more * deg);
       const { back, up } = axes({ yaw, pitch });
       const eye = add(center, back, distance);
@@ -798,7 +876,9 @@ function inHand(shot: Set, when: number[], thing: Subject): Plan | null {
       const ahead = dx * Math.sin(holder.facing) + dz * Math.cos(holder.facing);
       if (Math.abs(dy) < 0.75 * k && ahead < 0.46 * k) continue; // in the head
       if (dy <= -0.4 * k && ahead < 0.42 * k) continue; // in the chest
-      const tall = Math.max(w / (0.62 * 2 * distance * VIEW.aspect), h / (0.58 * 2 * distance));
+      const past = clamp(dot(sub(face, eye), sub(center, eye)) / distance ** 2, 0, 1);
+      if (distance > 1.5 * k && Math.hypot(...sub(face, add(eye, sub(center, eye), past))) < 0.52 * k) continue; // through the hair
+      const tall = Math.max(w / ((w > 0.7 * k ? 0.8 : 0.62) * 2 * distance * VIEW.aspect), h / (0.58 * 2 * distance));
       const fov = (2 * Math.atan(tall)) / deg;
       if (fov > 66) continue;
       const aim = add(center, up, 0.05 * distance * tall);
@@ -1107,7 +1187,7 @@ function fisheye(shot: Shot, f: number, shake: number): View {
     const pitch = Math.asin(clamp(straight[1] / far, -1, 1));
     const ways = [0, 14, 28, 40].map((up) => {
       const way = axes({ yaw, pitch: Math.min(pitch + up * deg, 48 * deg) }).back;
-      return { way, least: Math.max((alone ? 0.86 : 1.5) * first.scale, room(way)), up };
+      return { way, least: Math.max((alone ? 0.86 : 1.5) * first.scale, room(way)), up: shot.drawn ? 2.2 * up : up };
     });
     const { way, least } = first.object ? { way: straight.map((v) => v / far) as Vec, least: 0.5 } : ways.slice(0, alone ? 4 : 1).reduce((a, b) => (b.least + b.up / 50 < a.least + a.up / 50 ? b : a));
     // On one person it ends on the face, which then swells like a balloon.
@@ -1145,7 +1225,7 @@ function strayers(shot: Shot, { ids, hide }: Plan) {
   if (!shot.round || !shot.targets.length || shot.type === 'over-shoulder' || shot.type === 'first-person') return [];
   const looks = [0, shot.frames >> 1, shot.frames - 1].map((f) => ({ camera: shoot(shot, f), people: shot.stage(f).people }));
   const out = looks[0].people
-    .filter(({ id }) => !ids.includes(id) && !hide?.includes(id) && id !== shot.speaker && !shot.busy?.includes(id))
+    .filter(({ id }) => !ids.includes(id) && !shot.stage(0).objects.concat(shot.stage(shot.frames - 1).objects).some((o) => o.object!.holder === id && ids.includes(o.id)) && !hide?.includes(id) && id !== shot.speaker && !shot.busy?.includes(id))
     .filter(({ id }) =>
       looks.every(({ camera, people }) => {
         const s = people.find((x) => x.id === id);
@@ -1161,6 +1241,26 @@ function strayers(shot: Shot, { ids, hide }: Plan) {
   return out;
 }
 
+// The point a camera that follows someone stays with.
+function homeOf(shot: Shot, p: Plan, s: Stage): Vec {
+  const list = p.ids.flatMap((id) => find(s, id) ?? []);
+  if (!list.length) return [0, 0, 0];
+  if (p.hand !== undefined) return list[0].hands[p.hand];
+  return shot.type === 'insert' ? middle(list[0]) : mean(list.map((x) => x.at));
+}
+// Where a plan stands at a frame, given the point it follows.
+function lens(shot: Shot & { roof?: number }, p: Plan & { roof?: number }, f: number, home: Vec) {
+  const u = f / Math.max(1, shot.frames - 1);
+  // Movement is limited per second, so short cuts stay calm.
+  const run = Math.min(1, shot.frames / 30 / 1.6);
+  const zoom = p.creep >= 0 ? 1 + p.creep * run * (1 - u) + p.punch * Math.exp(-f / 3.5) : 1 + p.creep * run * (1 - u) ** 2;
+  const distance = p.distance * zoom;
+  const target = add(home, p.aim);
+  const position = add(target, axes({ yaw: p.yaw + p.sway * run * (u - 0.5) * deg, pitch: p.pitch }).back, distance);
+  position[1] = clamp(position[1], 0.12, Math.max(0.12, (p.roof ?? shot.roof ?? Infinity) - 0.5));
+  return { position, target, fov: p.fov, distance };
+}
+
 type View = { extra: number; position: Vec; target: Vec; fov: number; bend?: number; subjects: Subject[]; hide: string[] };
 export function shoot(shot: Shot, f: number, shake = 0): View {
   if (shot.type === 'fly') return fly(shot, f);
@@ -1168,8 +1268,6 @@ export function shoot(shot: Shot, f: number, shake = 0): View {
   if (shot.type === 'fisheye') return fisheye(shot, f, shake);
   if (shot.type === 'black') return shoot({ ...shot, type: 'wide' }, f, 0); // nothing is drawn
   const p = planOf(shot);
-  const seconds = shot.frames / 30;
-  const u = f / Math.max(1, shot.frames - 1);
   let position: Vec, target: Vec;
   let { fov } = p;
   let distance = p.distance;
@@ -1200,23 +1298,8 @@ export function shoot(shot: Shot, f: number, shake = 0): View {
     fov = clamp((2 * Math.atan(radius / distance / (VIEW.aspect * 0.9))) / deg, 44, 76);
     target = add(add(position, line), [0, -0.12 * distance * Math.tan((fov * deg) / 2), 0]);
   } else {
-    const home = p.follow
-      ? smoothed(shot, f, (s) => {
-          const list = p.ids.flatMap((id) => find(s, id) ?? []);
-          if (!list.length) return undefined;
-          if (p.hand !== undefined) return list[0].hands[p.hand];
-          return shot.type === 'insert' ? middle(list[0]) : mean(list.map((x) => x.at));
-        })
-      : ([0, 0, 0] as Vec);
-    // Movement is limited per second, so short cuts stay calm.
-    const run = Math.min(1, seconds / 1.6);
-    const zoom =
-      p.creep >= 0 ? 1 + p.creep * run * (1 - u) + p.punch * Math.exp(-f / 3.5) : 1 + p.creep * run * (1 - u) ** 2;
-    const yaw = p.yaw + p.sway * run * (u - 0.5) * deg;
-    distance = p.distance * zoom;
-    target = add(home, p.aim);
-    position = add(target, axes({ yaw, pitch: p.pitch }).back, distance);
-    position[1] = clamp(position[1], 0.12, Math.max(0.12, p.roof - 0.5));
+    const home = p.follow ? smoothed(shot, f, (s) => homeOf(shot, p, s)) : ([0, 0, 0] as Vec);
+    ({ position, target, distance } = lens(shot, p, f, home));
   }
   const jolt: Vec = [
     distance * (dx + 0.13 * shake * Math.sin(f * 2.9)),
