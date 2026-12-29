@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { staticFile } from 'remotion';
 import { Actor } from '../characters/Actor';
 import { Character } from '../characters/Character';
@@ -31,6 +32,14 @@ function Standing({ parts, item, text, screen, tiles, grown, held, live }: Omit<
     </ModelGuard>
   );
 }
+
+// Head over heels, around the middle of the body.
+const MIDDLE = 1.15;
+const Flipped = ({ by, children }: { by?: [number, number]; children: ReactNode }) => (
+  <group position={[0, MIDDLE, 0]} rotation={[by?.[0] ?? 0, 0, by?.[1] ?? 0]}>
+    <group position={[0, -MIDDLE, 0]}>{children}</group>
+  </group>
+);
 
 // Characters and loose objects. `open` is how far the speaker's mouth is open.
 export function Stage({ snapshot, open }: { snapshot: Snapshot; open: number }) {
@@ -74,6 +83,7 @@ export function Stage({ snapshot, open }: { snapshot: Snapshot; open: number }) 
         };
         return (
           <group key={a.id} position={a.position} rotation={[0, a.facing, 0]} scale={a.scale}>
+            <Flipped by={a.flip}>
             {a.treadmill !== null && <Treadmill frame={a.treadmill} />}
             {a.town ? (
               <group position={[0, running ? 0.19 : 0, 0]}>
@@ -91,6 +101,7 @@ export function Stage({ snapshot, open }: { snapshot: Snapshot; open: number }) 
             ) : (
               <Actor {...rig} />
             )}
+            </Flipped>
           </group>
         );
       })}

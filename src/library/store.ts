@@ -3,6 +3,7 @@ import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/p
 import { join } from 'node:path';
 import { inspectModel, MAX_BYTES } from './gltf.ts';
 import { addItem, builtIn, parseItem, type Library } from './registry.ts';
+import { moveSchema, type Move } from '../animation/moves.ts';
 import type { LibraryItem } from './schema.ts';
 
 // Node only. The user's saved models: one <id>.json each, with <id>.glb or
@@ -72,6 +73,25 @@ export async function saveItem(folder: string, data: unknown, model?: Uint8Array
   if (old?.type === 'gltf' && !(item.model.type === 'gltf' && item.model.file === old.file))
     await rm(join(folder, old.file), { force: true });
   return item;
+}
+
+// Animation written for earlier videos, one <id>.json each in a folder of its own.
+export async function readMoves(folder: string) {
+  const names = await readdir(folder).catch(() => [] as string[]);
+  const moves: Move[] = [];
+  for (const file of names.filter((n) => /^[a-z][a-z0-9_-]{0,31}\.json$/.test(n)).sort())
+    try {
+      const move = moveSchema.parse(JSON.parse((await read(join(folder, file), MAX_ENTRY)).toString('utf8')));
+      if (file === move.id + '.json') moves.push(move);
+    } catch {
+      // A damaged one is left out; the others still load.
+    }
+  return moves;
+}
+export async function saveMove(folder: string, data: unknown) {
+  const move = moveSchema.parse(data);
+  await mkdir(folder, { recursive: true });
+  await put(join(folder, move.id + '.json'), JSON.stringify(move, null, 2) + '\n');
 }
 
 export async function removeItem(folder: string, id: string) {

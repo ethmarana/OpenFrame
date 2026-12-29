@@ -14,6 +14,7 @@ import { presets } from './manifest/presets.mjs';
 import { indexOf, nameBook, plain, wordsOf } from './manifest/tools.mjs';
 import { tools } from './manifest/actions.mjs';
 import { makeSense } from './sense.mjs';
+import { going, showMoves } from './watch.mjs';
 import { isMarked, pieceText, problemWith, rolesOf, splitScript, wording } from './script.mjs';
 
 export const MAX_SCRIPT = 12000;
@@ -220,6 +221,8 @@ export function director(offered = {}, preset) {
     );
     if (isMarked(roles) && silent.length) notes.push('Not spoken, taken as directions: ' + silent.join(' '));
     else notes.push(...silent.map((t) => 'Not spoken: ' + t));
+    const asked = new Set(built.flatMap((s) => s.events.map((e) => e.move)));
+    const written = (given.moves ?? []).filter((m) => asked.has(m.id));
     const { project, dropped } = repair(
       oneInHand(
         makeSense(present({
@@ -228,6 +231,7 @@ export function director(offered = {}, preset) {
         voice: null,
         cast,
         ...(library.length ? { library } : {}),
+        ...(written.length ? { moves: written } : {}),
         ...(made.length ? { places: made } : {}),
         objects: things.map(({ parts, drawn, later, loose, ...o }) => ({ ...o, ...drawn })),
         shots: built,
@@ -237,7 +241,7 @@ export function director(offered = {}, preset) {
     if (dropped + lost)
       notes.push(dropped + lost + ' impossible action(s) were removed, such as giving away something not held.');
     const [seen, stand] = [style?.look, style?.stand].map((f) => f ?? ((project) => project));
-    return { episode: checkScene(seen(visible(withinLimit(settle(lastLooks(stand(places.withLandmarks(actions.area.supply(project, offer))), style), shots.estimate))))), notes };
+    return { episode: checkScene(seen(showMoves(visible(withinLimit(settle(lastLooks(stand(places.withLandmarks(actions.area.supply(project, offer))), style), shots.estimate)))))), notes };
   }
   return { plan, instructions, direct };
 }
@@ -486,20 +490,22 @@ function withinLimit(project) {
 // When an action outlasts the words, the wait gets a shot of its own.
 function lastLooks(project, style) {
   const { shots: settled } = settle(project, shots.estimate);
+  const moving = project.moves?.length ? going(compile(project, shots.estimate(project))) : [];
   let room = MAX_SHOTS - project.shots.length;
   return {
     ...project,
     shots: project.shots.flatMap((s, line) => {
       const over = settled[line].frames - s.frames;
       // A preset ends on its last picture instead of stepping back from it.
-      if (style && line === project.shots.length - 1) return [s];
-      if (!s.caption || over < 15 || !room || shots.whole.includes(s.camera.type)) return [s];
+      const move = moving[line];
+      if (style && line === project.shots.length - 1 && !move) return [s];
+      if (!s.caption || over < 15 || !room || !move && shots.whole.includes(s.camera.type)) return [s];
       room--;
       const { events, keywords, graphics, ...rest } = s;
       const ids = s.characters.map((c) => c.id);
       const same = s.camera.type === 'wide' || s.camera.type === 'pull';
-      const camera = same && ids.length ? { type: 'push', target: [ids.at(-1)] } : { type: ids.length > 1 ? 'pull' : 'wide' };
-      return [s, { ...rest, caption: '', label: '', ...(style ? { auto: undefined } : {}), frames: Math.min(over, style?.wait ?? over), continues: true, characters: ids.map((id) => ({ id })), camera, events: [] }];
+      const camera = move ? move.camera : same && ids.length ? { type: 'push', target: [ids.at(-1)] } : { type: ids.length > 1 ? 'pull' : 'wide' };
+      return [s, { ...rest, caption: '', label: '', ...(style ? { auto: undefined } : {}), frames: Math.min(over, move ? Math.max(24, move.frames) : (style?.wait ?? over)), continues: true, characters: ids.map((id) => ({ id })), camera, events: [] }];
     }),
   };
 }

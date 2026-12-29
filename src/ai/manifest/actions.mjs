@@ -66,8 +66,10 @@ const verbs = {
 const LOOK = 'look_',
   THEN = '+',
   marks = { optional: '*', partner: '**' };
-const table = ({ gestures, expressions, sounds, paces }) =>
+export const verbNames = [...Object.keys(verbs), ...paces.map((p) => p + '_to'), ...gestures.map((g) => g.id), ...sounds.map((s) => s.id), 'walk', 'run', 'sneak', 'custom'];
+const table = ({ gestures, expressions, sounds, paces, moves = [] }) =>
   new Map([
+    ...moves.map((m) => [m.id, ({ who, to, item }) => (m.who === 'object' ? item && { do: 'play', object: item, move: m.id } : who && { do: 'perform', who, move: m.id, ...(to && to !== who ? { target: to } : {}) })]),
     ...paces.map((pace) => [
       pace + '_to',
       (x) => {
@@ -87,8 +89,9 @@ const table = ({ gestures, expressions, sounds, paces }) =>
     ...sounds.map(({ id }) => [id, () => ({ do: 'sound', sound: id })]),
   ]);
 
+const told = (m) => m.id + ' (' + (m.prop ? 'only ' + m.prop + '; ' : '') + m.about + '; ' + { once: m.seconds + ' s', hold: m.seconds + ' s, stays', loop: 'loop' }[m.mode] + ')';
 export const area = {
-  prompt: ({ gestures, expressions, sounds, paces }) => [
+  prompt: ({ gestures, expressions, sounds, paces, moves = [] }) => [
     [
       'ACTIONS by `who`: ' + line(gestures.map((g) => ({ id: g.id + (marks[g.target] ?? ''), about: g.about }))),
       ...(gestures.some((g) => g.target) ? ['* can be aimed with `to`, ** needs a character in `to`; write names without the stars'] : []),
@@ -96,6 +99,7 @@ export const area = {
       line([...Object.entries(verbs).map(([id, v]) => ({ id, about: v.about })), ...paces.map((p) => ({ id: p + '_to' }))]),
       'sounds: ' + line(sounds) + '. Footsteps, gestures and hand-overs already make a sound.',
     ].join('; '),
+    ...(moves.length ? ['MOVES made for videos like this, stronger than a general action, so use one wherever it fits what the words say, on the very word. By `who`, may be aimed with `to`: ' + (moves.filter((m) => m.who === 'character').map(told).join(', ') || 'none') + '. By a thing, named in `with`: ' + (moves.filter((m) => m.who === 'object').map(told).join(', ') || 'none') + '. A loop or one that stays goes on until another move or `stand`.'] : []),
     'An action starts with the scene, or on the spoken word in `on`, or when the action before it ends if `on` is "+". It carries on across cuts. Unused fields are "" or []. Act out what the words say: one to three actions per sentence, faces included: "went red" is look_embarrassed. type needs a laptop on a table, or a trading-desk, in front of them. Someone in a rocking chair sits on it with `to`, and can knit at the same time. Characters keep what they hold.',
   ],
   fields: (offer) => ({

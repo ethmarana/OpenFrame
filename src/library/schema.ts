@@ -57,7 +57,8 @@ export const propItem = z
     ...about,
     kind: z.literal('prop'),
     model: z.discriminatedUnion('type', [
-      z.strictObject({ type: z.literal('parts'), parts: z.array(partSchema).min(1).max(40) }),
+      // `joints` are the points groups of parts turn around, such as the hinge of a lid.
+      z.strictObject({ type: z.literal('parts'), parts: z.array(partSchema).min(1).max(40), joints: z.record(z.string().max(32), point).optional() }),
       gltf,
     ]),
   })

@@ -13,15 +13,15 @@ import { compile } from '../src/scene/compile.ts';
 import { evaluate, heldAt } from '../src/scene/evaluate.ts';
 import { checkScene } from '../src/scene/project.ts';
 
-const box = (size, at, more = {}) => ({ shape: 'box', color: '#cc3322', size, at, turn: [0, 0, 0], finish: 'matte', round: 0.1, taper: 1, text: '', ...more });
-const thing = (id, parts, more = {}) => ({ id, name: id, description: 'A ' + id, use: 'stands', grip: [], parts, ...more });
+const box = (size, at, more = {}) => ({ group: '', shape: 'box', color: '#cc3322', size, at, turn: [0, 0, 0], finish: 'matte', round: 0.1, taper: 1, text: '', ...more });
+const thing = (id, parts, more = {}) => ({ id, name: id, description: 'A ' + id, use: 'stands', grip: [], joints: [], parts, ...more });
 const robot = {
   id: 'bolt', name: 'Bolt', description: 'Robot waiter', skin: '#8899aa', height: 1, head: 1, body: 'block', eyes: 'round', iris: '', lashes: false, brows: 'thin',
   blush: false, freckles: false, wrinkles: false, lips: '', beard: 'none', glasses: 'none', hair: 'bald', hairColor: '', hat: 'none', hatColor: '', hatTrim: '',
   top: 'vest', topColor: '#222233', topInner: '', sleeves: 'long', pattern: 'plain', topAccent: '', print: 'none', printText: '', neck: 'bow', neckColor: '#cc2222',
-  bottoms: 'trousers', bottomColor: '#222233', shoes: 'formal', shoeColor: '', accessories: [], extras: [{ on: 'head', ...box([0.1, 0.4, 0.1], [0, 0.25, 0]) }],
+  bottoms: 'trousers', bottomColor: '#222233', shoes: 'formal', shoeColor: '', accessories: [], extras: [{ on: 'head', ...(({ group, ...b }) => b)(box([0.1, 0.4, 0.1], [0, 0.25, 0])) }],
 };
-const none = { characters: [], props: [] };
+const none = { characters: [], props: [], moves: [] };
 const sample = (name) => readFileSync(new URL(name, import.meta.url), 'utf8');
 
 test('a made thing stands on the ground, in the middle, and fits a hand', () => {
@@ -56,14 +56,14 @@ test('the maker is shown its work once, and only a better version replaces the f
   const lamp = thing('lantern-x', [box([1, 1, 1], [0, 0, 0])]);
   const asked = [];
   const replies = [
-    { characters: [], props: [wheel, lamp] },
+    { ...none, props: [wheel, lamp] },
     // The wheel is mended and the lamp is spoiled.
-    { characters: [], props: [thing('wheel', [box([1, 1, 1], [0, 0, 0]), box([0.2, 0.2, 0.2], [0, 1, 0])]), thing('lantern-x', [box([1, 1, 1], [0, 0, 0]), box([0.1, 0.1, 0.1], [4, 4, 0])])] },
+    { ...none, props: [thing('wheel', [box([1, 1, 1], [0, 0, 0]), box([0.2, 0.2, 0.2], [0, 1, 0])]), thing('lantern-x', [box([1, 1, 1], [0, 0, 0]), box([0.1, 0.1, 0.1], [4, 4, 0])])] },
   ];
   const { items, notes } = await makeMissing('1: a script', builtIn, {
     schema: schemaOf(made),
     ask: async (q) => (asked.push(q), { text: JSON.stringify(replies[asked.length - 1]) }),
-    picture: async (list) => Buffer.from(list.map((i) => i.id).join()),
+    picture: async (list) => ({ models: Buffer.from(list.map((i) => i.id).join()) }),
   });
   assert.equal(asked.length, 2);
   assert.match(asked[1].input, /wheel: parts 2 touch no other part/);
@@ -74,7 +74,7 @@ test('the maker is shown its work once, and only a better version replaces the f
 test('nothing missing costs one question and changes nothing', async () => {
   let n = 0;
   const r = await makeMissing('1: x', builtIn, { schema: {}, ask: async () => (n++, { text: JSON.stringify(none) }), picture: () => assert.fail('nothing to draw') });
-  assert.deepEqual([r, n], [{ items: [], notes: [] }, 1]);
+  assert.deepEqual([r, n], [{ items: [], moves: [], notes: [] }, 1]);
 });
 
 // Bolt rides in and serves something from a tray.
@@ -136,16 +136,16 @@ test('a correction is kept only when it plays and adds no mistakes, and never ch
 test('from script to scenes: makes, saves, stages, looks and corrects', async () => {
   const saved = [], steps = [];
   const consult = async (_, { system, pictures }) => {
-    if (/model maker/.test(system)) return JSON.stringify(steps.push('make') === 1 ? { characters: [robot], props: [] } : none);
+    if (/model maker/.test(system)) return JSON.stringify(steps.push('make') === 1 ? { ...none, characters: [robot] } : none);
     if (/YOUR TASK NOW/.test(system)) {
       steps.push('review ' + pictures.length);
-      return JSON.stringify({ scenes: [], objects: [] });
+      return JSON.stringify({ scenes: [], objects: [], moves: [] });
     }
     steps.push('stage');
     assert.match(system, /MADE FOR THIS SCRIPT: bolt/);
     return JSON.stringify({ ...plan, missing: [] });
   };
-  const r = await makeStory({ provider: 'claude', preset: 'reels' }, source, { consult, save: async (i) => saved.push(i.id), modelSheet: async () => Buffer.from('m'), shotSheets: async () => [Buffer.from('s')] });
+  const r = await makeStory({ provider: 'claude', preset: 'reels' }, source, { consult, save: async (i) => saved.push(i.id), modelSheets: async () => ({ models: Buffer.from('m') }), shotSheets: async () => [Buffer.from('s')] });
   assert.deepEqual(steps, ['make', 'make', 'stage', 'review 1']);
   assert.deepEqual(saved, ['bolt']);
   assert.match(r.notes[0], /Bolt/);
@@ -156,7 +156,7 @@ test('what the director still misses is made, and the script is staged once more
   const consult = async (_, { system, input }) => {
     if (/model maker/.test(system)) {
       steps.push('make');
-      return JSON.stringify(/reported these as missing/.test(input) ? { characters: [], props: [thing('kite-x', [box([1, 1, 0.1], [0, 0, 0])])] } : none);
+      return JSON.stringify(/reported these as missing/.test(input) ? { ...none, props: [thing('kite-x', [box([1, 1, 0.1], [0, 0, 0])])] } : none);
     }
     steps.push('stage');
     return JSON.stringify({ ...plan, missing: ['a kite'] });

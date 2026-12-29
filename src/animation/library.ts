@@ -976,11 +976,13 @@ const table = {
       };
     },
   },
+  // A move written for the video. Its own code says what the body does; see moves.ts.
+  custom: { about: 'a move of its own', layer: 'upper', mode: 'hold', length: 24, key: 8, uses: ['root', ...upper], play: () => ({}) },
 } satisfies Record<string, Action>;
 
 export type ActionName = keyof typeof table;
 export const library: Record<ActionName, Action> = table;
-export const actionNames = Object.keys(table) as [ActionName, ...ActionName[]];
+export const actionNames = Object.keys(table).filter((a) => a !== 'custom') as [ActionName, ...ActionName[]];
 // Frames an entry takes, so that getting up can play it backwards.
 export const entries = { sit: SIT_IN, kneel: 22, lie: LIE_IN } as const;
 // These get their legs from gaits.ts.

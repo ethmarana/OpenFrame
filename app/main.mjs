@@ -7,8 +7,8 @@ import { randomUUID } from 'node:crypto';
 import { credentials } from '../src/ai/providers.mjs';
 import { makeStory } from '../src/ai/studio.mjs';
 import { presets } from '../src/ai/manifest/presets.mjs';
-import { readLibrary, saveItem } from '../src/library/store.ts';
-import { modelSheet, shotSheets } from './pictures.mjs';
+import { readLibrary, readMoves, saveItem, saveMove } from '../src/library/store.ts';
+import { makerSheets, shotSheets } from './pictures.mjs';
 import { assistants, installed } from '../src/ai/assistants.mjs';
 
 import { AudioError } from '../src/audio/kokoro.mjs';
@@ -95,8 +95,10 @@ app
       const { library, problems } = await readLibrary(folder);
       const { raw, ...story } = await makeStory({ ...(local ? { provider: mode } : connection), preset: Object.hasOwn(presets, preset) ? preset : undefined }, prompt, {
         library,
+        moves: await readMoves(join(folder, 'moves')),
+        saveMove: (move) => saveMove(join(folder, 'moves'), move),
         save: (item) => saveItem(folder, item),
-        modelSheet: (items) => modelSheet(items, join(built, 'reel')),
+        modelSheets: (items, moves) => makerSheets(items, moves, join(built, 'reel'), library),
         shotSheets: (episode) => shotSheets(episode, join(built, 'reel')),
         say: stage,
       });

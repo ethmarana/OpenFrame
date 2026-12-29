@@ -51,6 +51,8 @@ export function defectsOf(scene: CompiledScene): Defect[] {
       const { actors, hidden: out, objects, camera, subjects } = evaluate(scene, frame);
       // Something in the air for a moment is being thrown or handed over.
       const flying = (id: string) => {
+        // One in a move of its own may hover, too.
+        if (objects.some((o) => o.id === id && ('moving' in o || 'rider' in o))) return true;
         const holds = scene.shots[line].objects.get(id)!.holds.findLast((h) => h.start <= f);
         return Boolean((holds?.thrown && f < holds.thrown.until) || (holds?.fell && f < holds.fell.until));
       };
@@ -182,7 +184,7 @@ export function defectsOf(scene: CompiledScene): Defect[] {
       for (const { a } of bodies) {
         const t = scene.shots[line].actors.get(a.id)!;
         const pose = t.acts.findLast((x) => x.start <= f && moves[x.action].layer === 'body');
-        if (a.mount || !ground.floor.length || t.acts.some((x) => x.start <= f && f < x.end && (moves[x.action].seat || ['jump', 'fall', 'dance', 'kneel', 'treadmill', 'run', 'celebrate', 'stomp', 'laugh', 'hug'].includes(x.action))) || (pose && moves[pose.action].posture)) continue;
+        if (a.mount || t.acts.some((x) => x.move && x.start <= f && f < x.end) || !ground.floor.length || t.acts.some((x) => x.start <= f && f < x.end && (moves[x.action].seat || ['jump', 'fall', 'dance', 'kneel', 'treadmill', 'run', 'celebrate', 'stomp', 'laugh', 'hug'].includes(x.action))) || (pose && moves[pose.action].posture)) continue;
         const soles = [-1, 1].map((s) => worldOf(a, a.m.leg(s).foot));
         const under = [...ground.floor.map((g) => ({ box: g.box, y: g.y })), ...solid.map((box) => ({ box, y: box.y1 }))];
         const gap = Math.min(...soles.map(([x, y, z]) => Math.min(9, ...under.filter((s) => covers(s.box, x, z, 0.1)).map((s) => Math.abs(y - s.y)), ...(under.some((s) => covers(s.box, x, z, 0.1)) ? [] : [Math.abs(y)]))));
@@ -193,7 +195,7 @@ export function defectsOf(scene: CompiledScene): Defect[] {
         const t = scene.shots[line].actors.get(a.id)!;
         const doing = t.acts.filter((x) => x.start <= f && f < x.end);
         // Asleep, on the move, dancing and the like; and just after a change the eyes are on their way.
-        if (doing.some((x) => ['sleep', 'lie', 'fall', 'dance', 'wish', 'facepalm', 'bow', 'cry', 'think', 'laugh', 'sneeze', 'look', 'shake'].includes(x.action)) || t.position.segments.some((s) => s.start <= f && f < s.end + 12)) continue;
+        if (doing.some((x) => ['custom', 'sleep', 'lie', 'fall', 'dance', 'wish', 'facepalm', 'bow', 'cry', 'think', 'laugh', 'sneeze', 'look', 'shake'].includes(x.action)) || t.position.segments.some((s) => s.start <= f && f < s.end + 12)) continue;
         const middle = wornAt(a, { bone: 'head', at: [0, 0, 0] });
         const front = wornAt(a, { bone: 'head', at: [0, 0, 1] });
         const flat = Math.atan2(front[0] - middle[0], front[2] - middle[2]) + 0.45 * a.m.gaze[0];

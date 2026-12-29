@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { compile } from '../scene/compile.ts';
 import { defectsOf } from '../scene/defects.ts';
+import { moveFaults, movePrompt, parseMove } from './mover.mjs';
+import { looksAt } from './watch.mjs';
 
 // The second look at a staged script. The assistant sees one picture of every shot, as a
 // viewer would with the sound off, and the mistakes that were measured, and sends back
@@ -23,29 +25,49 @@ export const reviewSchema = (plan) =>
   z.strictObject({
     scenes: z.array(z.strictObject({ number: z.int(), why: z.string(), scene: plan.shape.scenes.element })),
     objects: z.array(plan.shape.objects.element),
+    moves: z.array(z.strictObject({ id: z.string(), why: z.string(), mode: z.enum(['once', 'hold', 'loop']), seconds: z.number(), code: z.string() })),
   });
 
 const task = [
   '',
-  'YOUR TASK NOW is to check a finished staging of the script, made by the rules above. The pictures show the middle of every shot in order, left to right and top to bottom, with its caption.',
-  'Go through the shots as a viewer with the sound off. For each ask: does the picture show what these words say, at that moment and not before? Is everyone and everything the words name there to be seen? Is it clear who it is and what they feel? Would people really stand, sit, look and hold things like that: facing the person they talk to, looking at the screen they use, near the thing they reach for? Does anything stay behind, appear from nowhere or change hands without being given? Is a face covered or cut off?',
-  'Send back in `scenes` every scene that needs a change, complete, with its `number` from the plan and in `why` the reason in a few words. Keep its `say` and `speaker` exactly. Change only what is wrong and leave out scenes that are good. `objects` holds objects to add or to replace by id, complete; else it is empty. Return empty lists when all is well.',
+  'YOUR TASK NOW is to check a finished staging of the script, made by the rules above. The pictures show every shot in order, left to right and top to bottom, with its caption: its middle, or three moments of a shot in which written animation plays. The list of shots says which pictures are whose.',
+  'Go through the shots as a viewer with the sound off. For each ask: does the picture show what these words say, at that moment and not before? Is everyone and everything the words name there to be seen? Is it clear who it is and what they feel? Would people really stand, sit, look and hold things like that: facing the person they talk to, looking at the screen they use, near the thing they reach for? Does anything stay behind, appear from nowhere or change hands without being given? Is a face covered or cut off? Does a movement happen on its words, big enough to read, with the camera on it from start to end, and does the next shot go on from where it ended?',
+  'Send back in `scenes` every scene that needs a change, complete, with its `number` from the plan and in `why` the reason in a few words. Keep its `say` and `speaker` exactly. Change only what is wrong and leave out scenes that are good. `objects` holds objects to add or to replace by id, complete; else it is empty. `moves` holds written animation that does not look like what it should show, rewritten under the same id. Return empty lists when all is well.',
 ].join('\n');
 
 export function reviewQuestion({ script, instructions, plan, raw, episode, defects, pictures }) {
-  const shots = episode.shots.map((s, i) => i + 1 + ' ' + s.location + ' ' + s.camera.type + (s.camera.target ? ' ' + [s.camera.target].flat().join('+') : '') + ' "' + s.caption + '"');
+  let count = 0;
+  const cells = looksAt(episode).map((f) => (f.length > 1 ? 'pictures ' + (count + 1) + ' to ' + (count += f.length) : 'picture ' + ++count));
+  const moves = episode.moves ?? [];
+  const shots = episode.shots.map((s, i) => i + 1 + ' ' + s.location + ' ' + s.camera.type + (s.camera.target ? ' ' + [s.camera.target].flat().join('+') : '') + ' "' + s.caption + '", ' + cells[i]);
   const wrong = defects.map((d) => '- shot ' + (d.shot + 1) + ': ' + d.ids.join(' and ') + ' ' + says[d.kind]);
   return {
-    system: instructions + task,
+    system: instructions + (moves.length ? '\n' + movePrompt([]) : '') + task,
     pictures,
     schemaOf: reviewSchema(plan),
     input: [
       'THE SCRIPT\n' + script,
       'THE PLAN\n' + JSON.stringify({ ...raw, scenes: raw.scenes.map((scene, number) => ({ number, scene })) }),
       'THE SHOTS IT BECAME\n' + shots.join('\n'),
+      moves.length ? 'THE WRITTEN ANIMATION\n' + JSON.stringify(moves.map(({ id, about, who, mode, seconds, code }) => ({ id, about, who, mode, seconds, code }))) : '',
       wrong.length ? 'MEASURED MISTAKES, some of them small\n' + wrong.join('\n') : '',
     ].filter(Boolean).join('\n\n'),
   };
+}
+
+// Written animation the reviewer wrote again, when it is sound. `props` holds what it moves.
+export function betterMoves(review, moves, props) {
+  return review.moves.flatMap(({ id, mode, seconds, code }) => {
+    const old = moves.find((m) => m.id === id);
+    if (!old || old.code === code) return [];
+    try {
+      const move = parseMove({ ...old, mode, seconds, code });
+      const thing = props.find((p) => p.id === move.prop);
+      return moveFaults(move, thing).length > moveFaults(old, thing).length ? [] : [move];
+    } catch {
+      return [];
+    }
+  });
 }
 
 // Tries the corrections one after the other. `direct` turns a plan into an episode or

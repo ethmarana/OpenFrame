@@ -17,6 +17,7 @@ export type Act = {
   desk?: number; // height of a table top in front of the seat, for the hands
   partner?: { distance: number; scale: number };
   leads?: boolean;
+  play?: (c: Context) => Partial<Body>; // the body of a `custom` action
 };
 type Layers = {
   gait?: Gait; // legs of a move, over any act
@@ -115,7 +116,7 @@ export function gaitAct(action: 'walk' | 'run' | 'sneak' | 'treadmill', f: numbe
 }
 
 // Gestures that need the head for themselves, and how much of it.
-const HEADSTRONG: Partial<Record<ActionName, number>> = { sleep: 1, lie: 1, fall: 1, dance: 1, wish: 1, facepalm: 1, bow: 1, sneeze: 1, cry: 0.6, laugh: 0.4, think: 0.5 };
+const HEADSTRONG: Partial<Record<ActionName, number>> = { custom: 0.8, sleep: 1, lie: 1, fall: 1, dance: 1, wish: 1, facepalm: 1, bow: 1, sneeze: 1, cry: 0.6, laugh: 0.4, think: 0.5 };
 const NECK = 1.05; // sixty degrees
 
 export function perform(acts: Act[], f: number, layers: Layers = {}) {
@@ -216,7 +217,7 @@ export function perform(acts: Act[], f: number, layers: Layers = {}) {
   for (const { act, layer, next, context, into, out } of live) {
     if (layer === 'body') continue;
     const { play, feeling: mood } = library[act.action];
-    const part = play(context);
+    const part = (act.play ?? play)(context);
     const w = into * out;
     // A hand with something in it stays out of gestures that bring it to the body or
     // the face, unless they are about what it holds.
@@ -232,7 +233,7 @@ export function perform(acts: Act[], f: number, layers: Layers = {}) {
     // While the next gesture takes the same arm, hold still under it.
     const taken =
       next && f >= next.start && library[next.action].layer !== 'body'
-        ? library[next.action].play({ ...context, target: next.target, partner: next.partner, f: 0, t: 0 })
+        ? (next.play ?? library[next.action].play)({ ...context, target: next.target, partner: next.partner, f: 0, t: 0 })
         : undefined;
     want(part, taken ? into : w);
     if (taken) want({ arms: { right: taken.arms?.right ? undefined : hang(-1), left: taken.arms?.left ? undefined : hang(1) } }, 1 - out);

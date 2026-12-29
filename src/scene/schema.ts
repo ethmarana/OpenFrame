@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { paces } from '../animation/gaits.ts';
 import { faceExpressions } from '../characters/look.ts';
+import { moveId, moveSchema } from '../animation/moves.ts';
 import { itemId, itemSchema, scenePart, screenKinds } from '../library/schema.ts';
 import { ownPlaceSchema } from '../places/project.ts';
 import {
@@ -87,6 +88,10 @@ export const eventSchema = z.discriminatedUnion('do', [
     visible: z.boolean().optional(),
     seconds: seconds.optional(),
   }),
+  // Moves of the project's own list, written for it: a body's, and a thing's. One that
+  // holds or loops goes on until another begins, or for `seconds`.
+  z.strictObject({ ...when, do: z.literal('perform'), who: id, move: moveId, target: place.optional(), seconds: seconds.optional() }),
+  z.strictObject({ ...when, do: z.literal('play'), object: id, move: moveId, seconds: seconds.optional() }),
   z.strictObject({
     ...when,
     do: z.literal('sound'),
@@ -195,6 +200,8 @@ export const sceneSchema = z.strictObject({
     .max(24),
   // Library entries the project carries with it. They win over built-in ones.
   library: z.array(itemSchema).max(60).optional(),
+  // Animation written for it, in the language of src/animation/code.ts.
+  moves: z.array(moveSchema).max(60).optional(),
   // Places made for this project, named by `location` like the built-in ones.
   places: z.array(ownPlaceSchema).max(12).optional(),
   objects: z.array(objectSchema).max(64).default([]),

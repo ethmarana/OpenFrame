@@ -30,6 +30,7 @@ export const scenePart = z.strictObject({
   ink: hex.optional(),
   points: z.array(z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)])).min(3).max(40).optional(),
   screen: z.enum(screenKinds).optional(), // a moving picture on the front of a box
+  group: z.string().regex(/^[a-z][a-z0-9_-]{0,31}$/).optional(), // parts that move together, such as a lid
   grows: z.boolean().optional(), // gets longer, downward, the longer someone knits it
 });
 // Library entries store every setting. Scene objects keep what they were given,

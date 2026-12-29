@@ -2,6 +2,7 @@ import { speeds, type Pace } from '../animation/gaits.ts';
 import { isGait, library as moves, standOff, type ActionName } from '../animation/library.ts';
 import { findCharacter, findProp, projectLibrary, statureOf } from '../library/registry.ts';
 import type { CharacterItem, PropItem } from '../library/schema.ts';
+import type { Move } from '../animation/moves.ts';
 import { actors as originals, FPS, smooth } from '../timeline.ts';
 import { tilesOf } from '../props/tiles.ts';
 import { PAN } from '../render/camera.ts';
@@ -37,6 +38,7 @@ export type Act = {
   size?: number; // how large the character was on sitting down
   leads?: boolean;
   on?: string; // the object sat or lain on
+  move?: Move; // what a `custom` action does
 };
 // Who or what the script asks someone to look at, from a frame on.
 export type Heed = { start: number; target?: Vec | string };
@@ -50,7 +52,8 @@ export type ActorTrack = {
   heeds: Heed[];
   focus: Focus[]; // what has their attention, worked out from all of the shot
 };
-export type ObjectTrack = { holds: Hold[]; scale: Track<number>; visible: Track<boolean> };
+export type Playing = { start: number; end: number; move: Move };
+export type ObjectTrack = { holds: Hold[]; scale: Track<number>; visible: Track<boolean>; plays: Playing[] };
 export type TimedEvent = { event: SceneEvent; start: number; end: number; key?: number }; // `key`: contact or landing
 export type CompiledShot = {
   shot: PlacedShot;
@@ -160,6 +163,8 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
     else if (!(originals as readonly string[]).includes(model))
       issues.push(`Character ${id} uses "${model}", which is not in the library`);
   }
+  const written = new Map((project.moves ?? []).map((m) => [m.id, m]));
+  if (written.size !== (project.moves?.length ?? 0)) issues.push('Two moves share an id');
   const props: CompiledScene['props'] = new Map();
   for (const { id, prop } of project.objects) {
     if (prop === undefined) continue;
@@ -171,6 +176,7 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
   const places = new Map<string, { at: Vec; facing: number }>(); // by location and character
   const looks = new Map<string, { scale: number; expression: Expression }>();
   const rests = new Map<string, Act>(); // who is sitting, kneeling or lying, by location and character
+  const flights = new Map<string, Act>(); // moves of their own that go on, in frames of the video
   const chores = new Map<string, Act>(); // knitting goes on from shot to shot, like the seat it is done on
   // Tracks of everyone seen since the sentence began, and the frame they count from.
   const running = new Map<string, { track: ActorTrack; at: number }>();
@@ -198,6 +204,7 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
           at: o.at ?? ([0, 0, 0] as Vec),
           scale: 1,
           visible: true,
+          plays: [] as Playing[],
         },
       ];
     }),
@@ -242,6 +249,7 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
     const laterObject = ({ track: t, at }: { track: ObjectTrack; at: number }): ObjectTrack => ({
       scale: later(t.scale, at),
       visible: later(t.visible, at),
+      plays: t.plays.map((p) => ({ ...p, start: p.start - base + at, end: p.end - base + at })),
       holds: t.holds.map((h) => ({ ...h, start: h.start - base + at, ...(h.thrown ? { thrown: { ...h.thrown, until: h.thrown.until - base + at } } : {}), ...(h.fell ? { fell: { ...h.fell, until: h.fell.until - base + at } } : {}) })),
     });
 
@@ -276,6 +284,8 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
         if (chore) acts.push({ ...chore, start: -SETTLED, end: horizon });
       }
       else if (onSeat && !acts.length) acts.push(onSeat);
+      const flight = flights.get(shot.location + ':' + c.id);
+      if (stayed && flight && !going) acts.push({ ...flight, start: flight.start - base, end: flight.end - base });
       const slot: Vec = [(i - (shot.characters.length - 1) / 2) * 2.1, 0, 0];
       actors.set(c.id, {
         position: going?.position ?? track(land && !c.seat && (c.at || !old) ? [(c.at ?? slot)[0], groundLevel(shot, c.at ?? slot), (c.at ?? slot)[2]] : (c.at ?? old?.at ?? slot)),
@@ -297,7 +307,7 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
         id,
         before
           ? laterObject(before)
-          : { holds: [{ start: -Infinity, holder: o.holder, worn: o.worn, at: o.at }], scale: track(o.scale), visible: track(o.visible) },
+          : { holds: [{ start: -Infinity, holder: o.holder, worn: o.worn, at: o.at }], scale: track(o.scale), visible: track(o.visible), plays: o.plays.map((p) => ({ ...p, start: p.start - base, end: p.end - base })) },
       );
     }
     const gone: CompiledShot['gone'] = { actors: new Map(), objects: new Map() };
@@ -803,6 +813,30 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
           }
           return e.scale === undefined ? f : end;
         }
+        case 'perform':
+        case 'play': {
+          const move = written.get(e.move);
+          if (!move) return fail(`there is no move called ${e.move}`);
+          const span = Math.round((e.seconds ?? move.seconds) * FPS);
+          // Still going on from the shot before: it does not begin again.
+          const before = e.do === 'play' ? objects.get(e.object)?.plays.at(-1) : actors.get(e.who)?.acts.findLast((a) => a.move || a.action === 'stand');
+          if (f === 0 && move.mode !== 'once' && before?.move === move && before.start < 0 && before.end > shot.frames) return until(1);
+          const end = e.seconds || move.mode === 'once' ? f + span : 1e6;
+          if (e.do === 'play') {
+            const object = objects.get(e.object);
+            if (!object) return fail(`${e.object} is not in this shot`);
+            if (move.who !== 'object') return fail(`${e.move} is for a character`);
+            if (move.prop && project.objects.find((o) => o.id === e.object)?.prop !== move.prop) return fail(`${e.move} is for ${move.prop}`);
+            object.plays.push({ start: f, end, move });
+          } else {
+            if (move.who !== 'character') return fail(`${e.move} is for an object`);
+            const place = typeof e.target === 'string' ? spot(e.target, f) : e.target;
+            if (e.target && !place) return fail(`${e.target} is not in this shot`);
+            if (place) face(e.who, place, f, typeof e.target === 'string' && actors.has(e.target));
+            actors.get(e.who)!.acts.push({ start: f, end, action: 'custom', move, ...(e.target ? { target: e.target } : {}) });
+          }
+          return until(move.mode === 'loop' ? Math.min(span, 1.2 * FPS) : span);
+        }
         case 'sound':
           return f;
         case 'effect':
@@ -909,6 +943,9 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
       const body = a.acts.findLast((x) => moves[x.action].layer === 'body');
       if (body && moves[body.action].posture && body.end >= shot.frames) rests.set(shot.location + ':' + id, body);
       else rests.delete(shot.location + ':' + id);
+      const own = a.acts.findLast((x) => x.move || x.action === 'stand');
+      if (own?.move && own.move.mode !== 'once' && own.end >= shot.frames) flights.set(shot.location + ':' + id, { ...own, start: own.start + base, end: own.end >= horizon ? 1e6 : own.end + base });
+      else flights.delete(shot.location + ':' + id);
       const busy = a.acts.findLast((x) => moves[x.action].layer === 'upper');
       if (busy?.action === 'knit' && busy.end >= shot.frames) chores.set(shot.location + ':' + id, busy);
       else chores.delete(shot.location + ':' + id);
@@ -922,6 +959,8 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
         at,
         scale: final(o.scale),
         visible: final(o.visible),
+        // An open lid stays open, and a wheel goes on turning.
+        plays: o.plays.filter((p) => p.move.mode !== 'once').slice(-1).map((p) => ({ ...p, start: p.start + base, end: p.end + base })),
       });
     }
     // Before narration is timed, labels simply show from the start.

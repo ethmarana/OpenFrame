@@ -193,7 +193,7 @@ function Director({ busy, run, accept, close, canReplace, projectAudio }) {
           (soundtrack === 'project' && projectAudio && projectAudio.narrator !== 'off')) &&
           'Local narration downloads about 93 MB on first use. '}
         Your words are kept exactly. The narrator reads them unless the script says a character speaks.
-        The video can run up to two minutes. Your script is sent to the assistant above. It also makes the characters and things your library lacks, and saves them there.{' '}
+        The video can run up to two minutes. Your script is sent to the assistant above. It also makes the characters and things your library lacks and writes the animation, and saves both for later videos.{' '}
         {local && 'Then it looks at pictures of the shots and corrects them. '}
         {local ? 'It uses the plan you are signed in with.' : 'API charges may apply.'} A successful result replaces the storyboard.
       </p>

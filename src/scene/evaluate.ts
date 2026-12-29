@@ -1,11 +1,13 @@
 import { ramp } from '../animation/curves.ts';
 import { gaitOf } from '../animation/gaits.ts';
 import { library, rocking, type ActionName } from '../animation/library.ts';
+import { bodyAt, partsAt, posed, type Way } from '../animation/moves.ts';
 import { perform, type Act } from '../animation/Movement.ts';
 import { fromTorso, mix, SHOULDER, turnX, turnY, turnZ } from '../animation/rig.ts';
 import { headBoxes, objectOf, personOf, shoot, solids, type Panel, type Shot, jolted, WHIP } from '../render/camera.ts';
 import type { Figure, Item, Scene } from '../render/jury.ts';
 import { boundsOf } from '../library/registry.ts';
+import type { Part } from '../library/parts.ts';
 import type { CharacterItem, PropItem, ScreenKind } from '../library/schema.ts';
 import { tilesOf } from '../props/tiles.ts';
 import type { Tile } from '../props/screens.ts';
@@ -24,6 +26,7 @@ import {
   segmentAt,
   valueAt,
   type ActorTrack,
+  type ObjectTrack,
   type Hold,
   type CompiledScene,
   type CompiledShot,
@@ -113,7 +116,8 @@ function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, sc
   // On a vehicle the legs rest, whatever else someone does up there.
   const list = !mount ? own : own.filter((a) => library[a.action].layer !== 'body');
   if (mount?.seat !== undefined && !stiff) list.unshift({ start: mount.start, end: 1e6, action: 'sit', seat: mount.seat });
-  const acts = list.map(({ target, seat, size, ...rest }): Act => {
+  const acts = list.map(({ target, seat, size, move, ...given }): Act => {
+    const rest = !move ? given : { ...given, play: (c: { target?: Vec }) => bodyAt(move, (f - given.start) / 30, (compiled.since + f) / 30, c.target).part };
     const act = { ...rest, ...(seat === undefined ? {} : { seat: seat / me.scale }) };
     if (target === undefined || f < act.start) return act;
     const other = typeof target === 'string' && library[act.action].target === 'partner' ? actorOf(target) : undefined;
@@ -127,7 +131,18 @@ function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, sc
     const side = act.side ?? (holding(first).length || inside(aim(act.action, target, from, first), { ...from, facing: segmentAt(t.facing, first)?.to ?? from.facing })[0] >= 0 ? 1 : -1);
     return { ...act, side, target: inside(aim(act.action, target, me, f), me) };
   });
-  const way = mount ? null : underway(t, f);
+  // What a move of its own does to the body as a whole. Gestures go on over it.
+  const deed = t.acts.findLast((a) => a.start <= f && (a.move || a.action === 'stand'));
+  const whole = deed?.move && f < deed.end ? bodyAt(deed.move, (f - deed.start) / 30, (compiled.since + f) / 30).whole : undefined;
+  if (whole) {
+    // It is eased in and out, in case the code begins or ends away from rest.
+    const w = deed!.move!.mode === 'once' ? 1 : smoothStep((f - deed!.start) / 8);
+    const [x, y, z] = whole.shift.map((v) => v * w);
+    me = { ...me, at: outside([x, y, z], me), facing: me.facing + whole.turn * w };
+    Object.assign(whole, { flip: whole.flip * w, roll: whole.roll * w });
+  }
+  const airborne = Boolean(whole && whole.shift[1] > 0.15);
+  const way = mount || airborne ? null : underway(t, f);
   const turn = segmentAt(t.facing, f);
   const [item] = holding(f);
   const m = perform(acts, f, {
@@ -159,9 +174,9 @@ function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, sc
     const slip = -(me.scale - down.size!) * m.hip[2];
     me = { ...me, at: [me.at[0] + slip * Math.sin(me.facing), me.at[1], me.at[2] + slip * Math.cos(me.facing)] };
   }
-  if (mount?.deck) me = { ...me, at: [me.at[0], me.at[1] + mount.deck, me.at[2]] };
+  if (mount?.deck || mount?.lift) me = { ...me, at: [me.at[0], me.at[1] + (mount.deck ?? 0) + mount.lift, me.at[2]] };
   const belt = t.acts.findLast((a) => a.start <= f && f < a.end);
-  return { m, me, mount, treadmill: belt?.action === 'treadmill' ? f - belt.start : null };
+  return { m, me, mount, flip: whole && (whole.flip || whole.roll) ? ([whole.flip, whole.roll] as [number, number]) : undefined, treadmill: belt?.action === 'treadmill' ? f - belt.start : null };
 }
 
 // Where the middle of someone's face is, near enough to look at.
@@ -180,6 +195,26 @@ function attending(t: ActorTrack, f: number, me: Spot, point: (on: Vec | string)
   const since = i === 0 ? 99 : f - t.focus[i].start;
   return { attend: { from: since < 14 ? read(t.focus[i - 1]) : null, to: read(t.focus[i]), since } };
 }
+const smoothStep = (x: number) => {
+  const u = clamp(x);
+  return u * u * (3 - 2 * u);
+};
+// Where the parts of a thing are in the move it makes, if it makes one.
+function poseOf({ plays }: ObjectTrack, f: number, since: number): Record<string, Way> | undefined {
+  const now = plays.findLast((p) => p.start <= f && f < p.end);
+  return now && partsAt(now.move, (f - now.start) / 30, (since + f) / 30);
+}
+// The same thing in that pose. A model file has no parts, so only the whole moves.
+function inPose(shown: Shown, pose?: Record<string, Way>): Shown {
+  if (!pose) return shown;
+  const { item, parts } = shown;
+  const list = item?.model.type === 'parts' ? item.model.parts : parts;
+  if (!list) return shown;
+  const joints = item?.model.type === 'parts' ? item.model.joints : undefined;
+  let moved = posed(list as Part[], pose, joints);
+  if (pose.all) moved = posed(moved.map((p) => ({ ...p, group: 'all' })), { all: pose.all }, { all: joints?.all ?? [0, 0, 0] }).map((p, i) => ({ ...p, group: list[i].group }));
+  return item ? { ...shown, item: { ...item, model: { ...item.model, parts: moved } } as PropItem } : { ...shown, parts: moved };
+}
 // What someone rides now, since when, and how high its seat or its deck is.
 function mountOf(id: string, { objects }: CompiledShot, f: number, { props }: CompiledScene) {
   for (const [on, o] of objects) {
@@ -188,10 +223,11 @@ function mountOf(id: string, { objects }: CompiledShot, f: number, { props }: Co
     if (hold.holder !== id || !hold.worn || !item?.actions.includes('ride') || !valueAt(o.visible, f)) continue;
     const size = numberAt(o.scale, f);
     const { seat, grip } = item.attach;
-    return { on, size, start: Math.max(-300, hold.start), at: seat ?? grip ?? [0, 0, 0], ...(seat ? { seat: seat[1] * size } : { deck: (grip?.[1] ?? 0) * size }) } as Mount;
+    const lift = poseOf(o, f, 0)?.all?.at[1] ?? 0;
+    return { on, size, lift: lift * size, start: Math.max(-300, hold.start), at: seat ?? grip ?? [0, 0, 0], ...(seat ? { seat: seat[1] * size } : { deck: (grip?.[1] ?? 0) * size }) } as Mount;
   }
 }
-type Mount = { on: string; size: number; start: number; at: Vec; seat?: number; deck?: number };
+type Mount = { on: string; size: number; lift: number; start: number; at: Vec; seat?: number; deck?: number };
 // Something flat carries the other things in the same hand, so it comes first.
 const isTray = (item?: PropItem) => Boolean(item && (item.actions.includes('place-on') || item.size[1] < 0.35 * Math.min(item.size[0], item.size[2])));
 const flatness = (item?: PropItem) => (isTray(item) ? item!.size[1] / Math.min(item!.size[0], item!.size[2]) : Infinity);
@@ -279,7 +315,7 @@ function staged(scene: CompiledScene, compiled: CompiledShot, f: number, frame =
   const { project, models, props } = scene;
   const { shot } = compiled;
   const looks = new Map(project.cast.map((c) => [c.id, c]));
-  const shown = (o: SceneObject, scale: number): Shown => ({ parts: o.parts, item: props.get(o.id), text: o.text, screen: o.screen, tiles: tilesOf(o, props.get(o.id), scene), grown: knitted(scene, frame), scale });
+  const shown = (o: SceneObject, scale: number): Shown => inPose({ parts: o.parts, item: props.get(o.id), text: o.text, screen: o.screen, tiles: tilesOf(o, props.get(o.id), scene), grown: knitted(scene, frame), scale }, poseOf(compiled.objects.get(o.id)!, f, compiled.since));
   const held = (id: string, worn = false) =>
     project.objects.flatMap((o) => {
       const t = compiled.objects.get(o.id);
@@ -290,7 +326,7 @@ function staged(scene: CompiledScene, compiled: CompiledShot, f: number, frame =
   const actors = [...compiled.actors].map(([id, t]) => {
     const { model, color } = looks.get(id)!;
     const item = models.get(id);
-    const { m, me, mount, treadmill } = motion(id, t, compiled, f, scene);
+    const { m, me, mount, flip, treadmill } = motion(id, t, compiled, f, scene);
     return {
       id,
       item,
@@ -306,6 +342,7 @@ function staged(scene: CompiledScene, compiled: CompiledShot, f: number, frame =
       treadmill,
       town: inTown(scene, id) || treadmill !== null,
       mount,
+      flip,
       held: onTray(held(id)),
       worn: held(id, true).filter((o) => o.id !== mount?.on).map((o) => ({ ...o, ...wornBy(fitOf(o, o.item), o.scale, item) })),
       speaking: shot.speaker === id,
@@ -322,7 +359,7 @@ function staged(scene: CompiledScene, compiled: CompiledShot, f: number, frame =
       // Under whoever rides it, where the hips or the feet are.
       const { size, at: on, seat } = rider.mount!;
       const back = seat === undefined ? 0 : rider.m.hip[2] * rider.scale;
-      const floor = rider.position[1] - (rider.mount!.deck ?? 0);
+      const floor = rider.position[1] - (rider.mount!.deck ?? 0) - rider.mount!.lift;
       const at = outside([-on[0] * size, 0, back - on[2] * size], { at: [rider.position[0], floor, rider.position[2]], facing: rider.facing, scale: 1 });
       return [{ id: o.id, at, facing: rider.facing, tip: 0, rider: rider.id, ...shown(o, size) }];
     }
@@ -330,7 +367,8 @@ function staged(scene: CompiledScene, compiled: CompiledShot, f: number, frame =
     const flying = thrown && f < thrown.until;
     const item = props.get(o.id);
     const lay = !flying && liesFlat(item) ? layOf(roomOfPieces(piecesOf(o.parts, item))) : undefined;
-    const thing = { id: o.id, at, facing: radians(o.facing), tip: tipped(o.id, compiled, f), ...shown(o, numberAt(t.scale, f)), ...(lay ? { lay } : {}) };
+    const moving = t.plays.some((p) => p.start <= f && f < p.end);
+    const thing = { id: o.id, at, ...(moving ? { moving } : {}), facing: radians(o.facing), tip: tipped(o.id, compiled, f), ...shown(o, numberAt(t.scale, f)), ...(lay ? { lay } : {}) };
     const thrower = thrown && f < thrown.until && (compiled.actors.get(thrown.by) ?? compiled.gone.actors.get(thrown.by));
     if (!thrower) return [thing];
     // In the air: from where the hand was when it let go.
