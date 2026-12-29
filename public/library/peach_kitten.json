@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "id": "peach_kitten",
+  "name": "Peach • cat plush",
+  "description": "Gold cat plush with a bell collar, embroidered smile and pink ears. Pair with the prize crane.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    0.56592,
+    0.72827,
+    0.4035
+  ],
+  "attach": {
+    "grip": [
+      0,
+      0.17,
+      -0.109
+    ],
+    "top": [
+      0,
+      0.72827,
+      0
+    ]
+  },
+  "actions": [
+    "hold"
+  ],
+  "kind": "prop",
+  "model": {
+    "type": "gltf",
+    "file": "peach_kitten.glb"
+  }
+}

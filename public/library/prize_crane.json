@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "prize_crane",
+  "name": "Lucky Paws • prize crane",
+  "description": "Open-front arcade claw machine with fifteen miniature cats, suspended claw, controls and prize door. Static display.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    2.33,
+    3.474,
+    2.1855
+  ],
+  "attach": {
+    "grip": [
+      0,
+      0,
+      0
+    ],
+    "top": [
+      0,
+      3.474,
+      0
+    ]
+  },
+  "actions": [],
+  "kind": "prop",
+  "model": {
+    "type": "gltf",
+    "file": "prize_crane.glb"
+  }
+}

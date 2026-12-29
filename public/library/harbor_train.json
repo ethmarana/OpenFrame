@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "harbor_train",
+  "name": "Harbor Line • metro car",
+  "description": "Static silver subway carriage with closed double doors, roof vents and striped livery. Platform height display, broadside facing +Z.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    16.022,
+    4.229,
+    3.717
+  ],
+  "attach": {
+    "grip": [
+      0,
+      0,
+      0
+    ],
+    "top": [
+      0,
+      4.229,
+      0
+    ]
+  },
+  "actions": [],
+  "kind": "prop",
+  "model": {
+    "type": "gltf",
+    "file": "harbor_train.glb"
+  }
+}

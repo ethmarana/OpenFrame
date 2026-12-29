@@ -1,0 +1,262 @@
+{
+  "id": "harbor_platform",
+  "place": {
+    "id": "harbor_platform",
+    "name": "Harbor Line • platform",
+    "about": "Underground station with a marked platform edge, departure sign and seating. The full scene includes a static subway car, fare kiosk and luggage.",
+    "parts": [
+      {
+        "part": "room",
+        "at": [
+          0,
+          0,
+          0.23
+        ],
+        "size": [
+          54,
+          6.36,
+          15
+        ],
+        "floor": "paving",
+        "floorColor": "#bfc4be",
+        "color": "#8294a7",
+        "wainscot": "#161e36",
+        "wainscotHeight": 1.86,
+        "wainscotFinish": "tile",
+        "cornice": "#161e36",
+        "skirting": "#161e36",
+        "ceiling": "panels",
+        "ceilingColor": "#8294a7"
+      },
+      {
+        "part": "floor",
+        "at": [
+          0,
+          0.012,
+          -2.68
+        ],
+        "surface": "paint",
+        "color": "#ffba31",
+        "size": [
+          31.8,
+          0.54
+        ]
+      },
+      {
+        "part": "floor",
+        "at": [
+          0,
+          0.013,
+          -3.089
+        ],
+        "surface": "paint",
+        "color": "#161e36",
+        "size": [
+          31.8,
+          0.24
+        ]
+      },
+      {
+        "part": "floor",
+        "at": [
+          -15,
+          0.016,
+          -2.68
+        ],
+        "surface": "paint",
+        "color": "#d99820",
+        "size": [
+          0.205,
+          0.51
+        ],
+        "repeat": {
+          "count": 51,
+          "step": [
+            0.597,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "part": "sign",
+        "at": [
+          0,
+          5.043,
+          -3.36
+        ],
+        "size": [
+          7.22,
+          1.192
+        ],
+        "paper": "#161e36",
+        "text": "HARBOR LINE",
+        "ink": "#fff0cc",
+        "detail": "M     •     EASTBOUND     /     PLATFORM  2"
+      },
+      {
+        "part": "column",
+        "at": [
+          -5.79,
+          0,
+          -1.844
+        ],
+        "color": "#076676",
+        "height": 6.36,
+        "size": 0.782
+      },
+      {
+        "part": "sign",
+        "at": [
+          -5.79,
+          3.088,
+          -1.416
+        ],
+        "size": [
+          0.755,
+          0.793
+        ],
+        "paper": "#ffba31",
+        "text": "M",
+        "ink": "#161e36"
+      },
+      {
+        "part": "sign",
+        "at": [
+          -8.74,
+          4.93,
+          -3.37
+        ],
+        "size": [
+          3.04,
+          0.868
+        ],
+        "paper": "#161e36",
+        "text": "<  TRANSFER",
+        "ink": "#ffba31"
+      },
+      {
+        "part": "bench",
+        "at": [
+          -8.18,
+          0,
+          -1.46
+        ],
+        "width": 3.74,
+        "id": "west",
+        "color": "#076676"
+      },
+      {
+        "part": "column",
+        "at": [
+          5.79,
+          0,
+          -1.844
+        ],
+        "color": "#076676",
+        "height": 6.36,
+        "size": 0.782
+      },
+      {
+        "part": "sign",
+        "at": [
+          5.79,
+          3.088,
+          -1.416
+        ],
+        "size": [
+          0.755,
+          0.793
+        ],
+        "paper": "#ffba31",
+        "text": "M",
+        "ink": "#161e36"
+      },
+      {
+        "part": "sign",
+        "at": [
+          8.74,
+          4.93,
+          -3.37
+        ],
+        "size": [
+          3.04,
+          0.868
+        ],
+        "paper": "#161e36",
+        "text": "EXIT  >",
+        "ink": "#ffba31"
+      },
+      {
+        "part": "bench",
+        "at": [
+          8.18,
+          0,
+          -1.46
+        ],
+        "width": 3.74,
+        "id": "east",
+        "color": "#076676"
+      },
+      {
+        "part": "column",
+        "at": [
+          -2.58,
+          5.46,
+          -3.45
+        ],
+        "color": "#161e36",
+        "size": 0.152,
+        "height": 0.9,
+        "repeat": {
+          "count": 2,
+          "step": [
+            5.16,
+            0,
+            0
+          ]
+        }
+      }
+    ],
+    "spots": [
+      {
+        "name": "left",
+        "at": [
+          -1.36,
+          0,
+          0
+        ],
+        "facing": 5
+      },
+      {
+        "name": "right",
+        "at": [
+          1.37,
+          0,
+          0
+        ],
+        "facing": -12
+      },
+      {
+        "name": "tickets",
+        "at": [
+          3.57,
+          0,
+          0.45
+        ],
+        "facing": 145
+      },
+      {
+        "name": "depart",
+        "at": [
+          -3.96,
+          0,
+          -1.4
+        ],
+        "facing": 180
+      }
+    ],
+    "mood": "corridor",
+    "indoor": true
+  }
+}

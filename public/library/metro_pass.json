@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "id": "metro_pass",
+  "name": "Metro day pass",
+  "description": "Striped transit fare card for train, bus and subway scenes.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    0.44,
+    0.27,
+    0.0275
+  ],
+  "attach": {
+    "grip": [
+      -0.16,
+      0.06,
+      0
+    ],
+    "top": [
+      0,
+      0.27,
+      0
+    ]
+  },
+  "actions": [
+    "hold",
+    "read"
+  ],
+  "kind": "prop",
+  "model": {
+    "type": "gltf",
+    "file": "metro_pass.glb"
+  }
+}

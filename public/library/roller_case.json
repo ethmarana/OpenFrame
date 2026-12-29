@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "id": "roller_case",
+  "name": "Sunset carry-on",
+  "description": "Ribbed red travel suitcase with extendable-style handle, luggage tag and four rollers.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    0.818,
+    1.7215,
+    0.5415
+  ],
+  "attach": {
+    "grip": [
+      0,
+      1.67,
+      0
+    ],
+    "top": [
+      0,
+      1.7215,
+      0
+    ]
+  },
+  "actions": [
+    "hold"
+  ],
+  "kind": "prop",
+  "model": {
+    "type": "gltf",
+    "file": "roller_case.glb"
+  }
+}

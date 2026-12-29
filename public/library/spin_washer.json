@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "id": "spin_washer",
+  "name": "Front loading washer",
+  "description": "Stackable sea green laundromat washer with a glass porthole, suds, laundry and timer.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    1.86,
+    2.05,
+    1.8435
+  ],
+  "attach": {
+    "grip": [
+      0,
+      0,
+      0
+    ],
+    "top": [
+      0,
+      2.05,
+      0
+    ]
+  },
+  "actions": [
+    "place-on"
+  ],
+  "kind": "prop",
+  "model": {
+    "type": "gltf",
+    "file": "spin_washer.glb"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "star_hop",
+  "name": "STAR HOP • arcade cabinet",
+  "description": "Retro upright arcade machine with joystick, buttons, coin slots and custom space shooter screen art. Static prop.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    1.825,
+    3.17,
+    1.758
+  ],
+  "attach": {
+    "grip": [
+      0,
+      0,
+      0
+    ],
+    "top": [
+      0,
+      3.17,
+      0
+    ]
+  },
+  "actions": [],
+  "kind": "prop",
+  "model": {
+    "type": "gltf",
+    "file": "star_hop.glb"
+  }
+}

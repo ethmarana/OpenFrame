@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "id": "berry_slush",
+  "name": "Berry slush",
+  "description": "Frozen fruit drink with a striped cup, berry ice dome and angled straw.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    0.41,
+    0.8963,
+    0.41
+  ],
+  "attach": {
+    "grip": [
+      0,
+      0.227,
+      0
+    ],
+    "top": [
+      0,
+      0.8963,
+      0
+    ]
+  },
+  "actions": [
+    "hold",
+    "drink"
+  ],
+  "kind": "prop",
+  "model": {
+    "type": "gltf",
+    "file": "berry_slush.glb"
+  }
+}
