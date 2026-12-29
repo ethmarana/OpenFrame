@@ -2,7 +2,7 @@ import { speeds, type Pace } from '../animation/gaits.ts';
 import { isGait, library as moves, standOff, type ActionName } from '../animation/library.ts';
 import { findCharacter, findProp, projectLibrary, statureOf } from '../library/registry.ts';
 import type { CharacterItem, PropItem } from '../library/schema.ts';
-import type { Move } from '../animation/moves.ts';
+import { carries, type Move } from '../animation/moves.ts';
 import { actors as originals, FPS, smooth } from '../timeline.ts';
 import { tilesOf } from '../props/tiles.ts';
 import { PAN } from '../render/camera.ts';
@@ -176,7 +176,7 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
   const places = new Map<string, { at: Vec; facing: number }>(); // by location and character
   const looks = new Map<string, { scale: number; expression: Expression }>();
   const rests = new Map<string, Act>(); // who is sitting, kneeling or lying, by location and character
-  const flights = new Map<string, Act>(); // moves of their own that go on, in frames of the video
+  const flights = new Map<string, Act[]>(); // moves of their own that go on, in frames of the video
   const chores = new Map<string, Act>(); // knitting goes on from shot to shot, like the seat it is done on
   // Tracks of everyone seen since the sentence began, and the frame they count from.
   const running = new Map<string, { track: ActorTrack; at: number }>();
@@ -284,8 +284,7 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
         if (chore) acts.push({ ...chore, start: -SETTLED, end: horizon });
       }
       else if (onSeat && !acts.length) acts.push(onSeat);
-      const flight = flights.get(shot.location + ':' + c.id);
-      if (stayed && flight && !going) acts.push({ ...flight, start: flight.start - base, end: flight.end - base });
+      if (stayed && !going) for (const x of flights.get(shot.location + ':' + c.id) ?? []) acts.push({ ...x, start: x.start - base, end: x.end - base });
       const slot: Vec = [(i - (shot.characters.length - 1) / 2) * 2.1, 0, 0];
       actors.set(c.id, {
         position: going?.position ?? track(land && !c.seat && (c.at || !old) ? [(c.at ?? slot)[0], groundLevel(shot, c.at ?? slot), (c.at ?? slot)[2]] : (c.at ?? old?.at ?? slot)),
@@ -819,7 +818,7 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
           if (!move) return fail(`there is no move called ${e.move}`);
           const span = Math.round((e.seconds ?? move.seconds) * FPS);
           // Still going on from the shot before: it does not begin again.
-          const before = e.do === 'play' ? objects.get(e.object)?.plays.at(-1) : actors.get(e.who)?.acts.findLast((a) => a.move || a.action === 'stand');
+          const before = e.do === 'play' ? objects.get(e.object)?.plays.at(-1) : actors.get(e.who)?.acts.findLast((a) => a.move === move || a.action === 'stand');
           if (f === 0 && move.mode !== 'once' && before?.move === move && before.start < 0 && before.end > shot.frames) return until(1);
           const end = e.seconds || move.mode === 'once' ? f + span : 1e6;
           if (e.do === 'play') {
@@ -943,9 +942,10 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
       const body = a.acts.findLast((x) => moves[x.action].layer === 'body');
       if (body && moves[body.action].posture && body.end >= shot.frames) rests.set(shot.location + ':' + id, body);
       else rests.delete(shot.location + ':' + id);
-      const own = a.acts.findLast((x) => x.move || x.action === 'stand');
-      if (own?.move && own.move.mode !== 'once' && own.end >= shot.frames) flights.set(shot.location + ':' + id, { ...own, start: own.start + base, end: own.end >= horizon ? 1e6 : own.end + base });
-      else flights.delete(shot.location + ':' + id);
+      // Hovering, and a gesture held meanwhile, both go on until the body stands.
+      const lasting = a.acts.slice(a.acts.findLastIndex((x) => x.action === 'stand') + 1).filter((x) => x.move && x.move.mode !== 'once' && x.end >= shot.frames);
+      const own = [...new Set([lasting.findLast((x) => carries(x.move!)), lasting.at(-1)])].filter((x) => x !== undefined);
+      flights.set(shot.location + ':' + id, own.map((x) => ({ ...x, start: x.start + base, end: x.end >= horizon ? 1e6 : x.end + base })).sort((x, y) => x.start - y.start));
       const busy = a.acts.findLast((x) => moves[x.action].layer === 'upper');
       if (busy?.action === 'knit' && busy.end >= shot.frames) chores.set(shot.location + ':' + id, busy);
       else chores.delete(shot.location + ':' + id);

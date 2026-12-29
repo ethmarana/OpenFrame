@@ -51,6 +51,8 @@ export function read({ who, code }: Pick<Move, 'who' | 'code'>): Program {
   }
   return known;
 }
+// Whether it moves the body as a whole, so that a gesture without that leaves it hovering.
+export const carries = (move: Move) => read(move).outputs.some((o) => o.startsWith('body.'));
 // How far a move has come `t` seconds after it began.
 export function timeOf({ mode, seconds: d }: Move, t: number, clock: number): Values {
   const at = mode === 'loop' ? Math.max(0, t) % d : clamp(t, 0, d);

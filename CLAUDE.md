@@ -55,6 +55,15 @@ when the library lacks something, as validated data, and the result is saved
 for reuse. Importing GLB or GLTF files stays supported. Every outside asset
 must be the user's own or licensed, with its source recorded.
 
+**Animation.** Decided by the user on 2026-12-29. The engine supplies the
+lighting, the models, the captions and a stock of everyday actions. The user's
+own Claude writes the other animation each script needs, and makes the models
+that are missing, so a video has no gaps. It writes moves in the engine's small
+language (`src/animation/code.ts`), which can only do arithmetic. The engine
+checks them, carries them in the project and saves them for reuse. Never run
+JavaScript or other code written by an AI. Claude then looks at pictures of the
+finished shots and corrects them, as the Roblox Reels skill does.
+
 **Voice.** On hold until the user brings it up. Do not change the narrator,
 the voice model or the voice choices, and do not ask about them. Never clone a
 real person's voice without their permission.

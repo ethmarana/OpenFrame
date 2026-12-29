@@ -67,7 +67,7 @@ test('the maker writes moves, and mistakes are named', () => {
 
 const project = (events, more = {}) =>
   checkScene({
-    version: 2, title: 'Moves', characterStyle: 'town', cast: [{ id: 'dino', model: 'dino' }], library: [made.items[0].item], moves: [flip, hover, open],
+    version: 2, title: 'Moves', characterStyle: 'town', cast: [{ id: 'dino', model: 'dino' }], library: [made.items[0].item], moves: [flip, hover, open, { ...flip, id: 'point-x', about: 'points', code: 'arm.right.raise = 90 * bump(0, 1, t)' }],
     objects: [{ id: 'box', prop: 'box-x', at: [1.6, 0, 0], location: 'park' }],
     shots: [
       { location: 'park', frames: 45, caption: 'One two three', characters: [{ id: 'dino', at: [0, 0, 0], facing: 0 }], camera: { type: 'wide' }, events },
@@ -93,6 +93,14 @@ test('a body does what was written, and comes back to rest', () => {
   // One that loops goes on after the cut, until the body stands again.
   assert.ok(at([{ do: 'perform', who: 'dino', move: 'hover' }], 80).position[1] > 0.6);
   assert.deepEqual(defectsIn(project([{ do: 'perform', who: 'dino', move: 'hover' }])).filter((d) => d.kind === 'floating'), []);
+});
+test('a gesture does not end the hovering, and the same move does not begin again', () => {
+  const y = (events, f, more) => evaluate(compile(project(events, more)), f).actors[0].position[1];
+  const up = { do: 'perform', who: 'dino', move: 'hover' };
+  assert.ok(y([up, { do: 'perform', who: 'dino', move: 'point-x', at: 0.5 }], 30) > 0.6);
+  assert.ok(y([up, { do: 'perform', who: 'dino', move: 'point-x', at: 0.5 }], 80) > 0.6);
+  assert.ok(y([up], 46, { next: [up] }) > 0.6);
+  assert.ok(y([up], 80, { next: [{ do: 'act', who: 'dino', action: 'stand' }] }) < 0.05);
 });
 test('a move for something else is refused', () => {
   assert.throws(() => project([{ do: 'perform', who: 'dino', move: 'nope' }]), /no move called nope/);

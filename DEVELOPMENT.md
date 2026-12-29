@@ -25,6 +25,8 @@ What the plan lacks is added in `src/ai/sense.mjs`: chairs for people who sit at
 
 Samples: five scripts are in `tests/samples/`; the first drafts are in `output/for-review/samples/` and their findings went to `quant-mesh`.
 
+Arcade, laundromat and train platform (merged on `fisheye`, 2026-12-29, made with Codex): built in like the earlier deliveries. Books are read from the front, and machines are filmed from the front.
+
 Kingdom and City models (branch `models/kingdom-and-city`, made with Codex on another computer) were reviewed and merged on 2026-12-28:
 - The entries in `public/library` are built in through `src/library/files.ts`, and the places in `models/places` through `src/places/data/delivered.ts`. A new delivery must be added to those two files and to `locations` in `src/timeline.ts`, or nothing uses it.
 - The castle and the mansion are props that `withLandmarks()` in `src/ai/manifest/places.mjs` puts in their places. The AI is not offered them, the crawling figure or the demo laptop.
@@ -40,8 +42,8 @@ Known flaws, not started:
 - The AI may pick an older character (luna) over the new cast when the script uses that name.
 - The AI sometimes leaves out a worn item the script names: in one of two stagings Dino had no chain in the mansion scene.
 - Notes from `compile()`, such as nothing in hand to drink, do not reach the user.
-- The app cannot yet import or save models; the library code for it exists in `src/library/store.ts`.
-- The Electron window has not been tested by hand since these merges.
+- The app saves the models and moves made for a script, but cannot yet import a model file; the library code for it exists in `src/library/store.ts`.
+- The Electron window: making scenes from a script was run in the real app on 2026-12-29; the export button was not.
 
 The old sample projects, their demo scripts and the example compositions were deleted on 2026-12-28. Tests use the small projects in `tests/fixtures.mjs`; `episodes/handover.json` is the test scene. Results below that name old episodes predate this.
 
@@ -187,7 +189,55 @@ Limited comparison: its `SKILL.md`, QA script and part of the pipeline doc and h
 
 **Keep (ours is stronger):** validated data-driven episodes (its stories are TypeScript edited per video), desktop editor, offline word timing with no Python or second recognition pass, synthesized audio with no bundled tracks, automated tests.
 
-**Close the gap:** keyframed gliding cameras, much faster cutting (about one shot per second against our one per three), word-anchored events, toon shading with ink outlines, stickers, music bed, loudness mastering, frame-level QA with contact sheets, separate caption clips.
+**Audited in full and integrated on 2026-12-29; see "Reels directing, missing models and written animation" below.**
+
+**Gaps named at the first look:** keyframed gliding cameras, much faster cutting (about one shot per second against our one per three), word-anchored events, toon shading with ink outlines, stickers, music bed, loudness mastering, frame-level QA with contact sheets, separate caption clips.
+
+## Reels directing, missing models and written animation
+
+Made on the branch `fisheye` on 2026-12-29, from the skill's method. No renderer, model, place, music or other asset was copied; `THIRD_PARTY_NOTICES.md` credits the rules and timings.
+
+**What was already there:** word-anchored events, cuts and captions; several shots per sentence; inserts; captions that avoid faces; key words by color; sound effects; narration with word times; object and character continuity. **What was missing:** a readable first picture, a reveal followed by a held reaction, contrast between neighbouring shots, gliding and whipping cameras, a kick or snap on the word, stickers, waiting only as long as the words need, making what the library lacks, animation written for the story, and looking at the result.
+
+| Part | Where |
+| --- | --- |
+| Preset `reels` (the default in the app; `classic` is the director as before) | `src/ai/manifest/presets.mjs`, hooks in `src/ai/director.mjs` |
+| Glide, whip, kick, snap, stickers | `src/render/camera.ts`, `src/Reel.tsx`, `src/graphics/`, `src/captions/place.ts` |
+| Missing characters, props and moves: asked for, measured, looked at, corrected once | `src/ai/maker.mjs`, `src/ai/mover.mjs` |
+| The language of moves, and moves as data | `src/animation/code.ts`, `src/animation/moves.ts` |
+| Review of the staged shots, twice at most | `src/ai/review.mjs`, `src/ai/watch.mjs` |
+| All of it in order, from script to scenes | `src/ai/studio.mjs`, called by `app/main.mjs`; pictures by `app/pictures.mjs` |
+
+**Written animation.** A move is one assignment per line, such as `claw.y = -1.1 * smooth(0.2, 0.9, t)`. The parser knows numbers, helpers, a list of functions and the names of what may move, so a script cannot make it do anything else. Two events play moves: `perform` for a body and `play` for a thing, whose parts move by their `group` around `joints`. Moves are carried in the project as `moves`, so a saved project needs no AI, and are kept in `library/moves` in the app's data folder. `mode` is `once`, `hold` (stays as it ended, also in later shots) or `loop`. Hovering goes on under a gesture until the body stands.
+
+**The checker.** Measured first: unknown parts, jumps from one frame to the next, not starting or ending at rest, a seam in a loop, going into the ground, hands through the chest, moving too little to be seen. Then the assistant sees six moments of every move and corrects them once. A move that is still broken is left out. `showMoves` keeps the camera on a move when it begins, and a move that outlasts the words gets the extra shot. In the review a shot with a move is shown in three moments, and the reviewer may rewrite the move. A correction is kept only if it plays and adds no measured mistake.
+
+**Also added:** things that are ridden, trays that carry something, costume parts on a character's head and torso.
+
+**Comparison** (same excerpt, characters, café and light; `episodes/reels-baseline.json` and `episodes/reels-improved.json`; words in `tests/reels/script.txt`):
+
+| | Baseline | Reels preset |
+| --- | --- | --- |
+| Length, shots | 12.9 s, 13 | 11.8 s, 11 |
+| Longest shot | 1.93 s | 1.47 s |
+| Time without words | 2.7 s | 2.1 s |
+| Name on the cup | turned away, shown by a label | readable, snaps closer on the word |
+| Reaction to it | none; a wide shot follows | held close-up, surprised |
+| Measured mistakes | 3: face hidden twice, cup before the face | 4: face hidden once, cup before the face, cup touching the body, Ruby cut off beside Dino |
+
+The preset is better at pacing, the reveal and acting, and not better in measured framing mistakes.
+
+A third saved project, `episodes/claw-story.json`, shows written animation: a claw that misses, a hovering wizard, a shaking machine and a backflip.
+
+Render them again without AI: `npm run scene -- "$PWD/episodes/reels-improved.json" --full`, written to `output/`.
+
+**Limits**
+- One script takes about 3 to 8 minutes with Claude, for four to nine questions. With an API key nothing is looked at, only measured.
+- Two people in a shot can still hide one another, and one-word shots are too short for a move to finish.
+- A character's move cannot bend elbows or knees by itself; hands and feet are placed and the joints follow. A four-legged animal is a prop: its parts can move, but it does not walk by itself.
+- The parts of a GLB model cannot move, only the whole. Camera moves come from the engine's list.
+- Codex with pictures was tested only with a stand-in. Loudness is not mastered. The narrator is unchanged.
+- The final MP4 is not looked at: the review sees stills of the shots before the export.
 
 ## Visual target
 
@@ -352,4 +402,4 @@ Report: commit hash; what works, with evidence; what failed or was not tested;
 
 ## Completed and remaining
 
-Completed: audit, runtime, step 1. Steps 2 and 4–7 followed on 2026-12-28. Remaining: narration (on hold), the known flaws above and later work.
+Completed: audit, runtime, step 1. Steps 2 and 4–7 followed on 2026-12-28. On 2026-12-29 the Reels directing, missing models, written animation and shot review. Remaining: narration (on hold), the known flaws above and later work.

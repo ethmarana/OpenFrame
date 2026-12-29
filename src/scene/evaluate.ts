@@ -1,7 +1,7 @@
 import { ramp } from '../animation/curves.ts';
 import { gaitOf } from '../animation/gaits.ts';
 import { library, rocking, type ActionName } from '../animation/library.ts';
-import { bodyAt, partsAt, posed, type Way } from '../animation/moves.ts';
+import { bodyAt, carries, partsAt, posed, type Way } from '../animation/moves.ts';
 import { perform, type Act } from '../animation/Movement.ts';
 import { fromTorso, mix, SHOULDER, turnX, turnY, turnZ } from '../animation/rig.ts';
 import { headBoxes, objectOf, personOf, shoot, solids, type Panel, type Shot, jolted, WHIP } from '../render/camera.ts';
@@ -132,7 +132,7 @@ function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, sc
     return { ...act, side, target: inside(aim(act.action, target, me, f), me) };
   });
   // What a move of its own does to the body as a whole. Gestures go on over it.
-  const deed = t.acts.findLast((a) => a.start <= f && (a.move || a.action === 'stand'));
+  const deed = t.acts.findLast((a) => a.start <= f && (a.move ? carries(a.move) && (f < a.end || a.move.mode !== 'once') : a.action === 'stand'));
   const whole = deed?.move && f < deed.end ? bodyAt(deed.move, (f - deed.start) / 30, (compiled.since + f) / 30).whole : undefined;
   if (whole) {
     // It is eased in and out, in case the code begins or ends away from rest.
