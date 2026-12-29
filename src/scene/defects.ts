@@ -182,7 +182,7 @@ export function defectsOf(scene: CompiledScene): Defect[] {
       for (const { a } of bodies) {
         const t = scene.shots[line].actors.get(a.id)!;
         const pose = t.acts.findLast((x) => x.start <= f && moves[x.action].layer === 'body');
-        if (!ground.floor.length || t.acts.some((x) => x.start <= f && f < x.end && (moves[x.action].seat || ['jump', 'fall', 'dance', 'kneel', 'treadmill', 'run', 'celebrate', 'stomp', 'laugh', 'hug'].includes(x.action))) || (pose && moves[pose.action].posture)) continue;
+        if (a.mount || !ground.floor.length || t.acts.some((x) => x.start <= f && f < x.end && (moves[x.action].seat || ['jump', 'fall', 'dance', 'kneel', 'treadmill', 'run', 'celebrate', 'stomp', 'laugh', 'hug'].includes(x.action))) || (pose && moves[pose.action].posture)) continue;
         const soles = [-1, 1].map((s) => worldOf(a, a.m.leg(s).foot));
         const under = [...ground.floor.map((g) => ({ box: g.box, y: g.y })), ...solid.map((box) => ({ box, y: box.y1 }))];
         const gap = Math.min(...soles.map(([x, y, z]) => Math.min(9, ...under.filter((s) => covers(s.box, x, z, 0.1)).map((s) => Math.abs(y - s.y)), ...(under.some((s) => covers(s.box, x, z, 0.1)) ? [] : [Math.abs(y)]))));
@@ -221,7 +221,7 @@ export function defectsOf(scene: CompiledScene): Defect[] {
       }
       bodies.forEach(({ a, spot, boxes }, i) => {
         for (const t of things) {
-          if (sitting.get(a.id)?.has(t.id)) continue;
+          if (sitting.get(a.id)?.has(t.id) || a.mount?.on === t.id) continue;
           // Thighs hidden in the wood of a table top are as good as under it.
           const tucked = (b: Box, x: Box) => a.m.hip[1] < -0.05 && b.y1 < x.y1 && b.y0 < x.y0;
           const deep = Math.max(0, ...boxes.flatMap((b) => t.boxes.map((x) => (tucked(b, x) ? 0 : overlap(b, x)))));

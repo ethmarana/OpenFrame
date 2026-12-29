@@ -73,6 +73,7 @@ function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, sc
   const { project, models, props } = scene;
   const sized = (o: SceneObject, at: number) => extent({ parts: o.parts, item: props.get(o.id), scale: numberAt(thingOf(o.id)!.scale, at) });
   let me = standing(t, f);
+  const mount = mountOf(id, compiled, f, scene);
   const actorOf = (id: string) => compiled.actors.get(id) ?? compiled.gone.actors.get(id);
   const thingOf = (id: string) => compiled.objects.get(id) ?? compiled.gone.objects.get(id);
   // What an action is aimed at, in world space.
@@ -105,10 +106,13 @@ function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, sc
     const near = Math.max(0, far - half) / far;
     return [mix(from.at[0], base[0], near), base[1] + Math.min((machine ? 1.2 : 1.45) * from.scale, 0.8 * h), mix(from.at[2], base[2], near)];
   };
-  const holding = (at: number) => project.objects.filter((o) => compiled.objects.has(o.id) && carried(holdAt(compiled.objects.get(o.id)!, at)) === id);
+  const holding = (at: number) => trayFirst(project.objects.filter((o) => compiled.objects.has(o.id) && carried(holdAt(compiled.objects.get(o.id)!, at)) === id), (o) => props.get(o.id));
   // Imported and Classic models have no knees: they stay on their feet by the seat or the bed.
   const stiff = models.get(id)?.model.type === 'gltf' || !inTown(scene, id);
-  const list = stiff ? t.acts.filter((a) => !library[a.action].posture && a.action !== 'stand') : t.acts;
+  const own = stiff ? t.acts.filter((a) => !library[a.action].posture && a.action !== 'stand') : t.acts;
+  // On a vehicle the legs rest, whatever else someone does up there.
+  const list = !mount ? own : own.filter((a) => library[a.action].layer !== 'body');
+  if (mount?.seat !== undefined && !stiff) list.unshift({ start: mount.start, end: 1e6, action: 'sit', seat: mount.seat });
   const acts = list.map(({ target, seat, size, ...rest }): Act => {
     const act = { ...rest, ...(seat === undefined ? {} : { seat: seat / me.scale }) };
     if (target === undefined || f < act.start) return act;
@@ -123,7 +127,7 @@ function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, sc
     const side = act.side ?? (holding(first).length || inside(aim(act.action, target, from, first), { ...from, facing: segmentAt(t.facing, first)?.to ?? from.facing })[0] >= 0 ? 1 : -1);
     return { ...act, side, target: inside(aim(act.action, target, me, f), me) };
   });
-  const way = underway(t, f);
+  const way = mount ? null : underway(t, f);
   const turn = segmentAt(t.facing, f);
   const [item] = holding(f);
   const m = perform(acts, f, {
@@ -155,8 +159,9 @@ function motion(id: string, t: ActorTrack, compiled: CompiledShot, f: number, sc
     const slip = -(me.scale - down.size!) * m.hip[2];
     me = { ...me, at: [me.at[0] + slip * Math.sin(me.facing), me.at[1], me.at[2] + slip * Math.cos(me.facing)] };
   }
+  if (mount?.deck) me = { ...me, at: [me.at[0], me.at[1] + mount.deck, me.at[2]] };
   const belt = t.acts.findLast((a) => a.start <= f && f < a.end);
-  return { m, me, treadmill: belt?.action === 'treadmill' ? f - belt.start : null };
+  return { m, me, mount, treadmill: belt?.action === 'treadmill' ? f - belt.start : null };
 }
 
 // Where the middle of someone's face is, near enough to look at.
@@ -174,6 +179,38 @@ function attending(t: ActorTrack, f: number, me: Spot, point: (on: Vec | string)
   const read = (x?: Focus): Vec | 'hands' | null => (x?.held ? 'hands' : x?.on === undefined ? null : inside(point(x.on), me));
   const since = i === 0 ? 99 : f - t.focus[i].start;
   return { attend: { from: since < 14 ? read(t.focus[i - 1]) : null, to: read(t.focus[i]), since } };
+}
+// What someone rides now, since when, and how high its seat or its deck is.
+function mountOf(id: string, { objects }: CompiledShot, f: number, { props }: CompiledScene) {
+  for (const [on, o] of objects) {
+    const item = props.get(on);
+    const hold = holdAt(o, f);
+    if (hold.holder !== id || !hold.worn || !item?.actions.includes('ride') || !valueAt(o.visible, f)) continue;
+    const size = numberAt(o.scale, f);
+    const { seat, grip } = item.attach;
+    return { on, size, start: Math.max(-300, hold.start), at: seat ?? grip ?? [0, 0, 0], ...(seat ? { seat: seat[1] * size } : { deck: (grip?.[1] ?? 0) * size }) } as Mount;
+  }
+}
+type Mount = { on: string; size: number; start: number; at: Vec; seat?: number; deck?: number };
+// Something flat carries the other things in the same hand, so it comes first.
+const isTray = (item?: PropItem) => Boolean(item && (item.actions.includes('place-on') || item.size[1] < 0.35 * Math.min(item.size[0], item.size[2])));
+const flatness = (item?: PropItem) => (isTray(item) ? item!.size[1] / Math.min(item!.size[0], item!.size[2]) : Infinity);
+const trayFirst = <T,>(list: T[], itemOf: (x: T) => PropItem | undefined) => (list.length > 1 ? list.map((x) => ({ x, flat: flatness(itemOf(x)) })).sort((a, b) => (a.flat === b.flat ? 0 : a.flat - b.flat)).map(({ x }) => x) : list);
+// Things on a tray in someone's hand stand on it: their grip becomes the tray's.
+function onTray<T extends Shown>(list: T[]): T[] {
+  const [tray, ...rest] = trayFirst(list, (o) => o.item);
+  if (!rest.length || !isTray(tray.item)) return list;
+  const [x, y, z] = tray.item!.attach.grip ?? [0, 0, 0];
+  const top = tray.item!.attach.top?.[1] ?? tray.item!.size[1];
+  return [
+    tray,
+    ...rest.map((o, i) => {
+      const aside = rest.length > 1 ? (i - (rest.length - 1) / 2) * (tray.item!.size[0] / rest.length) : 0;
+      const grip = [x - aside, y - top, z].map((v) => (v * tray.scale) / o.scale) as Vec;
+      if (o.item) return { ...o, item: { ...o.item, attach: { ...o.item.attach, grip } } };
+      return { ...o, parts: o.parts?.map((p) => ({ ...p, at: (p.at ?? [0, 0, 0]).map((v, k) => v - grip[k]) as Vec })) };
+    }),
+  ];
 }
 // Whose hand something is in, if it is in one.
 const carried = ({ holder, worn }: Hold) => (worn ? null : holder);
@@ -253,7 +290,7 @@ function staged(scene: CompiledScene, compiled: CompiledShot, f: number, frame =
   const actors = [...compiled.actors].map(([id, t]) => {
     const { model, color } = looks.get(id)!;
     const item = models.get(id);
-    const { m, me, treadmill } = motion(id, t, compiled, f, scene);
+    const { m, me, mount, treadmill } = motion(id, t, compiled, f, scene);
     return {
       id,
       item,
@@ -268,8 +305,9 @@ function staged(scene: CompiledScene, compiled: CompiledShot, f: number, frame =
       m,
       treadmill,
       town: inTown(scene, id) || treadmill !== null,
-      held: held(id),
-      worn: held(id, true).map((o) => ({ ...o, ...wornBy(fitOf(o, o.item), o.scale, item) })),
+      mount,
+      held: onTray(held(id)),
+      worn: held(id, true).filter((o) => o.id !== mount?.on).map((o) => ({ ...o, ...wornBy(fitOf(o, o.item), o.scale, item) })),
       speaking: shot.speaker === id,
       reads: t.acts.some((a) => a.action === 'read' && a.start <= f && f < a.end),
     };
@@ -278,7 +316,16 @@ function staged(scene: CompiledScene, compiled: CompiledShot, f: number, frame =
     const t = compiled.objects.get(o.id);
     if (!t || !valueAt(t.visible, f)) return [];
     const { holder, at: goal, start, thrown, fell } = holdAt(t, f);
-    if (holder) return [];
+    if (holder) {
+      const rider = actors.find((a) => a.mount?.on === o.id);
+      if (!rider) return [];
+      // Under whoever rides it, where the hips or the feet are.
+      const { size, at: on, seat } = rider.mount!;
+      const back = seat === undefined ? 0 : rider.m.hip[2] * rider.scale;
+      const floor = rider.position[1] - (rider.mount!.deck ?? 0);
+      const at = outside([-on[0] * size, 0, back - on[2] * size], { at: [rider.position[0], floor, rider.position[2]], facing: rider.facing, scale: 1 });
+      return [{ id: o.id, at, facing: rider.facing, tip: 0, rider: rider.id, ...shown(o, size) }];
+    }
     const at = fell && f < fell.until ? (goal.map((v, i) => mix(fell.from[i], v, i === 1 ? ((f - start) / (fell.until - start)) ** 2 : (f - start) / (fell.until - start))) as Vec) : goal;
     const flying = thrown && f < thrown.until;
     const item = props.get(o.id);

@@ -1,9 +1,9 @@
 import { z } from 'zod';
+import { hex, partSchema } from '../library/parts.ts';
+export { hex };
 
 // Everything that makes a built character look like themselves. It is plain,
 // validated data, so the library, the AI and the user can all describe one.
-export const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a color like #43a83c');
-
 export const hairStyles = [
   'bald', 'buzz', 'fringe', 'short', 'messy', 'spiky', 'swept', 'curly', 'ringlets', 'bob', 'long', 'ponytail', 'pigtails', 'bun',
 ] as const;
@@ -93,6 +93,9 @@ export const lookSchema = z.strictObject({
     .array(z.strictObject({ kind: z.enum(accessoryKinds), color: hex.default('#5a4637'), trim: hex.default('#e0b54a') }))
     .max(6)
     .default([]),
+  // Anything the lists above lack: a crown, a robot's ears, wings, a tail. Shapes that move
+  // with the head or the torso. The head's origin is its middle and the torso's the waist.
+  extras: z.array(partSchema.extend({ on: z.enum(['head', 'torso']) })).max(24).optional(),
 });
 export type Look = z.infer<typeof lookSchema>;
 export type LookInput = z.input<typeof lookSchema>;

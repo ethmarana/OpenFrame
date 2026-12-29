@@ -124,7 +124,7 @@ type Entry = {
   name: string;
   description: string;
   attach: Partial<Record<'grip' | 'seat' | 'top' | 'neck', Vec>>;
-  actions: ('hold' | 'sit' | 'place-on' | 'open' | 'wear' | 'read' | 'drink' | 'rock')[];
+  actions: ('hold' | 'sit' | 'place-on' | 'open' | 'wear' | 'read' | 'drink' | 'rock' | 'ride')[];
   parts: PartInput[];
 };
 

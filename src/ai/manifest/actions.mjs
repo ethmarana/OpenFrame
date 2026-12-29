@@ -50,7 +50,7 @@ const verbs = {
     make: ({ who, item, top }) => who && item && { do: 'put', who, object: item, ...(top ? { to: top } : {}) },
   },
   wear: {
-    about: 'puts on `with` an object, from here on; for something worn from the start use `worn`',
+    about: 'puts on `with` an object, or gets on a vehicle, from here on; for something worn from the start use `worn`',
     make: ({ who, item }) => who && item && { do: 'wear', who, object: item },
   },
   grow: {

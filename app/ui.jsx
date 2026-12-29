@@ -35,6 +35,7 @@ const decimal = (f) => Number((f / FPS).toFixed(2));
 const pointIn = (film, i) => film.shots.slice(0, i).reduce((v, s) => v + s.frames, 0);
 function Director({ busy, run, accept, close, canReplace, projectAudio }) {
   const [soundtrack, chooseSoundtrack] = useState('auto');
+  const [preset, choosePreset] = useState('reels');
   const [provider, setProvider] = useState('claude'),
     [model, setModel] = useState(''),
     [ready, setReady] = useState(false);
@@ -83,11 +84,9 @@ function Director({ busy, run, accept, close, canReplace, projectAudio }) {
   function generate(finish) {
     if (!canReplace()) return;
     execute(async () => {
-      say('Staging your script… Long scripts can take a few minutes.');
-      const r = await window.story.plan({
-        mode: provider,
-        prompt,
-      });
+      say('Reading your script…');
+      const stop = window.story.onStage(say);
+      const r = await window.story.plan({ mode: provider, prompt, preset }).finally(stop);
       if (r.episode) {
         say('');
         close();
@@ -170,6 +169,13 @@ function Director({ busy, run, accept, close, canReplace, projectAudio }) {
         />
       </label>
       <label>
+        Directing
+        <select value={preset} onChange={(e) => choosePreset(e.target.value)}>
+          <option value="reels">Reels · fast cuts, reveals and reactions</option>
+          <option value="classic">Classic · calmer cuts</option>
+        </select>
+      </label>
+      <label>
         Story audio
         <select value={soundtrack} onChange={(e) => chooseSoundtrack(e.target.value)}>
           <option value="project">
@@ -187,7 +193,8 @@ function Director({ busy, run, accept, close, canReplace, projectAudio }) {
           (soundtrack === 'project' && projectAudio && projectAudio.narrator !== 'off')) &&
           'Local narration downloads about 93 MB on first use. '}
         Your words are kept exactly. The narrator reads them unless the script says a character speaks.
-        The video can run up to two minutes. Your script is sent to the assistant above.{' '}
+        The video can run up to two minutes. Your script is sent to the assistant above. It also makes the characters and things your library lacks, and saves them there.{' '}
+        {local && 'Then it looks at pictures of the shots and corrects them. '}
         {local ? 'It uses the plan you are signed in with.' : 'API charges may apply.'} A successful result replaces the storyboard.
       </p>
       <div className="buttons">

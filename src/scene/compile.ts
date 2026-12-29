@@ -773,6 +773,12 @@ function assemble(project: PlacedProject, words: Word[], found: readonly string[
           const { holder, at, worn } = object.holds.at(-1)!;
           if (holder && holder !== e.who) return fail(`${e.object} is held by ${holder}`);
           if (worn) return f;
+          // Someone gets on a vehicle where it stands.
+          if (props.get(e.object)?.actions.includes('ride')) {
+            if (!holder) f = near(e.who, at, 0.3, 0.05, f);
+            until(TRANSFER);
+            return transfer(e.object, f, e.who, at, true);
+          }
           hand(e.who, holder ? chest(e.who, f) : at, f);
           until(TRANSFER);
           return transfer(e.object, f, e.who, at, true);

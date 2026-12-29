@@ -16,26 +16,32 @@ export const credentials = z.strictObject({
     .trim()
     .regex(/^[a-zA-Z0-9._-]{1,120}$/),
 });
-// One director per preset, built when it is first asked for.
+export function schemaOf(shape) {
+  const { $schema, ...schema } = z.toJSONSchema(shape, { target: 'draft-7' });
+  return schema;
+}
+// One director per preset, built when it is first asked for. One with models of its
+// own is built for that script.
 const directors = new Map();
-function directorFor(preset) {
-  if (!directors.has(preset)) {
-    const made = director({}, preset);
-    const { $schema, ...schema } = z.toJSONSchema(made.plan, { target: 'draft-7' });
-    directors.set(preset, { ...made, schema });
-  }
-  return directors.get(preset);
+export { directorFor as chosenFor };
+function directorFor(preset, offered) {
+  if (!offered && directors.has(preset)) return directors.get(preset);
+  const made = director(offered, preset);
+  const built = { ...made, schema: schemaOf(made.plan) };
+  if (!offered) directors.set(preset, built);
+  return built;
 }
 
-export function requestFor({ preset, ...config }, prompt) {
-  const { instructions, schema } = directorFor(preset);
-  const { provider, key, model } = credentials.parse(config);
+export function requestFor({ preset, offered, ...config }, prompt) {
+  const { instructions, schema } = directorFor(preset, offered);
   const { script, error } = readScript(prompt);
   if (error) throw Error(error);
-  const input = numbered(script);
-  const system = instructions();
-  // Room for reasoning plus roughly one scene per piece of script.
-  const budget = Math.min(32000, 10000 + 350 * script.pieces.length);
+  return bodyFor(config, { system: instructions(), input: numbered(script), schema, budget: budgetOf(script) });
+}
+// Room for reasoning plus roughly one scene per piece of script.
+const budgetOf = (script) => Math.min(32000, 10000 + 350 * script.pieces.length);
+function bodyFor(config, { system, input, schema, budget = 16000 }) {
+  const { provider, key, model } = credentials.parse(config);
   if (provider === 'openai')
     return {
       url: 'https://api.openai.com/v1/responses',
@@ -76,7 +82,8 @@ export function requestFor({ preset, ...config }, prompt) {
   };
 }
 
-export function readPlan(provider, result, preset) {
+export const readPlan = (provider, result, preset) => directorFor(preset).plan.parse(JSON.parse(textOf(provider, result)));
+function textOf(provider, result) {
   let text;
   if (provider === 'openai' && result.status === 'completed') {
     const parts = result.output.filter((o) => o.type === 'message').flatMap((o) => o.content);
@@ -99,50 +106,64 @@ export function readPlan(provider, result, preset) {
       .join('');
   }
   if (!text || text.length > 200000) throw new Error('No plan');
-  return directorFor(preset).plan.parse(JSON.parse(text));
+  return text;
 }
 
+// Asks once and returns the JSON as text, or { error } with words for the user.
 // `config` is an API connection, or { provider: 'claude' | 'codex' } to use the
-// assistant installed on this computer. `preset` in it names a way of directing.
-export async function generate(config, prompt, send = fetch, consult = ask) {
-  const local = Object.hasOwn(assistants, config.provider);
+// assistant installed on this computer, the only kind that is shown pictures.
+export async function answer({ provider, key, model }, question, send = fetch, consult = ask) {
+  try {
+    if (Object.hasOwn(assistants, provider)) return { text: await consult(provider, question) };
+    let request;
+    try {
+      request = bodyFor({ provider, key, model }, question);
+    } catch {
+      return { error: 'Check the provider, key and model name.' };
+    }
+    const r = await send(request.url, {
+      method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(300000),
+      headers: { ...request.headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify(request.body),
+    });
+    if (!r.ok) return { error: 'Provider HTTP ' + r.status + '. Check key, model access and quota.' };
+    return { text: textOf(provider, await r.json()) };
+  } catch (error) {
+    return { error: error instanceof AssistantError ? error.message : unusable };
+  }
+}
+const unusable = 'No usable answer. Check the network and that the model supports structured output.';
+
+// `preset` names a way of directing, and `offered` replaces lists of what may be used,
+// for example with a saved library.
+export async function generate(...given) {
+  const { raw, ...result } = await stage(...given);
+  return result;
+}
+// The same, with the plan as it was answered in `raw`.
+export async function stage({ preset, offered, ...config }, prompt, send = fetch, consult = ask) {
   const { script, error } = readScript(prompt);
   if (error) return { error };
-  let request, chosen;
+  let chosen;
   try {
-    chosen = directorFor(config.preset);
+    chosen = directorFor(preset, offered);
   } catch {
     return { error: 'Choose a directing preset from the list.' };
   }
   const { plan, instructions, schema } = chosen;
-  try {
-    if (!local) request = requestFor(config, prompt);
-  } catch {
-    return { error: 'Check the provider, key and model name.' };
-  }
+  const said = await answer(config, { system: instructions(), input: numbered(script), schema, budget: budgetOf(script) }, send, consult);
+  if (said.error) return said;
   let raw;
   try {
-    if (local) {
-      const text = await consult(config.provider, { system: instructions(), input: numbered(script), schema });
-      return finish(plan.parse(JSON.parse(text)), script, chosen);
-    }
-    const { url, headers, body } = request;
-    const r = await send(url, {
-      method: 'POST',
-      redirect: 'error',
-      signal: AbortSignal.timeout(300000),
-      headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    if (!r.ok) return { error: 'Provider HTTP ' + r.status + '. Check key, model access and quota.' };
-    raw = readPlan(config.provider, await r.json(), config.preset);
-  } catch (error) {
-    if (error instanceof AssistantError) return { error: error.message };
-    return { error: 'No usable answer. Check the network and that the model supports structured output.' };
+    raw = plan.parse(JSON.parse(said.text));
+  } catch {
+    return { error: unusable };
   }
-  return finish(raw, script, chosen);
+  return { ...finish(raw, script, chosen), raw };
 }
-function finish(raw, script, { direct }) {
+export function finish(raw, script, { direct }) {
   try {
     return direct(raw, script);
   } catch (error) {

@@ -3,9 +3,9 @@
 //   npm run compare -- --save     remember how the test projects look now
 //   npm run compare               render them again and show what changed
 import { bundle } from '@remotion/bundler';
-import { openBrowser, renderStill, selectComposition } from '@remotion/renderer';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
+import { stills, withBrowser } from '../app/pictures.mjs';
 import { tile } from './png.mjs';
 import { checkAny } from '../src/scene/project.ts';
 
@@ -14,38 +14,16 @@ const option = (name) => args.find((a) => a.startsWith('--' + name + '='))?.spli
 const compare = args.includes('--compare');
 const files = args.filter((a) => !a.startsWith('--'));
 const scale = Number(option('scale') ?? (compare ? 0.2 : 0.3));
-const chromiumOptions = { gl: process.platform === 'linux' ? 'swangle' : 'angle' };
 const base = resolve('output/sheets');
 mkdirSync(base, { recursive: true });
 
 const bundled = resolve('output/sheet-bundle');
 const serveUrl = await bundle({ entryPoint: resolve('src/index.tsx'), outDir: bundled });
-const browser = await openBrowser('chrome', { chromiumOptions });
-async function stills(file) {
+async function drawn(browser, file) {
   const project = checkAny(JSON.parse(readFileSync(file, 'utf8')));
-  // Evenly spaced stand-ins for narration, so timed captions show without audio.
-  let begin = 0;
-  const words = project.shots.flatMap((shot, line) => {
-    const list = shot.caption.split(/\s+/).filter(Boolean),
-      step = shot.frames / 30 / Math.max(1, list.length);
-    const timed = list.map((w, i) => ({ line, w, s: begin + i * step, e: begin + (i + 0.95) * step }));
-    begin += shot.frames / 30;
-    return timed;
-  });
-  const spoken = words.length && project.audio && project.audio.narrator !== 'off';
-  const inputProps = spoken ? { ...project, track: { file: 'openframe-0.wav', words } } : project;
-  const shared = { serveUrl, inputProps, chromiumOptions, puppeteerInstance: browser };
-  const composition = await selectComposition({ ...shared, id: 'Reel' });
-  let at = 0;
-  const middles = inputProps.shots.map((s) => (at += s.frames) - Math.ceil(s.frames / 2));
-  const chosen = option('frames')?.split(',').map(Number);
-  const frames = chosen ?? middles;
-  const found = [];
-  for (const [i, frame] of frames.entries()) {
-    const { buffer } = await renderStill({ ...shared, composition, frame, scale });
-    found.push({ name: basename(file, '.json') + (chosen ? '-frame' + frame : '-shot' + String(i + 1).padStart(2, '0')), buffer });
-  }
-  return found;
+  const frames = option('frames')?.split(',').map(Number);
+  const list = await stills(project, serveUrl, browser, { frames, scale });
+  return list.map((buffer, i) => ({ name: basename(file, '.json') + (frames ? '-frame' + frames[i] : '-shot' + String(i + 1).padStart(2, '0')), buffer }));
 }
 function sheet(cells, out, columns) {
   writeFileSync(out, tile(cells.map((c) => c.buffer), columns));
@@ -54,6 +32,7 @@ function sheet(cells, out, columns) {
 }
 
 try {
+  await withBrowser(async (browser) => {
   if (compare) {
     const kept = resolve('output/compare-base');
     const save = args.includes('--save');
@@ -63,7 +42,7 @@ try {
     let total = 0;
     const seen = new Set();
     for (const file of files.length ? files : ['episodes/story.json', 'episodes/handover.json', 'tests/version1.json'])
-      for (const still of await stills(file)) {
+      for (const still of await drawn(browser, file)) {
         total++;
         seen.add(still.name + '.png');
         const path = kept + '/' + still.name + '.png';
@@ -82,11 +61,11 @@ try {
     else console.log('All ' + total + ' stills are identical.');
   } else {
     for (const file of files.length ? files : ['episodes/story.json']) {
-      const cells = await stills(file);
+      const cells = await drawn(browser, file);
       sheet(cells, base + '/' + basename(file, '.json') + '.png', Math.min(6, cells.length));
     }
   }
+  });
 } finally {
-  await browser.close({ silent: true });
   rmSync(bundled, { recursive: true, force: true });
 }

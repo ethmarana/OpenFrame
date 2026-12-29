@@ -67,8 +67,8 @@ function run(path, args, input, cwd) {
 }
 
 // Neither tool gets project access: both run in an empty folder. Claude Code has
-// no tools at all and Codex is read-only.
-export async function ask(tool, { system, input, schema }, exec = run, find = locate) {
+// no tools at all and Codex is read-only. `pictures` are PNG files as buffers.
+export async function ask(tool, { system, input, schema, pictures = [] }, exec = run, find = locate) {
   const { name, login } = assistants[tool];
   const path = await find(tool);
   if (!path) throw new AssistantError(name + ' is not installed on this computer.');
@@ -76,13 +76,17 @@ export async function ask(tool, { system, input, schema }, exec = run, find = lo
   try {
     let result, text;
     if (tool === 'claude') {
-      const args = ['-p', '--output-format', 'json', '--json-schema', JSON.stringify(schema), '--tools', ''];
+      // Pictures need the streaming format, whose last line is the same reply.
+      const formats = pictures.length ? ['--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose'] : ['--output-format', 'json'];
+      const args = ['-p', ...formats, '--json-schema', JSON.stringify(schema), '--tools', ''];
       args.push('--safe-mode', '--no-session-persistence', '--system-prompt', system);
       args.push('--model', 'opus', '--fallback-model', 'sonnet', '--effort', 'medium');
-      result = await exec(path, args, input, folder);
+      const images = pictures.map((p) => ({ type: 'image', source: { type: 'base64', media_type: 'image/png', data: p.toString('base64') } }));
+      const message = { type: 'user', message: { role: 'user', content: [{ type: 'text', text: input }, ...images] } };
+      result = await exec(path, args, pictures.length ? JSON.stringify(message) + '\n' : input, folder);
       let reply;
       try {
-        reply = JSON.parse(result.out);
+        reply = JSON.parse(pictures.length ? result.out.trim().split('\n').at(-1) : result.out);
       } catch {
         reply = {};
       }
@@ -93,8 +97,14 @@ export async function ask(tool, { system, input, schema }, exec = run, find = lo
         answer = join(folder, 'answer.json');
       await writeFile(shape, JSON.stringify(schema));
       const args = ['exec', '--ephemeral', '--ignore-user-config', '--skip-git-repo-check', '--sandbox', 'read-only'];
-      args.push('--web-search', 'disabled', '--color', 'never', '--output-schema', shape, '-o', answer, '-C', folder, '-');
-      const message = system + '\nAnswer directly without running commands.\n\nTHE SCRIPT\n' + input;
+      args.push('--web-search', 'disabled', '--color', 'never', '--output-schema', shape, '-o', answer, '-C', folder);
+      for (const [i, picture] of pictures.entries()) {
+        const file = join(folder, 'picture' + i + '.png');
+        await writeFile(file, picture);
+        args.push('--image=' + file);
+      }
+      args.push('-');
+      const message = system + '\nAnswer directly without running commands.\n\nTHE INPUT\n' + input;
       result = await exec(path, args, message, folder);
       if (result.code === 0) text = await readFile(answer, 'utf8').catch(() => undefined);
     }

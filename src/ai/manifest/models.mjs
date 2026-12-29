@@ -21,6 +21,7 @@ export function fromLibrary(library = builtIn) {
       parts: i.model.type === 'parts' ? i.model.parts : [{ size: i.size, at: [0, 0, 0] }],
       ...(i.model.type === 'parts' && i.model.parts.some((p) => p.screen) ? { screen: true } : {}),
       ...(i.actions.includes('wear') ? { wear: true } : {}),
+      ...(i.actions.includes('ride') ? { ride: true } : {}),
       ...(i.actions.includes('sit') && !i.actions.includes('rock') && i.size[0] < 2 ? { chair: true } : {}),
       ...(i.actions.includes('place-on') ? { desk: true } : {}),
     })),
@@ -53,12 +54,15 @@ const shows = {
   meter: 'a fuel pump counter',
 };
 export const area = {
-  prompt: ({ models, props, places }) => [
+  prompt: ({ models, props, places, fresh }) => [
     'MODELS: ' +
       line(models) +
       '. Use a model the script names. Cast dino as the lead, and as a narrator who says "I", unless the script clearly describes someone else. Cast sophie as the female lead or romantic interest unless the script specifies someone else. Prefer the first ones listed. Otherwise take the closest and add the character to `missing`. One id per character throughout.',
+    ...(fresh?.length ? ['MADE FOR THIS SCRIPT: ' + fresh.join(', ') + '. Each stands for something the script needs, so cast or place every one of them in the scenes that call for it.'] : []),
     (props.length
-      ? 'PROPS: ' + line(props) + '. Never build something listed here: set `prop` and leave `parts` empty. `text` is what a note, sign or screen says, or the number on a pump, else "". `worn` true puts it on the neck, head or face of the character in `where`, from their first frame; use it for anything the script says someone is wearing, else false. When they only have it from some scene on, leave `where` and `at` empty and use the wear action there. For anything else set `prop` to "custom" and build it; its `text` is then written across the front of its largest box, so a sign, poster or banner always has its words there'
+      ? 'PROPS: ' + line(props) + '. Never build something listed here: set `prop` and leave `parts` empty. `text` is what a note, sign or screen says, or the number on a pump, else "". `worn` true puts it on the neck, head or face of the character in `where`, from their first frame; use it for anything the script says someone is wearing, else false. When they only have it from some scene on, leave `where` and `at` empty and use the wear action there.' +
+        (props.some((p) => p.ride) ? ' To ride: ' + props.filter((p) => p.ride).map((p) => p.id).join(', ') + '. Its rider is on it from the start when `where` names them, or gets on with wear, and then travels with walk_to or run_to and gets off with put.' : '') +
+        ' Things on a tray in a hand have the tray as `where` and are given away from it. For anything else set `prop` to "custom" and build it; its `text` is then written across the front of its largest box, so a sign, poster or banner always has its words there'
       : 'Build `objects`') +
       ' from 1 to 8 colored parts (hex colors). `where` is a character id to start in their hand, an object id' +
       (places.some((p) => p.surfaces?.length) ? ' or a surface of the place' : '') +
@@ -138,7 +142,7 @@ export const area = {
         return { id, raw: o, parts, drawn: { parts: lettered(parts, o.text) } };
       });
     // Jewelry on someone is worn, unless it changes hands later.
-    const wears = (o) => o.raw.worn || (known.get(o.raw.prop)?.wear && !carried.has(o.raw.id));
+    const wears = (o) => o.raw.worn || known.get(o.raw.prop)?.ride || (known.get(o.raw.prop)?.wear && !carried.has(o.raw.id));
     const placed = new Map();
     function place(o) {
       if (placed.has(o.id)) return placed.get(o.id);
@@ -154,6 +158,8 @@ export const area = {
       if (people.has(target)) placed.set(o.id, { location, [wears(o) ? 'wornBy' : 'holder']: target });
       else if (under) {
         const base = place(under);
+        // On a tray in someone's hand it is carried along.
+        if (base.holder) placed.set(o.id, { location: base.location, holder: base.holder });
         if (base.at) placed.set(o.id, { location: base.location, at: onTop(under.parts, base.at, at.length > 1 && ground) });
       }
       return placed.get(o.id);

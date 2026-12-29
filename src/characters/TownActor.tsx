@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { Euler, Matrix4, Vector3 } from 'three';
 import type { Shot } from '../timeline';
 import { Block as B } from '../Blocks';
+import { Parts } from '../props/Prop';
 import { turnX, turnZ } from '../animation/rig';
 import { looks, palette } from './wardrobe';
 import { ChefJacket } from './Chef';
@@ -138,6 +139,10 @@ function Body({
   const coat = color === 'original' ? own : palette[color];
   // An action brings its own face unless the scene has chosen one.
   const shown = expression === 'neutral' ? (m.feeling ?? expression) : expression;
+  const extras = (on: 'head' | 'torso') => {
+    const parts = look?.extras?.filter((p) => p.on === on);
+    return parts?.length ? <group scale={(on === 'head' ? look!.head : 1) / unit}><Parts parts={parts} /></group> : null;
+  };
   const baker = actor === 'chef';
   const pant = baker ? '#363d4b' : actor === 'luna' ? '#282540' : '#223451';
   const shoe = baker ? '#19191f' : actor === 'echo' ? '#ff944d' : '#20212b';
@@ -289,6 +294,7 @@ function Body({
           </group>
         )}
         {worn && <group scale={1 / unit}>{worn.torso}</group>}
+        {extras('torso')}
         <group position={[0, 2.492, -0.065 * m.pop]} rotation={[m.pitch, m.headYaw, m.tilt]}>
           {look ? (
             <BuiltHead look={look} m={m} open={Math.max(open, m.mouth)} expression={shown} />
@@ -296,6 +302,7 @@ function Body({
             <TownHead who={actor} m={m} frame={frame} open={Math.max(open, m.mouth)} />
           )}
           {worn && <group scale={1 / unit}>{worn.head}</group>}
+          {extras('head')}
         </group>
       </group>
     </group>

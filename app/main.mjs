@@ -4,7 +4,11 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { access, mkdir, rename, rm, writeFile, readFile, stat } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
-import { credentials, generate } from '../src/ai/providers.mjs';
+import { credentials } from '../src/ai/providers.mjs';
+import { makeStory } from '../src/ai/studio.mjs';
+import { presets } from '../src/ai/manifest/presets.mjs';
+import { readLibrary, saveItem } from '../src/library/store.ts';
+import { modelSheet, shotSheets } from './pictures.mjs';
 import { assistants, installed } from '../src/ai/assistants.mjs';
 
 import { AudioError } from '../src/audio/kokoro.mjs';
@@ -84,11 +88,20 @@ app
       return { ok: true };
     });
     listen('assistants', installed);
-    listen('plan', async ({ mode, prompt }) => {
-      if (Object.hasOwn(assistants, mode)) return generate({ provider: mode }, prompt);
-      if (!connection || connection.provider !== mode)
-        return { error: 'Set a key for this provider first.' };
-      return generate(connection, prompt);
+    listen('plan', async ({ mode, prompt, preset }) => {
+      const local = Object.hasOwn(assistants, mode);
+      if (!local && connection?.provider !== mode) return { error: 'Set a key for this provider first.' };
+      const folder = join(app.getPath('userData'), 'library');
+      const { library, problems } = await readLibrary(folder);
+      const { raw, ...story } = await makeStory({ ...(local ? { provider: mode } : connection), preset: Object.hasOwn(presets, preset) ? preset : undefined }, prompt, {
+        library,
+        save: (item) => saveItem(folder, item),
+        modelSheet: (items) => modelSheet(items, join(built, 'reel')),
+        shotSheets: (episode) => shotSheets(episode, join(built, 'reel')),
+        say: stage,
+      });
+      if (story.episode && problems.length) story.notes.push('Saved models that could not be read: ' + problems.map((p) => p.file).join(', '));
+      return story;
     });
     listen('save', async (data) => {
       const ep = checked(data);
