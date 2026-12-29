@@ -93,7 +93,7 @@ export const eventSchema = z.discriminatedUnion('do', [
     sound: z.enum(effects).exclude(['auto', 'none']),
     gain: z.number().min(0).max(1).optional(),
   }),
-  z.strictObject({ ...when, do: z.literal('effect'), effect: z.enum(['flash', 'shake']), seconds: seconds.optional() }),
+  z.strictObject({ ...when, do: z.literal('effect'), effect: z.enum(['flash', 'shake', 'kick', 'snap']), seconds: seconds.optional() }),
 ]);
 
 export const objectSchema = z
@@ -136,9 +136,11 @@ export const sceneCameras = [
   'pan', // rests on the first target until the words end, then turns slowly to the last
   'fisheye', // through a curved lens: pushes in on the targets, or looks down on the whole place
   'black', // nothing at all: a hard cut to black
+  'glide', // travels from the first target to the last in one move, in place of a cut
 ] as const;
 export const graphicSchema = z.strictObject({
-  kind: z.enum(['counter', 'comment', 'sound-word', 'rewind', 'end-card']),
+  kind: z.enum(['counter', 'comment', 'sound-word', 'rewind', 'end-card', 'sticker']),
+  on: id.optional(), // the character a sticker sits beside
   text: z.string().max(60),
   detail: z.string().max(80).default(''),
   at: anchorSchema.default(0),
@@ -174,6 +176,7 @@ export const sceneShotSchema = z.strictObject({
   camera: z
     .strictObject({ type: z.enum(sceneCameras), target: z.union([id, z.array(id).min(1).max(12)]).optional() })
     .default({ type: 'wide' }),
+  enter: z.literal('whip').optional(), // the picture swings in from the shot before
   lighting: z.enum(lightings).default('natural'),
   mood: z.enum(moods).optional(), // full light setup; replaces `lighting` when set
   keywords: z.array(z.strictObject({ word: z.string().min(1).max(44), tone: z.enum(tones) })).max(12).optional(),

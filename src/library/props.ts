@@ -376,13 +376,13 @@ export const props: Entry[] = [
   {
     id: 'paper-cup',
     name: 'Paper cup',
-    description: 'Takeaway paper cup with a lid: coffee, tea, soda, to-go drink.',
+    description: 'Takeaway paper cup with a lid: coffee, tea, soda, to-go drink. A name can be written on it.',
     attach: { grip: [0, 0, 0] },
     actions: ['hold', 'drink', 'place-on'],
     parts: [
       tube([0.25, 0.42, 0.25], [0, 0, 0], '#f4efe4', { taper: 1.3 }),
       tube([0.282, 0.17, 0.282], [0, 0.12, 0], '#b98a5c', { taper: 1.115 }),
-      mid('heart', [0.1, 0.1, 0.02], [0, 0.205, 0.148], '#f4efe4', { round: 0.3 }),
+      box([0.24, 0.13, 0.012], [0, 0.14, 0.152], '#f4efe4', { round: 0.2, text: '♥', ink: '#b8322c' }),
       tube([0.35, 0.045, 0.35], [0, 0.41, 0], '#4a3a35', { finish: 'glossy' }),
       tube([0.31, 0.035, 0.31], [0, 0.45, 0], '#4a3a35', { finish: 'glossy', taper: 0.94 }),
       box([0.07, 0.008, 0.03], [0, 0.483, 0.1], '#241c1a', { round: 0.3 }),

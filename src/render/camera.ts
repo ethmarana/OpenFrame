@@ -248,7 +248,7 @@ function pointsOf(s: Subject, kind: Kind): Point[] {
 // tilt, and how far it creeps forward while it runs.
 type Style = { kind: Kind; fov: number; frame: Frame; pitch: number; creep: number; sway: number };
 // Solved by themselves, below.
-type Special = 'fly' | 'pan' | 'black' | 'fisheye';
+type Special = 'fly' | 'pan' | 'black' | 'fisheye' | 'glide';
 const styles: Record<Exclude<SceneCamera, 'over-shoulder' | 'first-person' | Special>, Style> = {
   wide: { kind: 'full', fov: 36, frame: { side: 0.9, top: 0.25, bottom: 0.88 }, pitch: 5, creep: 0.05, sway: 2 },
   push: { kind: 'medium', fov: 36, frame: { side: 0.92, top: 0.15, bottom: 0.88 }, pitch: 3, creep: 0.14, sway: 1 },
@@ -1108,8 +1108,13 @@ function pan(shot: Shot, f: number, shake: number): View {
   if (!to || to === from) return a;
   const b = half(to, 'b');
   const [start, end] = panTime(shot);
-  const u = clamp((f - start) / Math.max(1, end - start), 0, 1);
-  const w = u * u * u * (u * (6 * u - 15) + 10);
+  return between(a, b, smoother((f - start) / Math.max(1, end - start)));
+}
+const smoother = (x: number) => {
+  const u = clamp(x, 0, 1);
+  return u * u * u * (u * (6 * u - 15) + 10);
+};
+function between(a: View, b: View, w: number): View {
   const mix = (p: Vec, q: Vec) => p.map((v, i) => v + (q[i] - v) * w) as Vec;
   return {
     extra: a.extra + (b.extra - a.extra) * w,
@@ -1119,6 +1124,59 @@ function pan(shot: Shot, f: number, shake: number): View {
     subjects: w < 0.5 ? a.subjects : b.subjects,
     hide: [],
   };
+}
+// One move from the first target to the last, 18 to 32 frames long, around the middle
+// of the shot. Where a straight way is blocked, long or turns too far it is a cut instead.
+// The timing follows the glides of roblox-reels-skill; see THIRD_PARTY_NOTICES.md.
+const routes = new WeakMap<Shot['stage'], Map<string, boolean>>();
+function glide(shot: Shot, f: number, shake: number): View {
+  const [from, to] = [shot.targets[0], shot.targets.at(-1)];
+  const kind = (id?: string): SceneCamera => (id && find(shot.stage(0), id)?.object ? 'insert' : 'push');
+  const half = (id: string | undefined, key: string, at = f) => shoot({ ...shot, type: kind(id), targets: id ? [id] : [], stage: twin(shot.stage, key) }, at, shake);
+  if (!to || to === from) return half(from, 'glide-a');
+  const long = clamp(Math.round(shot.frames * 0.55), 12, 32);
+  const start = Math.round((shot.frames - long) * 0.45);
+  const known = routes.get(shot.stage) ?? new Map<string, boolean>();
+  routes.set(shot.stage, known);
+  const key = from + ' ' + to + ' ' + shot.frames;
+  let clear = known.get(key);
+  if (clear === undefined) {
+    const middle = start + (long >> 1);
+    const [a, b] = [half(from, 'glide-a', middle), half(to, 'glide-b', middle)];
+    const way = (v: View) => Math.atan2(v.target[0] - v.position[0], v.target[2] - v.position[2]);
+    const boxes = shot.scenery?.() ?? nothing;
+    const people = shot.stage(middle).people;
+    clear =
+      Math.abs(wrap(way(b) - way(a))) < 80 * deg &&
+      Math.hypot(...sub(b.position, a.position)) < 9 &&
+      [0.15, 0.3, 0.45, 0.6, 0.75, 0.9].every((w) => {
+        const { position: p } = between(a, b, w);
+        return !boxes.some((x) => inside(x, p, 0.25)) && !people.some((s) => Math.hypot(p[0] - s.at[0], p[2] - s.at[2]) < 0.9 * s.scale && p[1] < s.at[1] + s.tall * s.scale + 0.3);
+      });
+    known.set(key, clear);
+  }
+  const w = smoother((f - start) / long);
+  return !clear || w === 0 || w === 1 ? (w < 0.5 ? half(from, 'glide-a') : half(to, 'glide-b')) : between(half(from, 'glide-a'), half(to, 'glide-b'), w);
+}
+// What a hit or a turn into another place does to the picture. A kick jumps to the other
+// side every frame for seven frames, a snap zooms in within five and stays, and a whip
+// turns the camera sideways. The kick is the one of roblox-reels-skill.
+export const KICK = 7,
+  SNAP = 5,
+  WHIP = 5;
+type Jolt = { kick?: number; snap?: number; whip?: number }; // frames since the hit, or how far off to the side
+export function jolted<T extends { position: Vec; target: Vec; fov: number }>(view: T, { kick, snap, whip = 0 }: Jolt): T {
+  let { target, fov } = view;
+  const { position } = view;
+  const line = sub(target, position);
+  if (whip) target = add(position, turned(line, whip * 38 * deg));
+  if (kick !== undefined && kick >= 0 && kick < KICK) {
+    const by = (kick % 2 ? -1 : 1) * (1 - kick / KICK) * 0.024 * Math.hypot(...line);
+    const flat = Math.hypot(line[0], line[2]) || 1;
+    target = add(target, [(-line[2] / flat) * by, 0.6 * by, (line[0] / flat) * by]);
+  }
+  if (snap !== undefined && snap >= 0) fov *= 1 - 0.26 * (1 - (1 - Math.min(1, snap / SNAP)) ** 3);
+  return { ...view, target, fov };
 }
 export function panTime({ frames, quiet = 0 }: Pick<Shot, 'frames' | 'quiet'>): [start: number, end: number] {
   const start = Math.min(quiet ? quiet + 6 : Math.round(frames * 0.12), Math.round(frames * 0.6));
@@ -1267,6 +1325,7 @@ type View = { extra: number; position: Vec; target: Vec; fov: number; bend?: num
 export function shoot(shot: Shot, f: number, shake = 0): View {
   if (shot.type === 'fly') return fly(shot, f);
   if (shot.type === 'pan') return pan(shot, f, shake);
+  if (shot.type === 'glide') return glide(shot, f, shake);
   if (shot.type === 'fisheye') return fisheye(shot, f, shake);
   if (shot.type === 'black') return shoot({ ...shot, type: 'wide' }, f, 0); // nothing is drawn
   const p = planOf(shot);

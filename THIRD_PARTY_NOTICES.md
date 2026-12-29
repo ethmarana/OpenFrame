@@ -4,6 +4,8 @@
 
 OpenFrame adapts code from [playlikemen/roblox-reels-skill](https://github.com/playlikemen/roblox-reels-skill/tree/fd5397d9f4dd28640caabd70c4ccf7bcf8c03047/skills/roblox-reels/scripts) at fd5397d9f4dd28640caabd70c4ccf7bcf8c03047. The frame and audio rates, breathing space and line workflow come from `tts.py`. The cue table, envelopes, oscillator sweeps and mix are TypeScript/JavaScript ports of `mix.py`. The caption layout, chunk scoring, palette, safe area and entrance animation adapt `captions.py`. OpenFrame replaces the fixed story, recorded assets and second recognition pass with a dynamic timeline, synthesized effects and Kokoro duration outputs. No upstream audio tracks, character assets or story text are included.
 
+The Reels directing preset (`src/ai/manifest/presets.mjs`), the glide, kick, snap and whip in `src/render/camera.ts`, and the sticker timing adapt the directing rules, measured timings and camera formulas of the same repository. They come from these skills in it: `roblox-reels` (Copyright (c) 2026 playlikemen), `roblox-in-this-town` (Copyright (c) 2026 the roblox-in-this-town contributors), and `cartoon-3d-short` and `captions` (Copyright (c) 2026 Fahni). The model gap check, look sheet and picture review in `src/ai/` follow the working method of `cartoon-3d-short`. All are under the MIT License below.
+
 ```
 MIT License
 

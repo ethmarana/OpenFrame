@@ -11,7 +11,8 @@ const uses = {
   rewind: 'time runs back',
   'end-card': 'closing question in `text`, two answers in `detail` split by |',
 };
-export const graphics = graphicSchema.shape.kind.options.map((id) => ({ id, about: uses[id] }));
+// A sticker is offered by the presets that use it.
+export const graphics = graphicSchema.shape.kind.options.filter((id) => id !== 'sticker').map((id) => ({ id, about: uses[id] }));
 const LABEL = 'label',
   CARD = 'end-card';
 const drawable = (g) => g.kind === 'rewind' || g.text.trim();
@@ -39,7 +40,7 @@ export const area = {
     scene.graphics.filter((g) => ['counter', 'comment'].includes(g.kind)).map((g) => Math.max(0, indexOf(words, g.on))),
 
   // Keywords, label and at most one graphic for one shot.
-  shot(scene, { words, starts, index }) {
+  shot(scene, { words, starts, index, person }) {
     const said = words.slice(starts[index], starts[index + 1]);
     const keywords = [];
     for (const { word, tone } of scene.keywords) {
@@ -60,7 +61,7 @@ export const area = {
       .map((g) => ({
         kind: g.kind,
         text: g.text.trim().slice(0, 60),
-        detail: g.detail.trim().slice(0, 80),
+        ...(g.kind === 'sticker' ? { ...(person?.(g.detail) ? { on: person(g.detail) } : {}) } : { detail: g.detail.trim().slice(0, 80) }),
         at: g.word < 0 ? 0 : { word: anchor(words, starts, index, g.word) },
       }));
     return { label, ...(keywords.length ? { keywords } : {}), ...(graphics.length ? { graphics } : {}) };

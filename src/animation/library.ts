@@ -746,7 +746,9 @@ const table = {
       // Bend at the waist, and crouch as well for something near the floor.
       const crouch = 0.56 * clamp(0.9 - to[1], 0, 0.8);
       const back = -0.15 * clamp(to[2]) * clamp(1.2 - to[1]);
-      const bend = lean(to, side, [0, HIP - crouch, back]);
+      // Only what lies low is worth a deep bend. At a counter the arm does the reaching,
+      // or the face would end up on it.
+      const bend = Math.min(lean(to, side, [0, HIP - crouch, back]), mix(0.95, 0.42, clamp((to[1] - 0.5) / 0.6, 0, 1)));
       return {
         hip: [0, -crouch * go, back * go],
         feet: feet(() => foot(0, 0, 0, 0, 1)),

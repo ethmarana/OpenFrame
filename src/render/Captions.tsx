@@ -86,7 +86,7 @@ export function Captions({
           line={line}
         />
       )}
-      <Graphics graphics={graphics} startsAt={graphicsAt} boxes={places.graphics} frame={local} />
+      {snapshot.whip < 0.2 && <Graphics graphics={graphics} startsAt={graphicsAt} boxes={places.graphics} frame={local} />}
       {speaking && active && tones && captions !== 'bubble' && (
         <Phrase active={active} tones={tones} frame={frame} box={places.caption} />
       )}

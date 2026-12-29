@@ -22,7 +22,8 @@ const about = {
   fisheye: 'a curved fisheye lens: with focus it rushes up to a face or object, funny or intense; with no focus it looks down on the whole town or room, bent like a globe',
   black: 'pure black, no captions; for "cut to black"',
 };
-export const cameras = sceneCameras.map((id) => ({ id, about: about[id] }));
+// Some are offered only by a preset.
+export const cameras = sceneCameras.filter((id) => about[id]).map((id) => ({ id, about: about[id] }));
 
 export const area = {
   prompt: ({ cameras }) => [
@@ -54,7 +55,7 @@ const SHORT = 0.58, // the least that reads as a shot
   READ = 1.9, // time to read a graphic
   MOST = 40; // planned shots considered in one scene
 // Neither may one word of the next sentence hang on: "Careful. It" / "makes".
-const clean = (words, at) =>
+export const clean = (words, at) =>
   at > 0 &&
   at < words.length &&
   !hangs(words[at - 1]) &&
@@ -117,7 +118,7 @@ export function placeCuts(words, given) {
 // `held` lists words that start something the viewer has to read. An object named
 // in `things` is worth a cut of its own.
 // These say what they have to say in one go.
-export const whole = ['fly', 'pan', 'black'];
+export const whole = ['fly', 'pan', 'black', 'glide'];
 export function fillCuts(words, cuts, held = [], things = []) {
   const said = words.map(plain);
   const marks = said.map((w) => Boolean(named(things, [w])));

@@ -1,0 +1,712 @@
+{
+ "version": 2,
+ "title": "The Cup Said Dave",
+ "voice": null,
+ "cast": [
+  {
+   "id": "dino",
+   "model": "dino",
+   "color": "original"
+  },
+  {
+   "id": "ruby",
+   "model": "ruby",
+   "color": "original"
+  },
+  {
+   "id": "theo",
+   "model": "theo",
+   "color": "original"
+  },
+  {
+   "id": "mum",
+   "model": "mum",
+   "color": "original"
+  },
+  {
+   "id": "grandpa",
+   "model": "grandpa",
+   "color": "original"
+  }
+ ],
+ "objects": [
+  {
+   "id": "dave-cup",
+   "prop": "paper-cup",
+   "text": "DAVE",
+   "at": [
+    0.524,
+    1.55,
+    -4.2
+   ],
+   "location": "cafe"
+  },
+  {
+   "id": "laptop",
+   "prop": "laptop",
+   "text": "Change of name | New name: Dave",
+   "screen": "page",
+   "at": [
+    -4.7,
+    1.4,
+    -2.02
+   ],
+   "location": "cafe"
+  }
+ ],
+ "shots": [
+  {
+   "location": "cafe",
+   "frames": 18,
+   "auto": true,
+   "caption": "Dino ordered",
+   "label": "",
+   "labelStyle": "plain",
+   "characters": [
+    {
+     "id": "dino",
+     "at": "customer_left"
+    },
+    {
+     "id": "ruby",
+     "at": "behind_counter"
+    },
+    {
+     "id": "theo",
+     "at": "seat_3"
+    },
+    {
+     "id": "mum",
+     "at": "seat_5"
+    },
+    {
+     "id": "grandpa",
+     "at": "seat_7"
+    }
+   ],
+   "camera": {
+    "type": "wide"
+   },
+   "lighting": "natural",
+   "mood": "sunny",
+   "events": [
+    {
+     "id": "e1",
+     "at": 0,
+     "do": "face",
+     "who": "dino",
+     "to": "ruby"
+    },
+    {
+     "id": "e2",
+     "at": 0,
+     "do": "set",
+     "target": "ruby",
+     "expression": "happy"
+    },
+    {
+     "id": "e3",
+     "at": 0,
+     "do": "act",
+     "who": "theo",
+     "action": "talk"
+    },
+    {
+     "id": "e4",
+     "at": {
+      "word": "ordered"
+     },
+     "do": "act",
+     "who": "dino",
+     "action": "wave"
+    }
+   ]
+  },
+  {
+   "location": "cafe",
+   "frames": 23,
+   "auto": true,
+   "caption": "the same coffee",
+   "continues": true,
+   "label": "",
+   "labelStyle": "plain",
+   "characters": [
+    {
+     "id": "dino"
+    },
+    {
+     "id": "ruby"
+    },
+    {
+     "id": "theo"
+    },
+    {
+     "id": "mum"
+    },
+    {
+     "id": "grandpa"
+    }
+   ],
+   "camera": {
+    "type": "push",
+    "target": [
+     "dino"
+    ]
+   },
+   "lighting": "natural",
+   "mood": "sunny",
+   "keywords": [
+    {
+     "word": "same coffee",
+     "tone": "object"
+    }
+   ],
+   "events": []
+  },
+  {
+   "location": "cafe",
+   "frames": 44,
+   "auto": true,
+   "caption": "every day for a year.",
+   "continues": true,
+   "label": "",
+   "labelStyle": "plain",
+   "characters": [
+    {
+     "id": "dino"
+    },
+    {
+     "id": "ruby"
+    },
+    {
+     "id": "theo"
+    },
+    {
+     "id": "mum"
+    },
+    {
+     "id": "grandpa"
+    }
+   ],
+   "camera": {
+    "type": "close",
+    "target": [
+     "ruby"
+    ]
+   },
+   "lighting": "natural",
+   "mood": "sunny",
+   "keywords": [
+    {
+     "word": "a year",
+     "tone": "time"
+    }
+   ],
+   "events": [
+    {
+     "id": "e5",
+     "at": {
+      "word": "every"
+     },
+     "do": "act",
+     "who": "ruby",
+     "action": "nod"
+    }
+   ]
+  },
+  {
+   "location": "cafe",
+   "frames": 22,
+   "auto": true,
+   "caption": "Small coffee,",
+   "speaker": "dino",
+   "label": "",
+   "labelStyle": "plain",
+   "characters": [
+    {
+     "id": "dino"
+    },
+    {
+     "id": "ruby"
+    },
+    {
+     "id": "theo"
+    },
+    {
+     "id": "mum"
+    },
+    {
+     "id": "grandpa"
+    }
+   ],
+   "camera": {
+    "type": "close",
+    "target": [
+     "dino"
+    ]
+   },
+   "lighting": "natural",
+   "mood": "sunny",
+   "keywords": [
+    {
+     "word": "Small coffee",
+     "tone": "object"
+    }
+   ],
+   "events": [
+    {
+     "id": "e1",
+     "at": 0,
+     "do": "set",
+     "target": "dino",
+     "expression": "happy"
+    },
+    {
+     "id": "e2",
+     "at": 0,
+     "do": "act",
+     "who": "dino",
+     "action": "talk"
+    }
+   ]
+  },
+  {
+   "location": "cafe",
+   "frames": 34,
+   "auto": true,
+   "caption": "please.",
+   "continues": true,
+   "speaker": "dino",
+   "label": "",
+   "labelStyle": "plain",
+   "characters": [
+    {
+     "id": "dino"
+    },
+    {
+     "id": "ruby"
+    },
+    {
+     "id": "theo"
+    },
+    {
+     "id": "mum"
+    },
+    {
+     "id": "grandpa"
+    }
+   ],
+   "camera": {
+    "type": "over-shoulder",
+    "target": [
+     "dino",
+     "ruby"
+    ]
+   },
+   "lighting": "natural",
+   "mood": "sunny",
+   "events": [
+    {
+     "id": "e3",
+     "at": {
+      "word": "please."
+     },
+     "do": "take",
+     "who": "ruby",
+     "object": "dave-cup"
+    }
+   ]
+  },
+  {
+   "location": "cafe",
+   "frames": 25,
+   "auto": true,
+   "caption": "And every day,",
+   "label": "",
+   "labelStyle": "plain",
+   "characters": [
+    {
+     "id": "dino"
+    },
+    {
+     "id": "ruby"
+    },
+    {
+     "id": "theo"
+    },
+    {
+     "id": "mum"
+    },
+    {
+     "id": "grandpa"
+    }
+   ],
+   "camera": {
+    "type": "push",
+    "target": [
+     "ruby",
+     "dino"
+    ]
+   },
+   "lighting": "natural",
+   "mood": "sunny",
+   "keywords": [
+    {
+     "word": "every day",
+     "tone": "time"
+    }
+   ],
+   "events": [
+    {
+     "id": "e1",
+     "at": 0,
+     "do": "give",
+     "who": "ruby",
+     "object": "dave-cup",
+     "to": "dino"
+    }
+   ]
+  },
+  {
+   "location": "cafe",
+   "frames": 39,
+   "auto": true,
+   "caption": "the cup said Dave.",
+   "continues": true,
+   "label": "DAVE",
+   "labelStyle": "plain",
+   "characters": [
+    {
+     "id": "dino"
+    },
+    {
+     "id": "ruby"
+    },
+    {
+     "id": "theo"
+    },
+    {
+     "id": "mum"
+    },
+    {
+     "id": "grandpa"
+    }
+   ],
+   "camera": {
+    "type": "insert",
+    "target": [
+     "dave-cup"
+    ]
+   },
+   "lighting": "natural",
+   "mood": "sunny",
+   "keywords": [
+    {
+     "word": "Dave",
+     "tone": "quote"
+    }
+   ],
+   "events": [
+    {
+     "id": "e2",
+     "at": {
+      "word": "Dave."
+     },
+     "do": "set",
+     "target": "dino",
+     "expression": "surprised"
+    }
+   ]
+  },
+  {
+   "location": "cafe",
+   "frames": 24,
+   "auto": true,
+   "caption": "",
+   "continues": true,
+   "label": "",
+   "labelStyle": "plain",
+   "characters": [
+    {
+     "id": "dino"
+    },
+    {
+     "id": "ruby"
+    },
+    {
+     "id": "theo"
+    },
+    {
+     "id": "mum"
+    },
+    {
+     "id": "grandpa"
+    }
+   ],
+   "camera": {
+    "type": "pull"
+   },
+   "lighting": "natural",
+   "mood": "sunny",
+   "events": []
+  },
+  {
+   "location": "cafe",
+   "frames": 17,
+   "auto": true,
+   "caption": "So he did",
+   "label": "",
+   "labelStyle": "plain",
+   "characters": [
+    {
+     "id": "dino",
+     "at": "seat_1"
+    },
+    {
+     "id": "ruby"
+    },
+    {
+     "id": "theo"
+    },
+    {
+     "id": "mum"
+    },
+    {
+     "id": "grandpa"
+    }
+   ],
+   "camera": {
+    "type": "wide",
+    "target": [
+     "dino"
+    ]
+   },
+   "lighting": "natural",
+   "mood": "sunny",
+   "events": [
+    {
+     "id": "e1",
+     "at": 0,
+     "do": "set",
+     "target": "dino",
+     "expression": "neutral"
+    },
+    {
+     "id": "e2",
+     "at": 0,
+     "do": "put",
+     "who": "dino",
+     "object": "dave-cup",
+     "to": [
+      -4.7,
+      1.4,
+      -2.02
+     ]
+    },
+    {
+     "id": "e3",
+     "at": {
+      "after": "e2"
+     },
+     "do": "act",
+     "who": "dino",
+     "action": "type",
+     "target": "laptop"
+    }
+   ]
+  },
+  {
+   "location": "cafe",
+   "frames": 27,
+   "auto": true,
+   "caption": "the only reasonable",
+   "continues": true,
+   "label": "",
+   "labelStyle": "plain",
+   "characters": [
+    {
+     "id": "dino"
+    },
+    {
+     "id": "ruby"
+    },
+    {
+     "id": "theo"
+    },
+    {
+     "id": "mum"
+    },
+    {
+     "id": "grandpa"
+    }
+   ],
+   "camera": {
+    "type": "push",
+    "target": [
+     "dino",
+     "laptop"
+    ]
+   },
+   "lighting": "natural",
+   "mood": "sunny",
+   "keywords": [
+    {
+     "word": "reasonable",
+     "tone": "quote"
+    }
+   ],
+   "events": []
+  },
+  {
+   "location": "cafe",
+   "frames": 30,
+   "auto": true,
+   "caption": "thing. He changed",
+   "continues": true,
+   "label": "",
+   "labelStyle": "plain",
+   "characters": [
+    {
+     "id": "dino"
+    },
+    {
+     "id": "ruby"
+    },
+    {
+     "id": "theo"
+    },
+    {
+     "id": "mum"
+    },
+    {
+     "id": "grandpa"
+    }
+   ],
+   "camera": {
+    "type": "insert",
+    "target": [
+     "laptop"
+    ]
+   },
+   "lighting": "natural",
+   "mood": "sunny",
+   "keywords": [
+    {
+     "word": "thing",
+     "tone": "quote"
+    }
+   ],
+   "events": [
+    {
+     "id": "e4",
+     "at": {
+      "word": "changed"
+     },
+     "do": "take",
+     "who": "dino",
+     "object": "dave-cup"
+    },
+    {
+     "id": "e5",
+     "at": {
+      "word": "changed"
+     },
+     "do": "set",
+     "target": "dino",
+     "expression": "smug"
+    },
+    {
+     "id": "e6",
+     "at": {
+      "after": "e5"
+     },
+     "do": "act",
+     "who": "dino",
+     "action": "drink"
+    }
+   ]
+  },
+  {
+   "location": "cafe",
+   "frames": 26,
+   "auto": true,
+   "caption": "his name.",
+   "continues": true,
+   "label": "",
+   "labelStyle": "plain",
+   "characters": [
+    {
+     "id": "dino"
+    },
+    {
+     "id": "ruby"
+    },
+    {
+     "id": "theo"
+    },
+    {
+     "id": "mum"
+    },
+    {
+     "id": "grandpa"
+    }
+   ],
+   "camera": {
+    "type": "close",
+    "target": [
+     "dino",
+     "dave-cup"
+    ]
+   },
+   "lighting": "natural",
+   "mood": "sunny",
+   "keywords": [
+    {
+     "word": "his name",
+     "tone": "object"
+    }
+   ],
+   "events": []
+  },
+  {
+   "location": "cafe",
+   "frames": 58,
+   "auto": true,
+   "caption": "",
+   "continues": true,
+   "label": "",
+   "labelStyle": "plain",
+   "characters": [
+    {
+     "id": "dino"
+    },
+    {
+     "id": "ruby"
+    },
+    {
+     "id": "theo"
+    },
+    {
+     "id": "mum"
+    },
+    {
+     "id": "grandpa"
+    }
+   ],
+   "camera": {
+    "type": "pull"
+   },
+   "lighting": "natural",
+   "mood": "sunny",
+   "events": []
+  }
+ ],
+ "audio": {
+  "narrator": "af_heart",
+  "speed": 1.1,
+  "captions": "phrase",
+  "effects": true,
+  "voiceLevel": 1,
+  "fxLevel": 0.65
+ }
+}

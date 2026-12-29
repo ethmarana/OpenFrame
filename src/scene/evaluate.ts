@@ -3,7 +3,7 @@ import { gaitOf } from '../animation/gaits.ts';
 import { library, rocking, type ActionName } from '../animation/library.ts';
 import { perform, type Act } from '../animation/Movement.ts';
 import { fromTorso, mix, SHOULDER, turnX, turnY, turnZ } from '../animation/rig.ts';
-import { headBoxes, objectOf, personOf, shoot, solids, type Panel, type Shot } from '../render/camera.ts';
+import { headBoxes, objectOf, personOf, shoot, solids, type Panel, type Shot, jolted, WHIP } from '../render/camera.ts';
 import type { Figure, Item, Scene } from '../render/jury.ts';
 import { boundsOf } from '../library/registry.ts';
 import type { CharacterItem, PropItem, ScreenKind } from '../library/schema.ts';
@@ -493,7 +493,15 @@ export function evaluate(scene: CompiledScene, frame: number) {
         event.do === 'effect' && event.effect === kind && f >= start ? 1 - (f - start) / (end - start) : 0,
       ),
     );
-  const { subjects, hide, ...camera } = shoot(
+  const since = (kind: 'kick' | 'snap') => {
+    const last = compiled.timed.findLast(({ event, start }) => event.do === 'effect' && event.effect === kind && f >= start);
+    return last && f - last.start;
+  };
+  // How far the picture is turned away, going out of one shot and into the next.
+  const left = shot.frames - 1 - f;
+  const whip =
+    shot.enter === 'whip' && f < WHIP ? -((1 - f / WHIP) ** 2) : project.shots[beat.index + 1]?.enter === 'whip' && left < WHIP - 1 ? (1 - left / (WHIP - 1)) ** 2 : 0;
+  const { subjects, hide, ...seenBy } = shoot(
     {
       type: shot.camera.type,
       targets: [shot.camera.target ?? []].flat(),
@@ -515,6 +523,7 @@ export function evaluate(scene: CompiledScene, frame: number) {
     f,
     strength('shake'),
   );
+  const camera = jolted(seenBy, { kick: since('kick'), snap: since('snap'), whip });
   return {
     frame,
     beat,
@@ -524,6 +533,7 @@ export function evaluate(scene: CompiledScene, frame: number) {
     labelAt: compiled.labelAt,
     graphicsAt: compiled.graphicsAt,
     flash: strength('flash'),
+    whip: Math.abs(whip),
     camera,
     subjects, // who the camera is on; the first is the point of focus
     heads: headBoxes(camera, stage(f).people.filter((p) => !hide.includes(p.id))),

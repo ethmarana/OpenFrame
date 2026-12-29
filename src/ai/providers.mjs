@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { plan, instructions, direct, readScript } from './director.mjs';
+import { director, readScript } from './director.mjs';
 import { ask, assistants, AssistantError } from './assistants.mjs';
 import { numbered } from './script.mjs';
 
@@ -16,9 +16,19 @@ export const credentials = z.strictObject({
     .trim()
     .regex(/^[a-zA-Z0-9._-]{1,120}$/),
 });
-const { $schema, ...schema } = z.toJSONSchema(plan, { target: 'draft-7' });
+// One director per preset, built when it is first asked for.
+const directors = new Map();
+function directorFor(preset) {
+  if (!directors.has(preset)) {
+    const made = director({}, preset);
+    const { $schema, ...schema } = z.toJSONSchema(made.plan, { target: 'draft-7' });
+    directors.set(preset, { ...made, schema });
+  }
+  return directors.get(preset);
+}
 
-export function requestFor(config, prompt) {
+export function requestFor({ preset, ...config }, prompt) {
+  const { instructions, schema } = directorFor(preset);
   const { provider, key, model } = credentials.parse(config);
   const { script, error } = readScript(prompt);
   if (error) throw Error(error);
@@ -66,7 +76,7 @@ export function requestFor(config, prompt) {
   };
 }
 
-export function readPlan(provider, result) {
+export function readPlan(provider, result, preset) {
   let text;
   if (provider === 'openai' && result.status === 'completed') {
     const parts = result.output.filter((o) => o.type === 'message').flatMap((o) => o.content);
@@ -89,16 +99,22 @@ export function readPlan(provider, result) {
       .join('');
   }
   if (!text || text.length > 200000) throw new Error('No plan');
-  return plan.parse(JSON.parse(text));
+  return directorFor(preset).plan.parse(JSON.parse(text));
 }
 
 // `config` is an API connection, or { provider: 'claude' | 'codex' } to use the
-// assistant installed on this computer.
+// assistant installed on this computer. `preset` in it names a way of directing.
 export async function generate(config, prompt, send = fetch, consult = ask) {
   const local = Object.hasOwn(assistants, config.provider);
   const { script, error } = readScript(prompt);
   if (error) return { error };
-  let request;
+  let request, chosen;
+  try {
+    chosen = directorFor(config.preset);
+  } catch {
+    return { error: 'Choose a directing preset from the list.' };
+  }
+  const { plan, instructions, schema } = chosen;
   try {
     if (!local) request = requestFor(config, prompt);
   } catch {
@@ -108,7 +124,7 @@ export async function generate(config, prompt, send = fetch, consult = ask) {
   try {
     if (local) {
       const text = await consult(config.provider, { system: instructions(), input: numbered(script), schema });
-      return finish(plan.parse(JSON.parse(text)), script);
+      return finish(plan.parse(JSON.parse(text)), script, chosen);
     }
     const { url, headers, body } = request;
     const r = await send(url, {
@@ -119,14 +135,14 @@ export async function generate(config, prompt, send = fetch, consult = ask) {
       body: JSON.stringify(body),
     });
     if (!r.ok) return { error: 'Provider HTTP ' + r.status + '. Check key, model access and quota.' };
-    raw = readPlan(config.provider, await r.json());
+    raw = readPlan(config.provider, await r.json(), config.preset);
   } catch (error) {
     if (error instanceof AssistantError) return { error: error.message };
     return { error: 'No usable answer. Check the network and that the model supports structured output.' };
   }
-  return finish(raw, script);
+  return finish(raw, script, chosen);
 }
-function finish(raw, script) {
+function finish(raw, script, { direct }) {
   try {
     return direct(raw, script);
   } catch (error) {

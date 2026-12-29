@@ -69,7 +69,7 @@ export type Layout = { caption: Box; label: Box; graphics: Box[] };
 
 // Fixed places for every piece of text in a shot. `heads` holds the heads of the
 // whole shot, so nothing moves while the shot runs.
-export function layout(heads: Box[], graphics: Graphic[], label: string): Layout {
+export function layout(heads: (Box & { id?: string })[], graphics: Graphic[], label: string): Layout {
   const taken: Box[] = [];
   const settle = <T extends Box>(options: T[]) => {
     const box = choose(options, heads, taken);
@@ -138,6 +138,14 @@ export function layout(heads: Box[], graphics: Graphic[], label: string): Layout
         [0.42, 0.735],
       ].map(([x, y]) => centered(x, y, w, 0.09)),
     );
+  });
+  // Beside the head it belongs to, above it where there is room.
+  each('sticker', (g) => {
+    const w = Math.min(0.5, 0.1 + g.text.length * 0.055);
+    const its = heads.filter((h) => h.id !== undefined && h.id === g.on);
+    const [left, right, top] = its.length ? [Math.min(...its.map((h) => h.left)), Math.max(...its.map((h) => h.right)), Math.min(...its.map((h) => h.top))] : [0.4, 0.6, 0.35];
+    const at = (x: number, y: number) => centered(Math.min(0.95 - w / 2, Math.max(0.05 + w / 2, x)), Math.max(SAFE.top + 0.04, y), w, 0.07);
+    return settle([at((left + right) / 2 + 0.1, top - 0.045), at(right + w / 2, top + 0.03), at(left - w / 2, top + 0.03), at(0.75, 0.2), at(0.25, 0.2)]);
   });
   return { caption, label: labelBox, graphics: boxes };
 }

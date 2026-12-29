@@ -41,6 +41,14 @@ export function Reel(
   const black = shot.camera.type === 'black';
   return (
     <AbsoluteFill>
+      {snapshot.whip > 0 && (
+        <svg width={0} height={0} style={{ position: 'absolute' }}>
+          <filter id="whip" x="-10%" y="0" width="120%" height="100%">
+            <feGaussianBlur stdDeviation={`${snapshot.whip * width * 0.07} 0`} />
+          </filter>
+        </svg>
+      )}
+      <AbsoluteFill style={snapshot.whip > 0 ? { filter: 'url(#whip)', transform: `scaleX(${1 + 0.35 * snapshot.whip})` } : undefined}>
       <ThreeCanvas
         shadows="percentage"
         width={width}
@@ -55,6 +63,7 @@ export function Reel(
         <Light scene={scene} snapshot={snapshot} frame={frame} />
         <Stage snapshot={snapshot} open={open} />
       </ThreeCanvas>
+      </AbsoluteFill>
       <Grade snapshot={snapshot} />
       {black ? <AbsoluteFill style={{ backgroundColor: '#000000' }} /> : <Captions scene={scene} snapshot={snapshot} words={words} style={audio?.captions} />}
       {source && <Html5Audio src={source} />}

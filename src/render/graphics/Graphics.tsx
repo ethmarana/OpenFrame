@@ -48,6 +48,29 @@ function Counter({ g, age, box }: { g: Graphic; age: number; box: Box }) {
 }
 
 const SOUND = 34; // frames a sound word stays
+const STICKER = 32;
+// A small comic mark that pops up on its word, bobs and shrinks away. The timing is the
+// one of the stickers in roblox-reels-skill; see THIRD_PARTY_NOTICES.md.
+function Sticker({ g, age, box }: { g: Graphic; age: number; box: Box }) {
+  const { width, height } = useVideoConfig();
+  if (age >= STICKER) return null;
+  const grow = interpolate(age, [0, 3, 6, STICKER - 4, STICKER], [0.6, 1.15, 1, 1, 0], clamp);
+  const color = /^[-−]|!/.test(g.text) ? toneColor.danger : toneColor.quote;
+  return (
+    <div
+      style={{
+        height: '100%',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        transform: `translateY(${Math.sin(age * 0.25) * 0.003 * height}px) rotate(8deg) scale(${grow})`,
+      }}
+    >
+      <Ink runs={[{ text: g.text.toUpperCase(), color }]} size={0.062 * height} width={(box.right - box.left) * width} outline={0.2} />
+    </div>
+  );
+}
+
 function SoundWord({ g, age, box, turn }: { g: Graphic; age: number; box: Box; turn: number }) {
   const { width, height } = useVideoConfig();
   if (age >= SOUND) return null;
@@ -112,6 +135,7 @@ export function Graphics({
         {g.kind === 'counter' && <Counter g={g} age={age} box={box} />}
         {g.kind === 'comment' && <Comments cards={comments} />}
         {g.kind === 'sound-word' && <SoundWord g={g} age={age} box={box} turn={i % 2 ? 6 : -8} />}
+        {g.kind === 'sticker' && <Sticker g={g} age={age} box={box} />}
         {g.kind === 'rewind' && <RewindLabel text={g.text || 'Rewind'} detail={g.detail} age={age} />}
         {g.kind === 'end-card' && <EndCard question={g.text} detail={g.detail} age={age} />}
       </div>

@@ -1,0 +1,653 @@
+{
+ "title": "The Cup Said Dave",
+ "characters": [
+  {
+   "id": "dino",
+   "model": "dino",
+   "color": "original"
+  },
+  {
+   "id": "ruby",
+   "model": "ruby",
+   "color": "original"
+  },
+  {
+   "id": "theo",
+   "model": "theo",
+   "color": "original"
+  },
+  {
+   "id": "mum",
+   "model": "mum",
+   "color": "original"
+  },
+  {
+   "id": "grandpa",
+   "model": "grandpa",
+   "color": "original"
+  }
+ ],
+ "objects": [
+  {
+   "id": "dave_cup",
+   "prop": "paper-cup",
+   "text": "DAVE",
+   "screen": "none",
+   "where": "ruby",
+   "worn": false,
+   "place": "cafe",
+   "at": [],
+   "parts": []
+  },
+  {
+   "id": "laptop",
+   "prop": "laptop",
+   "text": "Change of name | New name: Dave",
+   "screen": "page",
+   "where": "table_1",
+   "worn": false,
+   "place": "cafe",
+   "at": [],
+   "parts": []
+  },
+  {
+   "id": "theo_cup",
+   "prop": "cup",
+   "text": "",
+   "screen": "none",
+   "where": "theo",
+   "worn": false,
+   "place": "cafe",
+   "at": [],
+   "parts": []
+  },
+  {
+   "id": "mum_phone",
+   "prop": "phone",
+   "text": "",
+   "screen": "none",
+   "where": "mum",
+   "worn": false,
+   "place": "cafe",
+   "at": [],
+   "parts": []
+  },
+  {
+   "id": "grandpa_book",
+   "prop": "open-book",
+   "text": "",
+   "screen": "none",
+   "where": "grandpa",
+   "worn": false,
+   "place": "cafe",
+   "at": [],
+   "parts": []
+  }
+ ],
+ "newPlaces": [],
+ "scenes": [
+  {
+   "say": [
+    7
+   ],
+   "speaker": "",
+   "place": "cafe",
+   "mood": "sunny",
+   "cast": [
+    {
+     "id": "dino",
+     "spot": "customer_left",
+     "at": []
+    },
+    {
+     "id": "ruby",
+     "spot": "behind_counter",
+     "at": []
+    },
+    {
+     "id": "theo",
+     "spot": "seat_3",
+     "at": []
+    },
+    {
+     "id": "mum",
+     "spot": "seat_5",
+     "at": []
+    },
+    {
+     "id": "grandpa",
+     "spot": "seat_7",
+     "at": []
+    }
+   ],
+   "actions": [
+    {
+     "do": "hide",
+     "who": "ruby",
+     "to": "",
+     "with": "dave_cup",
+     "at": [],
+     "on": ""
+    },
+    {
+     "do": "face",
+     "who": "dino",
+     "to": "ruby",
+     "with": "",
+     "at": [],
+     "on": ""
+    },
+    {
+     "do": "look_happy",
+     "who": "dino",
+     "to": "",
+     "with": "",
+     "at": [],
+     "on": ""
+    },
+    {
+     "do": "wave",
+     "who": "dino",
+     "to": "",
+     "with": "",
+     "at": [],
+     "on": ""
+    },
+    {
+     "do": "reach",
+     "who": "ruby",
+     "to": "counter",
+     "with": "",
+     "at": [],
+     "on": ""
+    },
+    {
+     "do": "drink",
+     "who": "theo",
+     "to": "",
+     "with": "",
+     "at": [],
+     "on": ""
+    },
+    {
+     "do": "phone",
+     "who": "mum",
+     "to": "",
+     "with": "",
+     "at": [],
+     "on": ""
+    },
+    {
+     "do": "read",
+     "who": "grandpa",
+     "to": "",
+     "with": "",
+     "at": [],
+     "on": ""
+    },
+    {
+     "do": "nod",
+     "who": "ruby",
+     "to": "",
+     "with": "",
+     "at": [],
+     "on": "every"
+    }
+   ],
+   "keywords": [
+    {
+     "word": "coffee",
+     "tone": "object"
+    },
+    {
+     "word": "every day",
+     "tone": "time"
+    },
+    {
+     "word": "year",
+     "tone": "time"
+    }
+   ],
+   "graphics": [],
+   "shots": [
+    {
+     "on": "",
+     "camera": "push",
+     "focus": [
+      "dino"
+     ]
+    },
+    {
+     "on": "same",
+     "camera": "wide",
+     "focus": []
+    },
+    {
+     "on": "day",
+     "camera": "push",
+     "focus": [
+      "ruby",
+      "dino"
+     ]
+    }
+   ],
+   "reveal": "",
+   "reacts": ""
+  },
+  {
+   "say": [
+    9
+   ],
+   "speaker": "dino",
+   "place": "cafe",
+   "mood": "sunny",
+   "cast": [
+    {
+     "id": "dino",
+     "spot": "stay",
+     "at": []
+    },
+    {
+     "id": "ruby",
+     "spot": "stay",
+     "at": []
+    },
+    {
+     "id": "theo",
+     "spot": "stay",
+     "at": []
+    },
+    {
+     "id": "mum",
+     "spot": "stay",
+     "at": []
+    },
+    {
+     "id": "grandpa",
+     "spot": "stay",
+     "at": []
+    }
+   ],
+   "actions": [
+    {
+     "do": "talk",
+     "who": "dino",
+     "to": "ruby",
+     "with": "",
+     "at": [],
+     "on": ""
+    },
+    {
+     "do": "look_happy",
+     "who": "ruby",
+     "to": "",
+     "with": "",
+     "at": [],
+     "on": ""
+    },
+    {
+     "do": "nod",
+     "who": "ruby",
+     "to": "",
+     "with": "",
+     "at": [],
+     "on": "please"
+    },
+    {
+     "do": "drink",
+     "who": "theo",
+     "to": "",
+     "with": "",
+     "at": [],
+     "on": ""
+    },
+    {
+     "do": "phone",
+     "who": "mum",
+     "to": "",
+     "with": "",
+     "at": [],
+     "on": ""
+    },
+    {
+     "do": "read",
+     "who": "grandpa",
+     "to": "",
+     "with": "",
+     "at": [],
+     "on": ""
+    }
+   ],
+   "keywords": [
+    {
+     "word": "Small coffee",
+     "tone": "object"
+    }
+   ],
+   "graphics": [],
+   "shots": [
+    {
+     "on": "",
+     "camera": "over-shoulder",
+     "focus": [
+      "ruby",
+      "dino"
+     ]
+    },
+    {
+     "on": "please",
+     "camera": "over-shoulder",
+     "focus": [
+      "dino",
+      "ruby"
+     ]
+    }
+   ],
+   "reveal": "",
+   "reacts": ""
+  },
+  {
+   "say": [
+    14
+   ],
+   "speaker": "",
+   "place": "cafe",
+   "mood": "sunny",
+   "cast": [
+    {
+     "id": "dino",
+     "spot": "stay",
+     "at": []
+    },
+    {
+     "id": "ruby",
+     "spot": "stay",
+     "at": []
+    },
+    {
+     "id": "theo",
+     "spot": "stay",
+     "at": []
+    },
+    {
+     "id": "mum",
+     "spot": "stay",
+     "at": []
+    },
+    {
+     "id": "grandpa",
+     "spot": "stay",
+     "at": []
+    }
+   ],
+   "actions": [
+    {
+     "do": "show",
+     "who": "ruby",
+     "to": "",
+     "with": "dave_cup",
+     "at": [],
+     "on": ""
+    },
+    {
+     "do": "give",
+     "who": "ruby",
+     "to": "dino",
+     "with": "dave_cup",
+     "at": [],
+     "on": ""
+    },
+    {
+     "do": "look_happy",
+     "who": "dino",
+     "to": "",
+     "with": "",
+     "at": [],
+     "on": ""
+    },
+    {
+     "do": "look_surprised",
+     "who": "dino",
+     "to": "",
+     "with": "",
+     "at": [],
+     "on": "Dave"
+    },
+    {
+     "do": "wave",
+     "who": "ruby",
+     "to": "",
+     "with": "",
+     "at": [],
+     "on": "Dave"
+    },
+    {
+     "do": "phone",
+     "who": "mum",
+     "to": "",
+     "with": "",
+     "at": [],
+     "on": ""
+    },
+    {
+     "do": "read",
+     "who": "grandpa",
+     "to": "",
+     "with": "",
+     "at": [],
+     "on": ""
+    }
+   ],
+   "keywords": [
+    {
+     "word": "every day",
+     "tone": "time"
+    },
+    {
+     "word": "Dave",
+     "tone": "quote"
+    }
+   ],
+   "graphics": [],
+   "shots": [
+    {
+     "on": "",
+     "camera": "push",
+     "focus": [
+      "ruby",
+      "dino"
+     ]
+    },
+    {
+     "on": "said",
+     "camera": "insert",
+     "focus": [
+      "dave_cup"
+     ]
+    }
+   ],
+   "reveal": "Dave",
+   "reacts": "dino"
+  },
+  {
+   "say": [
+    18,
+    19
+   ],
+   "speaker": "",
+   "place": "cafe",
+   "mood": "sunny",
+   "cast": [
+    {
+     "id": "dino",
+     "spot": "stay",
+     "at": []
+    },
+    {
+     "id": "ruby",
+     "spot": "stay",
+     "at": []
+    },
+    {
+     "id": "theo",
+     "spot": "stay",
+     "at": []
+    },
+    {
+     "id": "mum",
+     "spot": "stay",
+     "at": []
+    },
+    {
+     "id": "grandpa",
+     "spot": "stay",
+     "at": []
+    }
+   ],
+   "actions": [
+    {
+     "do": "look_neutral",
+     "who": "dino",
+     "to": "",
+     "with": "",
+     "at": [],
+     "on": ""
+    },
+    {
+     "do": "sit",
+     "who": "dino",
+     "to": "seat_1",
+     "with": "",
+     "at": [],
+     "on": ""
+    },
+    {
+     "do": "put",
+     "who": "dino",
+     "to": "table_1",
+     "with": "dave_cup",
+     "at": [],
+     "on": "+"
+    },
+    {
+     "do": "type",
+     "who": "dino",
+     "to": "laptop",
+     "with": "",
+     "at": [],
+     "on": "+"
+    },
+    {
+     "do": "reach",
+     "who": "ruby",
+     "to": "counter",
+     "with": "",
+     "at": [],
+     "on": ""
+    },
+    {
+     "do": "drink",
+     "who": "theo",
+     "to": "",
+     "with": "",
+     "at": [],
+     "on": ""
+    },
+    {
+     "do": "phone",
+     "who": "mum",
+     "to": "",
+     "with": "",
+     "at": [],
+     "on": ""
+    },
+    {
+     "do": "read",
+     "who": "grandpa",
+     "to": "",
+     "with": "",
+     "at": [],
+     "on": ""
+    },
+    {
+     "do": "look_smug",
+     "who": "dino",
+     "to": "",
+     "with": "",
+     "at": [],
+     "on": "name"
+    },
+    {
+     "do": "take",
+     "who": "dino",
+     "to": "",
+     "with": "dave_cup",
+     "at": [],
+     "on": "name"
+    },
+    {
+     "do": "drink",
+     "who": "dino",
+     "to": "",
+     "with": "",
+     "at": [],
+     "on": "+"
+    }
+   ],
+   "keywords": [
+    {
+     "word": "reasonable",
+     "tone": "quote"
+    },
+    {
+     "word": "name",
+     "tone": "object"
+    }
+   ],
+   "graphics": [],
+   "shots": [
+    {
+     "on": "",
+     "camera": "wide",
+     "focus": [
+      "dino"
+     ]
+    },
+    {
+     "on": "only",
+     "camera": "push",
+     "focus": [
+      "dino",
+      "laptop"
+     ]
+    },
+    {
+     "on": "changed",
+     "camera": "insert",
+     "focus": [
+      "laptop"
+     ]
+    }
+   ],
+   "reveal": "name",
+   "reacts": "dino"
+  }
+ ],
+ "directions": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  8,
+  10,
+  11,
+  12,
+  13,
+  15,
+  16,
+  17
+ ],
+ "missing": []
+}
