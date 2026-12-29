@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "id": "detergent",
+  "name": "Foam • laundry detergent",
+  "description": "Coral detergent jug with a side handle and measuring cap.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    0.4615,
+    0.621,
+    0.2485
+  ],
+  "attach": {
+    "grip": [
+      0.005,
+      0.26,
+      0
+    ],
+    "top": [
+      0,
+      0.621,
+      0
+    ]
+  },
+  "actions": [
+    "hold"
+  ],
+  "kind": "prop",
+  "model": {
+    "type": "gltf",
+    "file": "detergent.glb"
+  }
+}

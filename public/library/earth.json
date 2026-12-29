@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "id": "earth",
+  "name": "Earth • Blue Marble",
+  "description": "Full Earth sphere with satellite geography, polar ice, ocean relief and illustrated clouds. Includes a 24-second rotation for clip players.",
+  "source": {
+    "origin": "ai",
+    "license": "NASA Blue Marble Next Generation via basemap-data 2.0.0. Original globe mesh and illustrative cloud cover.",
+    "author": "NASA Earth Observatory / Reto Stöckli",
+    "link": "https://www.nasa.gov/image-article/blue-marble-next-generation/"
+  },
+  "size": [
+    2,
+    2,
+    2
+  ],
+  "attach": {
+    "grip": [
+      0,
+      0,
+      0
+    ],
+    "top": [
+      0,
+      2,
+      0
+    ]
+  },
+  "actions": [],
+  "kind": "prop",
+  "model": {
+    "type": "gltf",
+    "file": "earth.glb"
+  }
+}

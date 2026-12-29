@@ -5,9 +5,9 @@ import { colors } from '../../timeline.ts';
 import { surfaceIn } from './places.mjs';
 import { clamp, hex, line } from './tools.mjs';
 
-// Not offered: buildings that come with their place, a person who only crawls, and a
-// laptop made for one story.
-const apart = new Set(['sunspire_keep', 'laurel_estate', 'crawl_scout', 'trading_terminal']);
+// Not offered: what comes with its place, a person who only crawls, and a laptop made
+// for one story.
+const apart = new Set(['sunspire_keep', 'laurel_estate', 'crawl_scout', 'trading_terminal', 'harbor_train']);
 // What can be cast and handled, as { id, about } lists. A prop also has `parts`, to
 // measure it. `item` is set on saved entries, which travel inside the project.
 export function fromLibrary(library = builtIn) {

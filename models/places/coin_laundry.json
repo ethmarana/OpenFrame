@@ -1,0 +1,259 @@
+{
+  "id": "coin_laundry",
+  "place": {
+    "id": "coin_laundry",
+    "name": "Spin Club • laundromat",
+    "about": "Self-service laundry with a folding table, waiting bench and open central aisle. Rows of washing machines.",
+    "parts": [
+      {
+        "part": "room",
+        "at": [
+          0,
+          0,
+          1
+        ],
+        "size": [
+          14,
+          5.75,
+          12
+        ],
+        "floor": "tile",
+        "floorColor": "#acd4cc",
+        "color": "#f7dfb3",
+        "wainscot": "#076676",
+        "wainscotHeight": 1.86,
+        "wainscotFinish": "tile",
+        "cornice": "#076676",
+        "skirting": "#076676",
+        "ceiling": "panels",
+        "ceilingColor": "#f7dfb3",
+        "west": [
+          {
+            "kind": "window",
+            "x": -3,
+            "y": 1.75,
+            "w": 2.7,
+            "h": 2.5,
+            "bars": 2,
+            "frame": "#076676"
+          },
+          {
+            "kind": "window",
+            "x": 1,
+            "y": 1.75,
+            "w": 2.7,
+            "h": 2.5,
+            "bars": 2,
+            "frame": "#076676"
+          },
+          {
+            "kind": "window",
+            "x": 4.8,
+            "y": 1.75,
+            "w": 2.7,
+            "h": 2.5,
+            "bars": 2,
+            "frame": "#076676"
+          }
+        ]
+      },
+      {
+        "part": "sign",
+        "at": [
+          0,
+          4.78,
+          -4.97
+        ],
+        "size": [
+          6.3,
+          1.16
+        ],
+        "paper": "#076676",
+        "text": "SPIN CLUB",
+        "ink": "#fff0cc",
+        "detail": "WASH    /    DRY    /    FOLD"
+      },
+      {
+        "part": "clock",
+        "at": [
+          -5.42,
+          4.48,
+          -4.95
+        ],
+        "radius": 0.65,
+        "color": "#e5533c",
+        "hour": 7,
+        "minute": 35
+      },
+      {
+        "part": "sign",
+        "at": [
+          5.09,
+          4.51,
+          -4.97
+        ],
+        "size": [
+          2.65,
+          0.81
+        ],
+        "paper": "#e5533c",
+        "text": "OPEN 24 HRS",
+        "ink": "#fff0cc"
+      },
+      {
+        "part": "board",
+        "at": [
+          0,
+          3.01,
+          -4.96
+        ],
+        "style": "menu",
+        "title": "PRICE LIST",
+        "lines": [
+          "Wash    2.50",
+          "Dry    1.50",
+          "Soap    1.00"
+        ],
+        "size": [
+          2.92,
+          1.79
+        ]
+      },
+      {
+        "part": "table",
+        "id": "fold",
+        "at": [
+          0,
+          0,
+          -3.61
+        ],
+        "size": [
+          3.54,
+          1.56
+        ],
+        "height": 1.26,
+        "color": "#ffb145",
+        "legs": "#076676",
+        "metal": true
+      },
+      {
+        "part": "bench",
+        "at": [
+          -5.96,
+          0,
+          0.82
+        ],
+        "turn": 90,
+        "width": 4.84,
+        "color": "#e5533c",
+        "id": "wait"
+      },
+      {
+        "part": "plant",
+        "at": [
+          -5.85,
+          0,
+          4.35
+        ],
+        "height": 2.55
+      },
+      {
+        "part": "rug",
+        "at": [
+          0,
+          0,
+          2.18
+        ],
+        "size": [
+          5,
+          1.86
+        ],
+        "color": "#076676",
+        "accent": "#fff0cc",
+        "style": "stripes"
+      },
+      {
+        "part": "picture",
+        "at": [
+          6.96,
+          3.56,
+          0.38
+        ],
+        "turn": -90,
+        "theme": "sea",
+        "size": [
+          3.36,
+          2.21
+        ],
+        "frame": "#076676"
+      },
+      {
+        "part": "table",
+        "at": [
+          5.97,
+          0,
+          0.65
+        ],
+        "turn": -90,
+        "size": [
+          4.2,
+          1.46
+        ],
+        "height": 1.26,
+        "color": "#ffb145",
+        "legs": "#076676",
+        "metal": true,
+        "id": "sort"
+      }
+    ],
+    "spots": [
+      {
+        "name": "left",
+        "at": [
+          -1.48,
+          0,
+          0
+        ],
+        "facing": 12
+      },
+      {
+        "name": "right",
+        "at": [
+          1.39,
+          0,
+          -0.18
+        ],
+        "facing": -12
+      },
+      {
+        "name": "folding",
+        "at": [
+          0,
+          0,
+          -1.66
+        ],
+        "facing": 175
+      },
+      {
+        "name": "wash",
+        "at": [
+          -3.64,
+          0,
+          -1.64
+        ],
+        "facing": 180
+      },
+      {
+        "name": "dry",
+        "at": [
+          3.64,
+          0,
+          -1.64
+        ],
+        "facing": 180
+      }
+    ],
+    "mood": "sunny",
+    "indoor": true
+  }
+}

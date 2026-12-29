@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "ticket_kiosk",
+  "name": "Metro ticket kiosk",
+  "description": "Station ticket machine with two fare options, card slot, tap pad and ticket tray.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    1.39,
+    2.46,
+    1.04189
+  ],
+  "attach": {
+    "grip": [
+      0,
+      0,
+      0
+    ],
+    "top": [
+      0,
+      2.46,
+      0
+    ]
+  },
+  "actions": [],
+  "kind": "prop",
+  "model": {
+    "type": "gltf",
+    "file": "ticket_kiosk.glb"
+  }
+}

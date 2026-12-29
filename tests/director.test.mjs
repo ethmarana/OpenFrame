@@ -4,7 +4,7 @@ import { direct, director, everything, readScript } from '../src/ai/director.mjs
 import { area as actionArea, fromActing } from '../src/ai/manifest/actions.mjs';
 import { fromLibrary } from '../src/ai/manifest/models.mjs';
 import { area as placeArea, withLandmarks } from '../src/ai/manifest/places.mjs';
-import { builtIn, openLibrary } from '../src/library/registry.ts';
+import { builtIn, findItem, openLibrary } from '../src/library/registry.ts';
 import { generate, requestFor, readPlan } from '../src/ai/providers.mjs';
 import { ask, cleanEnv } from '../src/ai/assistants.mjs';
 import { writeFileSync } from 'node:fs';
@@ -541,13 +541,25 @@ test('whoever talks is seen, and a pan is not followed by the same screen again'
   const said = episode.shots.filter((s) => s.speaker === 'kit');
   assert.ok(said.some((s) => [s.camera.target].flat().includes('kit')));
 });
+test('everything that comes with a place is in the library', () => {
+  for (const place of ['sunspire_market', 'laurel_drive', 'coin_laundry', 'harbor_platform', 'nova_arcade']) {
+    const { objects } = withLandmarks({ cast: [], objects: [], shots: [{ location: place, camera: { type: 'medium' } }] });
+    assert.ok(objects.length);
+    for (const o of objects) assert.ok(findItem(builtIn, o.prop, 'prop'), o.prop);
+  }
+});
+test('a machine the plan brings is the one standing in its place', () => {
+  const crane = { id: 'crane', prop: 'prize_crane', location: 'nova_arcade', at: [1, 0, -1.8] };
+  const { objects } = withLandmarks({ cast: [], objects: [crane], shots: [{ location: 'nova_arcade', camera: { type: 'medium' } }] });
+  assert.deepEqual(objects.filter((o) => o.prop === 'prize_crane').map((o) => [o.id, o.at]), [['crane', [0, 0, -3.66]]]);
+});
 test('the castle and the mansion stand in their places, and are not offered as props', () => {
   const { episode } = direct({ ...demo, scenes: demo.scenes.map((s) => ({ ...s, place: 'sunspire_market' })), objects: [] }, script);
   assert.deepEqual(episode.objects.filter((o) => o.prop === 'sunspire_keep').map((o) => o.location), ['sunspire_market']);
   assert.equal(withLandmarks({ cast: [], objects: [], shots: [{ location: 'cafe' }] }).objects.length, 0);
   const wide = { location: 'laurel_drive', camera: { type: 'wide' } };
   assert.deepEqual(withLandmarks({ cast: [], objects: [], shots: [wide, wide] }).shots.map((s) => s.camera.target), [['mansion'], undefined]);
-  assert.ok(!everything.props.some((p) => ['sunspire_keep', 'laurel_estate', 'crawl_scout'].includes(p.id)));
+  assert.ok(!everything.props.some((p) => ['sunspire_keep', 'laurel_estate', 'crawl_scout', 'iced_octagon', 'face_sophie'].includes(p.id)));
   assert.ok(everything.models.some((m) => m.id === 'sol_knight') && everything.places.some((p) => p.id === 'manor_dining'));
 });
 test('people at a table get chairs, their laptop is in reach, and nothing is in hand too early', () => {

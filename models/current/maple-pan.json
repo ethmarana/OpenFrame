@@ -1,0 +1,264 @@
+{
+  "version": 2,
+  "title": "Maple • Curved panorama to street",
+  "characterStyle": "town",
+  "audio": {
+    "narrator": "off",
+    "captions": "off",
+    "effects": false
+  },
+  "library": [
+    {
+      "version": 1,
+      "id": "maple_lens",
+      "name": "Maple • Tiny planet",
+      "description": "Curved model of the existing Maple town for a fisheye-style aerial. Faces +Z. Includes a 24 second turntable clip for animation editors.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        14.30592,
+        14.89758,
+        7.67309
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          14.89758,
+          0
+        ]
+      },
+      "actions": [],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "maple_lens.glb"
+      }
+    }
+  ],
+  "objects": [
+    {
+      "id": "model",
+      "prop": "maple_lens",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "west",
+      "at": [
+        -3.65,
+        5.97,
+        4.7
+      ],
+      "parts": [
+        {
+          "shape": "sphere",
+          "size": [
+            1.2,
+            0.47,
+            0.56
+          ],
+          "at": [
+            -0.83,
+            0,
+            0
+          ],
+          "color": "#f2f6ff",
+          "round": 0.06
+        },
+        {
+          "shape": "sphere",
+          "size": [
+            1.35,
+            0.58,
+            0.56
+          ],
+          "at": [
+            0.82,
+            0.08,
+            0
+          ],
+          "color": "#f2f6ff",
+          "round": 0.06
+        },
+        {
+          "shape": "sphere",
+          "size": [
+            1.36,
+            0.9,
+            0.56
+          ],
+          "at": [
+            -0.25,
+            0.09,
+            0
+          ],
+          "color": "#f2f6ff",
+          "round": 0.06
+        },
+        {
+          "shape": "sphere",
+          "size": [
+            0.96,
+            0.7,
+            0.56
+          ],
+          "at": [
+            0.37,
+            0.11,
+            0
+          ],
+          "color": "#f2f6ff",
+          "round": 0.06
+        }
+      ]
+    },
+    {
+      "id": "east",
+      "at": [
+        3.65,
+        6.22,
+        4.7
+      ],
+      "parts": [
+        {
+          "shape": "sphere",
+          "size": [
+            1.2,
+            0.47,
+            0.56
+          ],
+          "at": [
+            -0.83,
+            0,
+            0
+          ],
+          "color": "#f2f6ff",
+          "round": 0.06
+        },
+        {
+          "shape": "sphere",
+          "size": [
+            1.35,
+            0.58,
+            0.56
+          ],
+          "at": [
+            0.82,
+            0.08,
+            0
+          ],
+          "color": "#f2f6ff",
+          "round": 0.06
+        },
+        {
+          "shape": "sphere",
+          "size": [
+            1.36,
+            0.9,
+            0.56
+          ],
+          "at": [
+            -0.25,
+            0.09,
+            0
+          ],
+          "color": "#f2f6ff",
+          "round": 0.06
+        },
+        {
+          "shape": "sphere",
+          "size": [
+            0.96,
+            0.7,
+            0.56
+          ],
+          "at": [
+            0.37,
+            0.11,
+            0
+          ],
+          "color": "#f2f6ff",
+          "round": 0.06
+        }
+      ]
+    },
+    {
+      "id": "coupe",
+      "prop": "sports-car",
+      "at": [
+        0,
+        -0.14,
+        0
+      ],
+      "location": "street",
+      "facing": -32
+    }
+  ],
+  "places": [
+    {
+      "id": "miniature",
+      "place": {
+        "id": "miniature",
+        "name": "Maple • Tiny planet",
+        "indoor": false,
+        "mood": "sunny",
+        "haze": 8,
+        "about": "Curved model of the existing Maple town for a fisheye-style aerial. Faces +Z. Includes a 24 second turntable clip for animation editors.",
+        "parts": []
+      }
+    }
+  ],
+  "cast": [],
+  "shots": [
+    {
+      "location": "miniature",
+      "frames": 55,
+      "camera": {
+        "type": "insert",
+        "target": "model"
+      }
+    },
+    {
+      "location": "miniature",
+      "frames": 182,
+      "characters": [],
+      "events": [],
+      "camera": {
+        "type": "pan",
+        "target": [
+          "west",
+          "east"
+        ]
+      }
+    },
+    {
+      "location": "street",
+      "frames": 96,
+      "characters": [],
+      "events": [],
+      "camera": {
+        "type": "fly"
+      }
+    },
+    {
+      "location": "street",
+      "frames": 78,
+      "characters": [],
+      "events": [],
+      "camera": {
+        "type": "insert",
+        "target": "coupe"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "id": "face_sophie",
+  "name": "Anime • Sophie",
+  "description": "Static rose doll smile face fitted to sophie in Town style. Remove to restore live expressions.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    0.4872,
+    0.37151,
+    0.1276
+  ],
+  "attach": {
+    "grip": [
+      0,
+      0,
+      0
+    ],
+    "top": [
+      0,
+      0.37151,
+      0
+    ],
+    "head": [
+      0,
+      0.16376,
+      -0.23254
+    ]
+  },
+  "actions": [
+    "wear"
+  ],
+  "kind": "prop",
+  "model": {
+    "type": "gltf",
+    "file": "face_sophie.glb"
+  }
+}

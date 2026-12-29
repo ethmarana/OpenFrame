@@ -31,25 +31,50 @@ export const newPlaces = {
   points: (request) => pointsFrom(generate(request)),
 };
 
-// Buildings too detailed to be made of place parts. They stand there in every scene.
+// What belongs to a place but is too detailed to be made of place parts: buildings,
+// machines, a train. It stands there in every scene.
 // `show` puts one in the first wide shot there, which would otherwise follow the faces.
+const row = (id, prop, spots) => spots.map(([x, y, z, facing = 0], i) => ({ id: id + '-' + (i + 1), prop, at: [x, y, z], facing }));
 const landmarks = {
-  sunspire_market: { id: 'castle', prop: 'sunspire_keep', at: [0, 0, -26.9] },
-  laurel_drive: { id: 'mansion', prop: 'laurel_estate', at: [0, 0, -14.28], show: true },
+  sunspire_market: [{ id: 'castle', prop: 'sunspire_keep', at: [0, 0, -26.9] }],
+  laurel_drive: [{ id: 'mansion', prop: 'laurel_estate', at: [0, 0, -14.28], show: true }],
+  coin_laundry: [
+    ...row('washer', 'spin_washer', [-4.956, -2.984, 2.984, 4.956].flatMap((x) => [[x, 0, -3.86], [x, 2.051, -3.86]])),
+    { id: 'laundry-basket', prop: 'wash_basket', at: [5.98, 1.26, 0.36], facing: -83 },
+    { id: 'towels', prop: 'folded_towels', at: [1.04, 1.26, -3.57], facing: -12 },
+  ],
+  harbor_platform: [...row('train', 'harbor_train', [[-16.44, 0, -5.08], [0, 0, -5.08], [16.44, 0, -5.08]]), { id: 'ticket-machine', prop: 'ticket_kiosk', at: [4.07, 0, -1.552], facing: -14 }],
+  nova_arcade: [
+    { id: 'claw-machine', prop: 'prize_crane', at: [0, 0, -3.66] },
+    ...row('space-game', 'star_hop', [[-2.514, 0, -3.733, 6], [4.829, 0, -3.323, -13]]),
+    ...row('racing-game', 'dusk_racer', [[-4.829, 0, -3.323, 13], [2.514, 0, -3.733, -6]]),
+    ...row('prize', 'peach_kitten', [[5.827, 1.27, 0.06, -65], [5.827, 1.27, 0.974, -65], [5.827, 1.27, 1.888, -65]]),
+  ],
 };
+// Things to pick up: a second one may lie anywhere.
+const small = new Set(['wash_basket', 'folded_towels', 'peach_kitten']);
 export function withLandmarks(project) {
   const used = new Set(project.shots.map((s) => s.location));
   const taken = new Set([...project.objects, ...project.cast].map((o) => o.id));
-  const found = Object.entries(landmarks).filter(([place]) => used.has(place));
-  if (!found.length) return project;
+  // A plan may bring its own claw machine to the arcade: that is the one standing there.
+  const objects = [...project.objects];
+  const found = Object.entries(landmarks).flatMap(([location, list]) =>
+    (used.has(location) ? list : []).flatMap((o) => {
+      const same = objects.findIndex((x) => x.location === location && x.prop === o.prop && x.at);
+      if (same < 0 || small.has(o.prop) || objects[same] !== project.objects[same]) return [{ ...o, location }];
+      objects[same] = { ...objects[same], at: o.at, facing: o.facing ?? 0 };
+      return [];
+    }),
+  );
+  if (!found.length && objects.every((o, i) => o === project.objects[i])) return project;
   const shots = [...project.shots];
-  const added = found.map(([location, { show, ...o }]) => {
+  const added = found.map(({ show, ...o }) => {
     const id = taken.has(o.id) ? o.id + '-landmark' : o.id;
-    const first = shots.findIndex((s) => s.location === location && s.camera.type === 'wide');
+    const first = shots.findIndex((s) => s.location === o.location && s.camera.type === 'wide');
     if (show && first >= 0) shots[first] = { ...shots[first], camera: { type: 'wide', target: [id] } };
-    return { ...o, id, location };
+    return { ...o, id };
   });
-  return { ...project, shots, objects: [...project.objects, ...added] };
+  return { ...project, shots, objects: [...objects, ...added] };
 }
 
 const STAY = 'stay';

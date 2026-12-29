@@ -41,7 +41,8 @@ const known = (props) => new Map(props.map((p) => [p.id, p]));
 const flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const half = (parts, k) => Math.max(...parts.map((p) => Math.abs(p.at[k]) + p.size[k] / 2));
 // A cup can stand on a closed laptop, but nobody sits down at one.
-const isTable = (prop) => Boolean(prop?.desk) && half(prop.parts, 0) > 0.7;
+// Something wide with a top at sitting height: not a laptop, and not a washing machine.
+const isTable = (prop) => Boolean(prop?.desk) && half(prop.parts, 0) > 0.7 && Math.max(...prop.parts.map((p) => p.at[1] + p.size[1])) < 1.9;
 const tablesIn = (project, table, location) => project.objects.filter((o) => o.location === location && o.at && isTable(table.get(o.prop)));
 // The first event of its kind for each shot, with where its actor is by then.
 const stands = (compiled, line, e) => {

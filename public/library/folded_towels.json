@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "id": "folded_towels",
+  "name": "Striped bath towels",
+  "description": "Stack of three folded cotton towels with woven stripes.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    0.80337,
+    0.391,
+    0.57395
+  ],
+  "attach": {
+    "grip": [
+      0,
+      0.02,
+      0
+    ],
+    "top": [
+      0,
+      0.391,
+      0
+    ]
+  },
+  "actions": [
+    "hold"
+  ],
+  "kind": "prop",
+  "model": {
+    "type": "gltf",
+    "file": "folded_towels.glb"
+  }
+}

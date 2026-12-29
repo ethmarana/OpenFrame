@@ -1,0 +1,116 @@
+{
+  "version": 2,
+  "title": "Cash • Pay and throw back",
+  "characterStyle": "town",
+  "audio": {
+    "narrator": "off",
+    "captions": "off",
+    "effects": false
+  },
+  "objects": [
+    {
+      "id": "payment",
+      "prop": "money",
+      "holder": "lead"
+    }
+  ],
+  "library": [],
+  "cast": [
+    {
+      "id": "lead",
+      "model": "dino"
+    },
+    {
+      "id": "pal",
+      "model": "ruby"
+    }
+  ],
+  "shots": [
+    {
+      "location": "shops",
+      "frames": 92,
+      "characters": [
+        {
+          "id": "lead",
+          "at": [
+            -1.37,
+            0,
+            0
+          ],
+          "facing": 80
+        },
+        {
+          "id": "pal",
+          "at": [
+            1.37,
+            0,
+            0
+          ],
+          "facing": -80
+        }
+      ],
+      "events": [
+        {
+          "do": "give",
+          "who": "lead",
+          "object": "payment",
+          "to": "pal",
+          "at": 0.37
+        },
+        {
+          "do": "act",
+          "who": "pal",
+          "action": "nod",
+          "at": 1.55
+        }
+      ],
+      "camera": {
+        "type": "wide",
+        "target": [
+          "lead",
+          "pal"
+        ]
+      }
+    },
+    {
+      "location": "shops",
+      "frames": 90,
+      "characters": [
+        {
+          "id": "lead",
+          "at": [
+            -2.45,
+            0,
+            0
+          ],
+          "facing": 80
+        },
+        {
+          "id": "pal",
+          "at": [
+            2.45,
+            0,
+            0
+          ],
+          "facing": -80
+        }
+      ],
+      "events": [
+        {
+          "do": "act",
+          "who": "pal",
+          "action": "throw",
+          "at": 0.2,
+          "target": "lead"
+        }
+      ],
+      "camera": {
+        "type": "wide",
+        "target": [
+          "lead",
+          "pal"
+        ]
+      }
+    }
+  ]
+}

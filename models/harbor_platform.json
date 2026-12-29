@@ -1,0 +1,559 @@
+{
+  "version": 2,
+  "title": "Harbor Line • platform",
+  "characterStyle": "town",
+  "audio": {
+    "narrator": "off",
+    "captions": "off",
+    "effects": false
+  },
+  "cast": [
+    {
+      "id": "lead",
+      "model": "dino"
+    },
+    {
+      "id": "pal",
+      "model": "luna"
+    }
+  ],
+  "places": [
+    {
+      "id": "harbor_platform",
+      "place": {
+        "id": "harbor_platform",
+        "name": "Harbor Line • platform",
+        "about": "Underground station with a marked platform edge, departure sign and seating. The full scene includes a static subway car, fare kiosk and luggage.",
+        "parts": [
+          {
+            "part": "room",
+            "at": [
+              0,
+              0,
+              0.23
+            ],
+            "size": [
+              54,
+              6.36,
+              15
+            ],
+            "floor": "paving",
+            "floorColor": "#bfc4be",
+            "color": "#8294a7",
+            "wainscot": "#161e36",
+            "wainscotHeight": 1.86,
+            "wainscotFinish": "tile",
+            "cornice": "#161e36",
+            "skirting": "#161e36",
+            "ceiling": "panels",
+            "ceilingColor": "#8294a7"
+          },
+          {
+            "part": "floor",
+            "at": [
+              0,
+              0.012,
+              -2.68
+            ],
+            "surface": "paint",
+            "color": "#ffba31",
+            "size": [
+              31.8,
+              0.54
+            ]
+          },
+          {
+            "part": "floor",
+            "at": [
+              0,
+              0.013,
+              -3.089
+            ],
+            "surface": "paint",
+            "color": "#161e36",
+            "size": [
+              31.8,
+              0.24
+            ]
+          },
+          {
+            "part": "floor",
+            "at": [
+              -15,
+              0.016,
+              -2.68
+            ],
+            "surface": "paint",
+            "color": "#d99820",
+            "size": [
+              0.205,
+              0.51
+            ],
+            "repeat": {
+              "count": 51,
+              "step": [
+                0.597,
+                0,
+                0
+              ]
+            }
+          },
+          {
+            "part": "sign",
+            "at": [
+              0,
+              5.043,
+              -3.36
+            ],
+            "size": [
+              7.22,
+              1.192
+            ],
+            "paper": "#161e36",
+            "text": "HARBOR LINE",
+            "ink": "#fff0cc",
+            "detail": "M     •     EASTBOUND     /     PLATFORM  2"
+          },
+          {
+            "part": "column",
+            "at": [
+              -5.79,
+              0,
+              -1.844
+            ],
+            "color": "#076676",
+            "height": 6.36,
+            "size": 0.782
+          },
+          {
+            "part": "sign",
+            "at": [
+              -5.79,
+              3.088,
+              -1.416
+            ],
+            "size": [
+              0.755,
+              0.793
+            ],
+            "paper": "#ffba31",
+            "text": "M",
+            "ink": "#161e36"
+          },
+          {
+            "part": "sign",
+            "at": [
+              -8.74,
+              4.93,
+              -3.37
+            ],
+            "size": [
+              3.04,
+              0.868
+            ],
+            "paper": "#161e36",
+            "text": "<  TRANSFER",
+            "ink": "#ffba31"
+          },
+          {
+            "part": "bench",
+            "at": [
+              -8.18,
+              0,
+              -1.46
+            ],
+            "width": 3.74,
+            "id": "west",
+            "color": "#076676"
+          },
+          {
+            "part": "column",
+            "at": [
+              5.79,
+              0,
+              -1.844
+            ],
+            "color": "#076676",
+            "height": 6.36,
+            "size": 0.782
+          },
+          {
+            "part": "sign",
+            "at": [
+              5.79,
+              3.088,
+              -1.416
+            ],
+            "size": [
+              0.755,
+              0.793
+            ],
+            "paper": "#ffba31",
+            "text": "M",
+            "ink": "#161e36"
+          },
+          {
+            "part": "sign",
+            "at": [
+              8.74,
+              4.93,
+              -3.37
+            ],
+            "size": [
+              3.04,
+              0.868
+            ],
+            "paper": "#161e36",
+            "text": "EXIT  >",
+            "ink": "#ffba31"
+          },
+          {
+            "part": "bench",
+            "at": [
+              8.18,
+              0,
+              -1.46
+            ],
+            "width": 3.74,
+            "id": "east",
+            "color": "#076676"
+          },
+          {
+            "part": "column",
+            "at": [
+              -2.58,
+              5.46,
+              -3.45
+            ],
+            "color": "#161e36",
+            "size": 0.152,
+            "height": 0.9,
+            "repeat": {
+              "count": 2,
+              "step": [
+                5.16,
+                0,
+                0
+              ]
+            }
+          }
+        ],
+        "spots": [
+          {
+            "name": "left",
+            "at": [
+              -1.36,
+              0,
+              0
+            ],
+            "facing": 5
+          },
+          {
+            "name": "right",
+            "at": [
+              1.37,
+              0,
+              0
+            ],
+            "facing": -12
+          },
+          {
+            "name": "tickets",
+            "at": [
+              3.57,
+              0,
+              0.45
+            ],
+            "facing": 145
+          },
+          {
+            "name": "depart",
+            "at": [
+              -3.96,
+              0,
+              -1.4
+            ],
+            "facing": 180
+          }
+        ],
+        "mood": "corridor",
+        "indoor": true
+      }
+    }
+  ],
+  "library": [
+    {
+      "version": 1,
+      "id": "harbor_train",
+      "name": "Harbor Line • metro car",
+      "description": "Static silver subway carriage with closed double doors, roof vents and striped livery. Platform height display, broadside facing +Z.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        16.022,
+        4.229,
+        3.717
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          4.229,
+          0
+        ]
+      },
+      "actions": [],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "harbor_train.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "ticket_kiosk",
+      "name": "Metro ticket kiosk",
+      "description": "Station ticket machine with two fare options, card slot, tap pad and ticket tray.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        1.39,
+        2.46,
+        1.04189
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          2.46,
+          0
+        ]
+      },
+      "actions": [],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "ticket_kiosk.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "roller_case",
+      "name": "Sunset carry-on",
+      "description": "Ribbed red travel suitcase with extendable-style handle, luggage tag and four rollers.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.818,
+        1.7215,
+        0.5415
+      ],
+      "attach": {
+        "grip": [
+          0,
+          1.67,
+          0
+        ],
+        "top": [
+          0,
+          1.7215,
+          0
+        ]
+      },
+      "actions": [
+        "hold"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "roller_case.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "metro_pass",
+      "name": "Metro day pass",
+      "description": "Striped transit fare card for train, bus and subway scenes.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.44,
+        0.27,
+        0.0275
+      ],
+      "attach": {
+        "grip": [
+          -0.16,
+          0.06,
+          0
+        ],
+        "top": [
+          0,
+          0.27,
+          0
+        ]
+      },
+      "actions": [
+        "hold",
+        "read"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "metro_pass.glb"
+      }
+    }
+  ],
+  "objects": [
+    {
+      "id": "harbor_train_0",
+      "prop": "harbor_train",
+      "at": [
+        -16.44,
+        0,
+        -5.08
+      ],
+      "facing": 0
+    },
+    {
+      "id": "harbor_train_1",
+      "prop": "harbor_train",
+      "at": [
+        0,
+        0,
+        -5.08
+      ],
+      "facing": 0
+    },
+    {
+      "id": "harbor_train_2",
+      "prop": "harbor_train",
+      "at": [
+        16.44,
+        0,
+        -5.08
+      ],
+      "facing": 0
+    },
+    {
+      "id": "ticket_kiosk_3",
+      "prop": "ticket_kiosk",
+      "at": [
+        4.07,
+        0,
+        -1.552
+      ],
+      "facing": -14
+    },
+    {
+      "id": "roller_case_4",
+      "prop": "roller_case",
+      "at": [
+        2.779,
+        0,
+        0.223
+      ],
+      "facing": -17
+    },
+    {
+      "id": "metro_pass_5",
+      "prop": "metro_pass",
+      "holder": "lead"
+    }
+  ],
+  "shots": [
+    {
+      "location": "harbor_platform",
+      "frames": 96,
+      "characters": [
+        {
+          "id": "lead",
+          "at": "left"
+        },
+        {
+          "id": "pal",
+          "at": "right"
+        }
+      ],
+      "events": [
+        {
+          "do": "act",
+          "action": "wave",
+          "who": "lead",
+          "at": 0
+        }
+      ],
+      "camera": {
+        "type": "wide",
+        "target": [
+          "lead",
+          "pal"
+        ]
+      }
+    },
+    {
+      "location": "harbor_platform",
+      "frames": 65,
+      "characters": [],
+      "events": [],
+      "camera": {
+        "type": "insert",
+        "target": "ticket_kiosk_3"
+      }
+    },
+    {
+      "location": "harbor_platform",
+      "frames": 64,
+      "characters": [
+        {
+          "id": "lead",
+          "at": "left"
+        },
+        {
+          "id": "pal",
+          "at": "right"
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "insert",
+        "target": "metro_pass_5"
+      }
+    },
+    {
+      "location": "harbor_platform",
+      "frames": 80,
+      "characters": [
+        {
+          "id": "lead",
+          "at": "left"
+        },
+        {
+          "id": "pal",
+          "at": "right"
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "push",
+        "target": "pal"
+      }
+    }
+  ]
+}

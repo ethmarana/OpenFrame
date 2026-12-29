@@ -1,0 +1,1444 @@
+{
+  "version": 2,
+  "title": "Anime • Town portrait tests",
+  "characterStyle": "town",
+  "audio": {
+    "narrator": "off",
+    "captions": "off",
+    "effects": false
+  },
+  "library": [
+    {
+      "version": 1,
+      "id": "face_sophie",
+      "name": "Anime • Sophie",
+      "description": "Static rose doll smile face fitted to sophie in Town style. Remove to restore live expressions.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.4872,
+        0.37151,
+        0.1276
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          0.37151,
+          0
+        ],
+        "head": [
+          0,
+          0.16376,
+          -0.23254
+        ]
+      },
+      "actions": [
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "face_sophie.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "face_ruby",
+      "name": "Anime • Ruby",
+      "description": "Static jade sharp smirk face fitted to ruby in Town style. Remove to restore live expressions.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.4872,
+        0.37151,
+        0.1276
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          0.37151,
+          0
+        ],
+        "head": [
+          0,
+          0.19788,
+          -0.23254
+        ]
+      },
+      "actions": [
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "face_ruby.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "face_theo",
+      "name": "Anime • Theo",
+      "description": "Static honey calm flat face fitted to theo in Town style. Remove to restore live expressions.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.4872,
+        0.37151,
+        0.1276
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          0.37151,
+          0
+        ],
+        "head": [
+          0,
+          0.19788,
+          -0.23254
+        ]
+      },
+      "actions": [
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "face_theo.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "face_axel",
+      "name": "Anime • Axel",
+      "description": "Static blue sleepy smirk face fitted to axel in Town style. Remove to restore live expressions.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.4872,
+        0.37151,
+        0.1276
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          0.37151,
+          0
+        ],
+        "head": [
+          0,
+          0.19788,
+          -0.23254
+        ]
+      },
+      "actions": [
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "face_axel.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "face_mum",
+      "name": "Anime • Clara",
+      "description": "Static honey doll smile face fitted to mum in Town style. Remove to restore live expressions.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.4872,
+        0.37151,
+        0.1276
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          0.37151,
+          0
+        ],
+        "head": [
+          0,
+          0.19788,
+          -0.23254
+        ]
+      },
+      "actions": [
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "face_mum.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "face_dad",
+      "name": "Anime • Walt (dad)",
+      "description": "Static onyx calm smile face fitted to dad in Town style. Remove to restore live expressions.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.4872,
+        0.37151,
+        0.1276
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          0.37151,
+          0
+        ],
+        "head": [
+          0,
+          0.19788,
+          -0.23254
+        ]
+      },
+      "actions": [
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "face_dad.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "face_teacher",
+      "name": "Anime • Ms. Okoye",
+      "description": "Static gem calm flat face fitted to teacher in Town style. Remove to restore live expressions.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.4872,
+        0.37151,
+        0.1276
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          0.37151,
+          0
+        ],
+        "head": [
+          0,
+          0.19788,
+          -0.23254
+        ]
+      },
+      "actions": [
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "face_teacher.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "face_officer",
+      "name": "Anime • Officer Diaz",
+      "description": "Static ash sharp flat face fitted to officer in Town style. Remove to restore live expressions.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.4872,
+        0.37151,
+        0.1276
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          0.37151,
+          0
+        ],
+        "head": [
+          0,
+          0.19788,
+          -0.23254
+        ]
+      },
+      "actions": [
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "face_officer.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "face_shopkeeper",
+      "name": "Anime • Benny",
+      "description": "Static honey sleepy grin face fitted to shopkeeper in Town style. Remove to restore live expressions.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.4872,
+        0.37151,
+        0.1276
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          0.37151,
+          0
+        ],
+        "head": [
+          0,
+          0.19788,
+          -0.23254
+        ]
+      },
+      "actions": [
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "face_shopkeeper.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "face_poppy",
+      "name": "Anime • Poppy",
+      "description": "Static blue doll cat face fitted to poppy in Town style. Remove to restore live expressions.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.4872,
+        0.37151,
+        0.1276
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          0.37151,
+          0
+        ],
+        "head": [
+          0,
+          0.16015,
+          -0.23254
+        ]
+      },
+      "actions": [
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "face_poppy.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "face_grandpa",
+      "name": "Anime • Grandpa Joe",
+      "description": "Static ash sleepy smile face fitted to grandpa in Town style. Remove to restore live expressions.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.4872,
+        0.37151,
+        0.1276
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          0.37151,
+          0
+        ],
+        "head": [
+          0,
+          0.19788,
+          -0.23254
+        ]
+      },
+      "actions": [
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "face_grandpa.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "face_kai",
+      "name": "Anime • Kai",
+      "description": "Static onyx sharp frown face fitted to kai in Town style. Remove to restore live expressions.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.4872,
+        0.37151,
+        0.1276
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          0.37151,
+          0
+        ],
+        "head": [
+          0,
+          0.19788,
+          -0.23254
+        ]
+      },
+      "actions": [
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "face_kai.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "face_granny",
+      "name": "Anime • Grandma Rose",
+      "description": "Static jade doll smile face fitted to granny in Town style. Remove to restore live expressions.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.4872,
+        0.37151,
+        0.1276
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          0.37151,
+          0
+        ],
+        "head": [
+          0,
+          0.19788,
+          -0.23254
+        ]
+      },
+      "actions": [
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "face_granny.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "face_builder",
+      "name": "Anime • Rosco",
+      "description": "Static lime calm grin face fitted to builder in Town style. Remove to restore live expressions.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.4872,
+        0.37151,
+        0.1276
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          0.37151,
+          0
+        ],
+        "head": [
+          0,
+          0.19788,
+          -0.23254
+        ]
+      },
+      "actions": [
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "face_builder.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "face_drifter",
+      "name": "Anime • Walt (drifter)",
+      "description": "Static ash sleepy flat face fitted to drifter in Town style. Remove to restore live expressions.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.4872,
+        0.37151,
+        0.1276
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          0.37151,
+          0
+        ],
+        "head": [
+          0,
+          0.19788,
+          -0.23254
+        ]
+      },
+      "actions": [
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "face_drifter.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "face_doctor",
+      "name": "Anime • Dr. Amara",
+      "description": "Static jade calm smile face fitted to doctor in Town style. Remove to restore live expressions.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.4872,
+        0.37151,
+        0.1276
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          0.37151,
+          0
+        ],
+        "head": [
+          0,
+          0.19788,
+          -0.23254
+        ]
+      },
+      "actions": [
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "face_doctor.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "face_principal",
+      "name": "Anime • Principal Cruz",
+      "description": "Static honey sharp frown face fitted to principal in Town style. Remove to restore live expressions.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.4872,
+        0.37151,
+        0.1276
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          0.37151,
+          0
+        ],
+        "head": [
+          0,
+          0.19788,
+          -0.23254
+        ]
+      },
+      "actions": [
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "face_principal.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "face_skye",
+      "name": "Anime • Skye",
+      "description": "Static blue sharp grin face fitted to skye in Town style. Remove to restore live expressions.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.4872,
+        0.37151,
+        0.1276
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          0.37151,
+          0
+        ],
+        "head": [
+          0,
+          0.19788,
+          -0.23254
+        ]
+      },
+      "actions": [
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "face_skye.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "princess_iris",
+      "name": "Princess Iris",
+      "description": "Blocky Town princess in an amethyst jacket and a lilac skirt. Gold jewelry, long dark hair and a star pattern. Pair with the crown.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        1.93,
+        2.42,
+        0.55
+      ],
+      "attach": {
+        "head": [
+          0,
+          2.18,
+          0
+        ],
+        "eyes": [
+          0,
+          2.15,
+          0.3
+        ],
+        "left-hand": [
+          0.72,
+          1,
+          0
+        ],
+        "right-hand": [
+          -0.72,
+          1,
+          0
+        ],
+        "seat": [
+          0,
+          0.97,
+          0
+        ]
+      },
+      "actions": [],
+      "kind": "character",
+      "model": {
+        "type": "look",
+        "look": {
+          "skin": "#c88159",
+          "height": 1,
+          "head": 1,
+          "body": "block",
+          "face": {
+            "eyes": "round",
+            "lashes": true,
+            "brows": "thin",
+            "browColor": "#48253a",
+            "blush": true,
+            "freckles": false,
+            "wrinkles": false,
+            "lips": "#903545",
+            "beard": "none"
+          },
+          "hair": {
+            "style": "long",
+            "color": "#351d32",
+            "streak": "#84455b",
+            "length": 1,
+            "volume": 0.92,
+            "tie": "#c8324a"
+          },
+          "top": {
+            "style": "jacket",
+            "color": "#672e9a",
+            "trim": "#ffd476",
+            "inner": "#f6d9f0",
+            "sleeves": "long",
+            "pattern": "stars",
+            "accent": "#c078d7",
+            "print": "none",
+            "text": "",
+            "neck": "none",
+            "neckColor": "#b3263a"
+          },
+          "bottoms": {
+            "style": "skirt",
+            "color": "#a363cd",
+            "pattern": "stripes",
+            "accent": "#f1cbeb"
+          },
+          "shoes": {
+            "style": "formal",
+            "color": "#63296a",
+            "sole": "#dea94f",
+            "accent": "#ffdb73",
+            "socks": "#fff0ea"
+          },
+          "accessories": [
+            {
+              "kind": "necklace",
+              "color": "#ffd778",
+              "trim": "#30bfbd"
+            },
+            {
+              "kind": "earrings",
+              "color": "#ffdb72",
+              "trim": "#5cf0e9"
+            },
+            {
+              "kind": "belt",
+              "color": "#52246f",
+              "trim": "#ffd673"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "version": 1,
+      "id": "face_princess_iris",
+      "name": "Anime • Princess Iris",
+      "description": "Static gem doll smile face fitted to princess_iris in Town style. Remove to restore live expressions.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.4872,
+        0.37151,
+        0.1276
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          0.37151,
+          0
+        ],
+        "head": [
+          0,
+          0.19788,
+          -0.23254
+        ]
+      },
+      "actions": [
+        "wear"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "face_princess_iris.glb"
+      }
+    }
+  ],
+  "cast": [
+    {
+      "id": "sophie",
+      "model": "sophie"
+    },
+    {
+      "id": "ruby",
+      "model": "ruby"
+    },
+    {
+      "id": "theo",
+      "model": "theo"
+    },
+    {
+      "id": "axel",
+      "model": "axel"
+    },
+    {
+      "id": "mum",
+      "model": "mum"
+    },
+    {
+      "id": "dad",
+      "model": "dad"
+    },
+    {
+      "id": "teacher",
+      "model": "teacher"
+    },
+    {
+      "id": "officer",
+      "model": "officer"
+    },
+    {
+      "id": "shopkeeper",
+      "model": "shopkeeper"
+    },
+    {
+      "id": "poppy",
+      "model": "poppy"
+    },
+    {
+      "id": "grandpa",
+      "model": "grandpa"
+    },
+    {
+      "id": "kai",
+      "model": "kai"
+    },
+    {
+      "id": "granny",
+      "model": "granny"
+    },
+    {
+      "id": "builder",
+      "model": "builder"
+    },
+    {
+      "id": "drifter",
+      "model": "drifter"
+    },
+    {
+      "id": "doctor",
+      "model": "doctor"
+    },
+    {
+      "id": "principal",
+      "model": "principal"
+    },
+    {
+      "id": "skye",
+      "model": "skye"
+    },
+    {
+      "id": "princess_iris",
+      "model": "princess_iris"
+    }
+  ],
+  "objects": [
+    {
+      "id": "mask_sophie",
+      "prop": "face_sophie",
+      "wornBy": "sophie"
+    },
+    {
+      "id": "mask_ruby",
+      "prop": "face_ruby",
+      "wornBy": "ruby"
+    },
+    {
+      "id": "mask_theo",
+      "prop": "face_theo",
+      "wornBy": "theo"
+    },
+    {
+      "id": "mask_axel",
+      "prop": "face_axel",
+      "wornBy": "axel"
+    },
+    {
+      "id": "mask_mum",
+      "prop": "face_mum",
+      "wornBy": "mum"
+    },
+    {
+      "id": "mask_dad",
+      "prop": "face_dad",
+      "wornBy": "dad"
+    },
+    {
+      "id": "mask_teacher",
+      "prop": "face_teacher",
+      "wornBy": "teacher"
+    },
+    {
+      "id": "mask_officer",
+      "prop": "face_officer",
+      "wornBy": "officer"
+    },
+    {
+      "id": "mask_shopkeeper",
+      "prop": "face_shopkeeper",
+      "wornBy": "shopkeeper"
+    },
+    {
+      "id": "mask_poppy",
+      "prop": "face_poppy",
+      "wornBy": "poppy"
+    },
+    {
+      "id": "mask_grandpa",
+      "prop": "face_grandpa",
+      "wornBy": "grandpa"
+    },
+    {
+      "id": "mask_kai",
+      "prop": "face_kai",
+      "wornBy": "kai"
+    },
+    {
+      "id": "mask_granny",
+      "prop": "face_granny",
+      "wornBy": "granny"
+    },
+    {
+      "id": "mask_builder",
+      "prop": "face_builder",
+      "wornBy": "builder"
+    },
+    {
+      "id": "mask_drifter",
+      "prop": "face_drifter",
+      "wornBy": "drifter"
+    },
+    {
+      "id": "mask_doctor",
+      "prop": "face_doctor",
+      "wornBy": "doctor"
+    },
+    {
+      "id": "mask_principal",
+      "prop": "face_principal",
+      "wornBy": "principal"
+    },
+    {
+      "id": "mask_skye",
+      "prop": "face_skye",
+      "wornBy": "skye"
+    },
+    {
+      "id": "mask_princess_iris",
+      "prop": "face_princess_iris",
+      "wornBy": "princess_iris"
+    }
+  ],
+  "shots": [
+    {
+      "location": "park",
+      "frames": 45,
+      "characters": [
+        {
+          "id": "sophie",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "reaction",
+        "target": "sophie"
+      }
+    },
+    {
+      "location": "park",
+      "frames": 45,
+      "characters": [
+        {
+          "id": "ruby",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "reaction",
+        "target": "ruby"
+      }
+    },
+    {
+      "location": "park",
+      "frames": 45,
+      "characters": [
+        {
+          "id": "theo",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "reaction",
+        "target": "theo"
+      }
+    },
+    {
+      "location": "park",
+      "frames": 45,
+      "characters": [
+        {
+          "id": "axel",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "reaction",
+        "target": "axel"
+      }
+    },
+    {
+      "location": "park",
+      "frames": 45,
+      "characters": [
+        {
+          "id": "mum",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "reaction",
+        "target": "mum"
+      }
+    },
+    {
+      "location": "park",
+      "frames": 45,
+      "characters": [
+        {
+          "id": "dad",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "reaction",
+        "target": "dad"
+      }
+    },
+    {
+      "location": "park",
+      "frames": 45,
+      "characters": [
+        {
+          "id": "teacher",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "reaction",
+        "target": "teacher"
+      }
+    },
+    {
+      "location": "park",
+      "frames": 45,
+      "characters": [
+        {
+          "id": "officer",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "reaction",
+        "target": "officer"
+      }
+    },
+    {
+      "location": "park",
+      "frames": 45,
+      "characters": [
+        {
+          "id": "shopkeeper",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "reaction",
+        "target": "shopkeeper"
+      }
+    },
+    {
+      "location": "park",
+      "frames": 45,
+      "characters": [
+        {
+          "id": "poppy",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "reaction",
+        "target": "poppy"
+      }
+    },
+    {
+      "location": "park",
+      "frames": 45,
+      "characters": [
+        {
+          "id": "grandpa",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "reaction",
+        "target": "grandpa"
+      }
+    },
+    {
+      "location": "park",
+      "frames": 45,
+      "characters": [
+        {
+          "id": "kai",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "reaction",
+        "target": "kai"
+      }
+    },
+    {
+      "location": "park",
+      "frames": 45,
+      "characters": [
+        {
+          "id": "granny",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "reaction",
+        "target": "granny"
+      }
+    },
+    {
+      "location": "park",
+      "frames": 45,
+      "characters": [
+        {
+          "id": "builder",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "reaction",
+        "target": "builder"
+      }
+    },
+    {
+      "location": "park",
+      "frames": 45,
+      "characters": [
+        {
+          "id": "drifter",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "reaction",
+        "target": "drifter"
+      }
+    },
+    {
+      "location": "park",
+      "frames": 45,
+      "characters": [
+        {
+          "id": "doctor",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "reaction",
+        "target": "doctor"
+      }
+    },
+    {
+      "location": "park",
+      "frames": 45,
+      "characters": [
+        {
+          "id": "principal",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "reaction",
+        "target": "principal"
+      }
+    },
+    {
+      "location": "park",
+      "frames": 45,
+      "characters": [
+        {
+          "id": "skye",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "reaction",
+        "target": "skye"
+      }
+    },
+    {
+      "location": "park",
+      "frames": 45,
+      "characters": [
+        {
+          "id": "princess_iris",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "reaction",
+        "target": "princess_iris"
+      }
+    }
+  ]
+}

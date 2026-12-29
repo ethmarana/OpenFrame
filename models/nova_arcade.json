@@ -1,0 +1,647 @@
+{
+  "version": 2,
+  "title": "Nova Arcade • prize hall",
+  "characterStyle": "town",
+  "audio": {
+    "narrator": "off",
+    "captions": "off",
+    "effects": false
+  },
+  "cast": [
+    {
+      "id": "lead",
+      "model": "ruby"
+    },
+    {
+      "id": "pal",
+      "model": "theo"
+    }
+  ],
+  "places": [
+    {
+      "id": "nova_arcade",
+      "place": {
+        "id": "nova_arcade",
+        "name": "Nova Arcade • prize hall",
+        "about": "A retro arcade with a striped carpet, prize counter and seating. Open the scene project for the claw machine, games and prizes.",
+        "parts": [
+          {
+            "part": "room",
+            "at": [
+              0,
+              0,
+              1
+            ],
+            "size": [
+              15,
+              5.84,
+              12
+            ],
+            "floor": "carpet",
+            "floorColor": "#36255f",
+            "color": "#32235b",
+            "wainscot": "#633998",
+            "wainscotHeight": 1.86,
+            "wainscotFinish": "tile",
+            "cornice": "#633998",
+            "skirting": "#633998",
+            "ceiling": "panels",
+            "ceilingColor": "#32235b"
+          },
+          {
+            "part": "sign",
+            "at": [
+              0,
+              4.67,
+              -4.96
+            ],
+            "size": [
+              7.28,
+              1.34
+            ],
+            "paper": "#161e36",
+            "text": "NOVA ARCADE",
+            "ink": "#f55aa9",
+            "detail": "PLAY   /   WIN   /   REPEAT"
+          },
+          {
+            "part": "sign",
+            "at": [
+              -5.38,
+              4.539,
+              -4.954
+            ],
+            "size": [
+              2.997,
+              0.682
+            ],
+            "paper": "#f55aa9",
+            "text": "LEVEL  01",
+            "ink": "#161e36"
+          },
+          {
+            "part": "picture",
+            "theme": "abstract",
+            "at": [
+              -7.441,
+              4.16,
+              0.66
+            ],
+            "turn": 90,
+            "frame": "#f55aa9",
+            "size": [
+              2.3,
+              2.25
+            ]
+          },
+          {
+            "part": "column",
+            "at": [
+              -6.497,
+              0,
+              -3.96
+            ],
+            "size": 0.424,
+            "height": 5.84,
+            "color": "#18c7ba"
+          },
+          {
+            "part": "rug",
+            "at": [
+              -3.339,
+              0,
+              -1.95
+            ],
+            "style": "stripes",
+            "size": [
+              4.02,
+              1.317
+            ],
+            "color": "#9578ec",
+            "accent": "#161e36"
+          },
+          {
+            "part": "sign",
+            "at": [
+              5.38,
+              4.539,
+              -4.954
+            ],
+            "size": [
+              2.997,
+              0.682
+            ],
+            "paper": "#f55aa9",
+            "text": "LEVEL  02",
+            "ink": "#161e36"
+          },
+          {
+            "part": "picture",
+            "theme": "space",
+            "at": [
+              7.441,
+              4.16,
+              0.66
+            ],
+            "turn": -90,
+            "frame": "#f55aa9",
+            "size": [
+              2.3,
+              2.25
+            ]
+          },
+          {
+            "part": "column",
+            "at": [
+              6.497,
+              0,
+              -3.96
+            ],
+            "size": 0.424,
+            "height": 5.84,
+            "color": "#18c7ba"
+          },
+          {
+            "part": "rug",
+            "at": [
+              3.339,
+              0,
+              -1.95
+            ],
+            "style": "stripes",
+            "size": [
+              4.02,
+              1.317
+            ],
+            "color": "#9578ec",
+            "accent": "#161e36"
+          },
+          {
+            "part": "sofa",
+            "id": "lounge",
+            "at": [
+              -6.286,
+              0,
+              1.03
+            ],
+            "turn": 90,
+            "width": 4.2,
+            "color": "#f55aa9",
+            "cushions": "#93f1ed"
+          },
+          {
+            "part": "table",
+            "at": [
+              5.916,
+              0,
+              1.04
+            ],
+            "turn": -90,
+            "size": [
+              3.69,
+              1.89
+            ],
+            "height": 1.27,
+            "metal": true,
+            "color": "#84eee0",
+            "legs": "#f55aa9",
+            "id": "prizes"
+          },
+          {
+            "part": "sign",
+            "at": [
+              7.387,
+              2.385,
+              1.019
+            ],
+            "size": [
+              3.8,
+              0.671
+            ],
+            "paper": "#f55aa9",
+            "text": "PRIZES",
+            "ink": "#161e36",
+            "turn": -90
+          },
+          {
+            "part": "rug",
+            "style": "border",
+            "at": [
+              0,
+              0,
+              2.396
+            ],
+            "size": [
+              7.413,
+              1.73
+            ],
+            "color": "#422272",
+            "accent": "#54e8d3"
+          }
+        ],
+        "spots": [
+          {
+            "name": "left",
+            "at": [
+              -1.324,
+              0,
+              0
+            ],
+            "facing": 14
+          },
+          {
+            "name": "right",
+            "at": [
+              1.374,
+              0,
+              -0.16
+            ],
+            "facing": -8
+          },
+          {
+            "name": "crane",
+            "at": [
+              0,
+              0,
+              -1.504
+            ],
+            "facing": 180
+          },
+          {
+            "name": "racing",
+            "at": [
+              2.547,
+              0,
+              -1.548
+            ],
+            "facing": 180
+          },
+          {
+            "name": "collect",
+            "at": [
+              4.217,
+              0,
+              1.041
+            ],
+            "facing": 92
+          }
+        ],
+        "mood": "lamp",
+        "indoor": true
+      }
+    }
+  ],
+  "library": [
+    {
+      "version": 1,
+      "id": "prize_crane",
+      "name": "Lucky Paws • prize crane",
+      "description": "Open-front arcade claw machine with fifteen miniature cats, suspended claw, controls and prize door. Static display.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        2.33,
+        3.474,
+        2.1855
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          3.474,
+          0
+        ]
+      },
+      "actions": [],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "prize_crane.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "star_hop",
+      "name": "STAR HOP • arcade cabinet",
+      "description": "Retro upright arcade machine with joystick, buttons, coin slots and custom space shooter screen art. Static prop.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        1.825,
+        3.17,
+        1.758
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          3.17,
+          0
+        ]
+      },
+      "actions": [],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "star_hop.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "dusk_racer",
+      "name": "DUSK RUN • arcade cabinet",
+      "description": "Retro upright arcade machine with joystick, buttons, coin slots and custom sunset racing screen art. Static prop.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        1.825,
+        3.17,
+        1.758
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          3.17,
+          0
+        ]
+      },
+      "actions": [],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "dusk_racer.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "peach_kitten",
+      "name": "Peach • cat plush",
+      "description": "Gold cat plush with a bell collar, embroidered smile and pink ears. Pair with the prize crane.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.56592,
+        0.72827,
+        0.4035
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0.17,
+          -0.109
+        ],
+        "top": [
+          0,
+          0.72827,
+          0
+        ]
+      },
+      "actions": [
+        "hold"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "peach_kitten.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "berry_slush",
+      "name": "Berry slush",
+      "description": "Frozen fruit drink with a striped cup, berry ice dome and angled straw.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.41,
+        0.8963,
+        0.41
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0.227,
+          0
+        ],
+        "top": [
+          0,
+          0.8963,
+          0
+        ]
+      },
+      "actions": [
+        "hold",
+        "drink"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "berry_slush.glb"
+      }
+    }
+  ],
+  "objects": [
+    {
+      "id": "prize_crane_0",
+      "prop": "prize_crane",
+      "at": [
+        0,
+        0,
+        -3.66
+      ],
+      "facing": 0
+    },
+    {
+      "id": "star_hop_1",
+      "prop": "star_hop",
+      "at": [
+        -2.514,
+        0,
+        -3.733
+      ],
+      "facing": 6
+    },
+    {
+      "id": "dusk_racer_2",
+      "prop": "dusk_racer",
+      "at": [
+        -4.829,
+        0,
+        -3.323
+      ],
+      "facing": 13
+    },
+    {
+      "id": "dusk_racer_3",
+      "prop": "dusk_racer",
+      "at": [
+        2.514,
+        0,
+        -3.733
+      ],
+      "facing": -6
+    },
+    {
+      "id": "star_hop_4",
+      "prop": "star_hop",
+      "at": [
+        4.829,
+        0,
+        -3.323
+      ],
+      "facing": -13
+    },
+    {
+      "id": "peach_kitten_5",
+      "prop": "peach_kitten",
+      "at": [
+        5.827,
+        1.27,
+        0.06
+      ],
+      "facing": -65
+    },
+    {
+      "id": "peach_kitten_6",
+      "prop": "peach_kitten",
+      "at": [
+        5.827,
+        1.27,
+        0.974
+      ],
+      "facing": -65
+    },
+    {
+      "id": "peach_kitten_7",
+      "prop": "peach_kitten",
+      "at": [
+        5.827,
+        1.27,
+        1.888
+      ],
+      "facing": -65
+    },
+    {
+      "id": "peach_kitten_8",
+      "prop": "peach_kitten",
+      "holder": "lead"
+    },
+    {
+      "id": "berry_slush_9",
+      "prop": "berry_slush",
+      "holder": "pal"
+    }
+  ],
+  "shots": [
+    {
+      "location": "nova_arcade",
+      "frames": 96,
+      "characters": [
+        {
+          "id": "lead",
+          "at": "left"
+        },
+        {
+          "id": "pal",
+          "at": "right"
+        }
+      ],
+      "events": [
+        {
+          "do": "act",
+          "action": "jump",
+          "who": "lead",
+          "at": 0
+        }
+      ],
+      "camera": {
+        "type": "wide",
+        "target": [
+          "lead",
+          "pal"
+        ]
+      }
+    },
+    {
+      "location": "nova_arcade",
+      "frames": 70,
+      "characters": [],
+      "events": [],
+      "camera": {
+        "type": "insert",
+        "target": "prize_crane_0"
+      }
+    },
+    {
+      "location": "nova_arcade",
+      "frames": 60,
+      "characters": [
+        {
+          "id": "lead",
+          "at": "left"
+        },
+        {
+          "id": "pal",
+          "at": "right"
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "insert",
+        "target": "peach_kitten_8"
+      }
+    },
+    {
+      "location": "nova_arcade",
+      "frames": 88,
+      "characters": [
+        {
+          "id": "lead",
+          "at": "left"
+        },
+        {
+          "id": "pal",
+          "at": "right"
+        }
+      ],
+      "events": [
+        {
+          "do": "act",
+          "action": "dance",
+          "who": "lead",
+          "at": 0
+        }
+      ],
+      "camera": {
+        "type": "push",
+        "target": [
+          "lead",
+          "pal"
+        ]
+      }
+    }
+  ]
+}

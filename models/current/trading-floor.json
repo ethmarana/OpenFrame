@@ -1,0 +1,828 @@
+{
+  "version": 2,
+  "title": "Trading floor • Desk and laptop",
+  "characterStyle": "town",
+  "audio": {
+    "narrator": "off",
+    "captions": "off",
+    "effects": false
+  },
+  "objects": [
+    {
+      "id": "terminal",
+      "prop": "trading-desk",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "location": "living_room"
+    },
+    {
+      "id": "study",
+      "prop": "laptop",
+      "at": [
+        -1.25,
+        1.12,
+        0.42
+      ],
+      "screen": "title",
+      "text": "DEMO ACCOUNT",
+      "facing": 9
+    }
+  ],
+  "library": [
+    {
+      "version": 1,
+      "id": "laptop",
+      "name": "Laptop",
+      "description": "Open silver laptop with a working screen: computer, online class, search, homework.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        1,
+        0.6969,
+        0.8282
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          0.05,
+          0
+        ]
+      },
+      "actions": [
+        "hold",
+        "place-on",
+        "open"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "parts",
+        "parts": [
+          {
+            "shape": "box",
+            "size": [
+              1,
+              0.05,
+              0.68
+            ],
+            "color": "#c5cad3",
+            "at": [
+              0,
+              0,
+              0.05
+            ],
+            "finish": "metal",
+            "round": 0.4,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.84,
+              0.012,
+              0.07
+            ],
+            "color": "#3b3f4a",
+            "at": [
+              0,
+              0.048,
+              -0.17
+            ],
+            "finish": "matte",
+            "round": 0.3,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.84,
+              0.012,
+              0.07
+            ],
+            "color": "#3b3f4a",
+            "at": [
+              0,
+              0.048,
+              -0.08
+            ],
+            "finish": "matte",
+            "round": 0.3,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.84,
+              0.012,
+              0.07
+            ],
+            "color": "#3b3f4a",
+            "at": [
+              0,
+              0.048,
+              0.01
+            ],
+            "finish": "matte",
+            "round": 0.3,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.84,
+              0.012,
+              0.07
+            ],
+            "color": "#3b3f4a",
+            "at": [
+              0,
+              0.048,
+              0.1
+            ],
+            "finish": "matte",
+            "round": 0.3,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.28,
+              0.006,
+              0.15
+            ],
+            "color": "#aab0bb",
+            "at": [
+              0,
+              0.049,
+              0.27
+            ],
+            "finish": "matte",
+            "round": 0.2,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              1,
+              0.66,
+              0.04
+            ],
+            "color": "#c5cad3",
+            "at": [
+              0,
+              0.04,
+              -0.35
+            ],
+            "turn": [
+              -12,
+              0,
+              0
+            ],
+            "finish": "metal",
+            "round": 0.4,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.93,
+              0.59,
+              0.01
+            ],
+            "color": "#1d2029",
+            "at": [
+              0,
+              0.075,
+              -0.324
+            ],
+            "turn": [
+              -12,
+              0,
+              0
+            ],
+            "finish": "matte",
+            "round": 0.2,
+            "taper": 1,
+            "ink": "#2b2730",
+            "screen": "page"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              -0.316,
+              0.059,
+              -0.17
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              -0.214,
+              0.059,
+              -0.17
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              -0.112,
+              0.059,
+              -0.17
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              -0.01,
+              0.059,
+              -0.17
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              0.092,
+              0.059,
+              -0.17
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              0.194,
+              0.059,
+              -0.17
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              0.296,
+              0.059,
+              -0.17
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              -0.271,
+              0.059,
+              -0.08
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              -0.169,
+              0.059,
+              -0.08
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              -0.067,
+              0.059,
+              -0.08
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              0.035,
+              0.059,
+              -0.08
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              0.137,
+              0.059,
+              -0.08
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              0.239,
+              0.059,
+              -0.08
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              0.341,
+              0.059,
+              -0.08
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              -0.316,
+              0.059,
+              0.01
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              -0.214,
+              0.059,
+              0.01
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              -0.112,
+              0.059,
+              0.01
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              -0.01,
+              0.059,
+              0.01
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              0.092,
+              0.059,
+              0.01
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              0.194,
+              0.059,
+              0.01
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              0.296,
+              0.059,
+              0.01
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              -0.271,
+              0.059,
+              0.1
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              -0.169,
+              0.059,
+              0.1
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              -0.067,
+              0.059,
+              0.1
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              0.035,
+              0.059,
+              0.1
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              0.137,
+              0.059,
+              0.1
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              0.239,
+              0.059,
+              0.1
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.009,
+              0.004,
+              0.075
+            ],
+            "color": "#aab2c2",
+            "at": [
+              0.341,
+              0.059,
+              0.1
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.066,
+              0.012,
+              0.005
+            ],
+            "color": "#171b22",
+            "at": [
+              0,
+              0.675,
+              -0.386
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.013,
+              0.012,
+              0.006
+            ],
+            "color": "#6a91a4",
+            "at": [
+              0,
+              0.674,
+              -0.382
+            ],
+            "finish": "matte",
+            "round": 0.06,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.121,
+              0.033,
+              0.047
+            ],
+            "color": "#757e8c",
+            "at": [
+              -0.36,
+              0.046,
+              -0.28
+            ],
+            "finish": "metal",
+            "round": 0.38,
+            "taper": 1,
+            "ink": "#2b2730"
+          },
+          {
+            "shape": "box",
+            "size": [
+              0.121,
+              0.033,
+              0.047
+            ],
+            "color": "#757e8c",
+            "at": [
+              0.36,
+              0.046,
+              -0.28
+            ],
+            "finish": "metal",
+            "round": 0.38,
+            "taper": 1,
+            "ink": "#2b2730"
+          }
+        ]
+      }
+    }
+  ],
+  "cast": [],
+  "shots": [
+    {
+      "location": "living_room",
+      "frames": 85,
+      "characters": [],
+      "events": [],
+      "camera": {
+        "type": "wide",
+        "target": "terminal"
+      }
+    },
+    {
+      "location": "living_room",
+      "frames": 58,
+      "characters": [],
+      "events": [],
+      "camera": {
+        "type": "insert",
+        "target": "study"
+      }
+    }
+  ]
+}

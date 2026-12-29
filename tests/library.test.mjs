@@ -112,6 +112,12 @@ test('every built-in model is valid, unique and measured', () => {
     assert.ok(item.model.parts.filter((p) => p.text).length <= 1, item.id);
   }
 });
+test('the side of a page that is read is its front', () => {
+  const { parts } = findProp(builtIn, 'open-book').model;
+  const depth = (color) => parts.filter((p) => p.color === color).map((p) => p.at[2]);
+  assert.ok(Math.min(...depth('#8a8272')) > Math.max(...depth('#27508a')), 'lines of text in front of the cover');
+  assert.ok(findProp(builtIn, 'note').model.parts.find((p) => p.text).at[2] > 0);
+});
 test('entries are found by id or name, and by kind', () => {
   assert.equal(findItem(builtIn, 'Park Bench').id, 'bench');
   assert.equal(findCharacter(builtIn, 'ruby').name, 'Ruby');

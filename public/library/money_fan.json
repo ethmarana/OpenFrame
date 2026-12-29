@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "id": "money_fan",
+  "name": "Hundreds • Arm spread",
+  "description": "Curved prop hundreds shingled along the right forearm. Use with the money-spread action project.",
+  "source": {
+    "origin": "ai",
+    "license": "Original model made for OpenFrame"
+  },
+  "size": [
+    1.00426,
+    0.88225,
+    0.93122
+  ],
+  "attach": {
+    "grip": [
+      0.02829,
+      0.35813,
+      0.34106
+    ],
+    "top": [
+      0,
+      0.88225,
+      0
+    ]
+  },
+  "actions": [
+    "hold"
+  ],
+  "kind": "prop",
+  "model": {
+    "type": "gltf",
+    "file": "money_fan.glb"
+  }
+}

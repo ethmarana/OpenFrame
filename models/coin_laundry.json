@@ -1,0 +1,610 @@
+{
+  "version": 2,
+  "title": "Spin Club • laundromat",
+  "characterStyle": "town",
+  "audio": {
+    "narrator": "off",
+    "captions": "off",
+    "effects": false
+  },
+  "cast": [
+    {
+      "id": "lead",
+      "model": "dino"
+    },
+    {
+      "id": "pal",
+      "model": "luna"
+    }
+  ],
+  "places": [
+    {
+      "id": "coin_laundry",
+      "place": {
+        "id": "coin_laundry",
+        "name": "Spin Club • laundromat",
+        "about": "Self-service laundry with a folding table, waiting bench and open central aisle. Use the scene project for the matching machines and loose laundry.",
+        "parts": [
+          {
+            "part": "room",
+            "at": [
+              0,
+              0,
+              1
+            ],
+            "size": [
+              14,
+              5.75,
+              12
+            ],
+            "floor": "tile",
+            "floorColor": "#acd4cc",
+            "color": "#f7dfb3",
+            "wainscot": "#076676",
+            "wainscotHeight": 1.86,
+            "wainscotFinish": "tile",
+            "cornice": "#076676",
+            "skirting": "#076676",
+            "ceiling": "panels",
+            "ceilingColor": "#f7dfb3",
+            "west": [
+              {
+                "kind": "window",
+                "x": -3,
+                "y": 1.75,
+                "w": 2.7,
+                "h": 2.5,
+                "bars": 2,
+                "frame": "#076676"
+              },
+              {
+                "kind": "window",
+                "x": 1,
+                "y": 1.75,
+                "w": 2.7,
+                "h": 2.5,
+                "bars": 2,
+                "frame": "#076676"
+              },
+              {
+                "kind": "window",
+                "x": 4.8,
+                "y": 1.75,
+                "w": 2.7,
+                "h": 2.5,
+                "bars": 2,
+                "frame": "#076676"
+              }
+            ]
+          },
+          {
+            "part": "sign",
+            "at": [
+              0,
+              4.78,
+              -4.97
+            ],
+            "size": [
+              6.3,
+              1.16
+            ],
+            "paper": "#076676",
+            "text": "SPIN CLUB",
+            "ink": "#fff0cc",
+            "detail": "WASH    /    DRY    /    FOLD"
+          },
+          {
+            "part": "clock",
+            "at": [
+              -5.42,
+              4.48,
+              -4.95
+            ],
+            "radius": 0.65,
+            "color": "#e5533c",
+            "hour": 7,
+            "minute": 35
+          },
+          {
+            "part": "sign",
+            "at": [
+              5.09,
+              4.51,
+              -4.97
+            ],
+            "size": [
+              2.65,
+              0.81
+            ],
+            "paper": "#e5533c",
+            "text": "OPEN 24 HRS",
+            "ink": "#fff0cc"
+          },
+          {
+            "part": "board",
+            "at": [
+              0,
+              3.01,
+              -4.96
+            ],
+            "style": "menu",
+            "title": "PRICE LIST",
+            "lines": [
+              "Wash    2.50",
+              "Dry    1.50",
+              "Soap    1.00"
+            ],
+            "size": [
+              2.92,
+              1.79
+            ]
+          },
+          {
+            "part": "table",
+            "id": "fold",
+            "at": [
+              0,
+              0,
+              -3.61
+            ],
+            "size": [
+              3.54,
+              1.56
+            ],
+            "height": 1.26,
+            "color": "#ffb145",
+            "legs": "#076676",
+            "metal": true
+          },
+          {
+            "part": "bench",
+            "at": [
+              -5.96,
+              0,
+              0.82
+            ],
+            "turn": 90,
+            "width": 4.84,
+            "color": "#e5533c",
+            "id": "wait"
+          },
+          {
+            "part": "plant",
+            "at": [
+              -5.85,
+              0,
+              4.35
+            ],
+            "height": 2.55
+          },
+          {
+            "part": "rug",
+            "at": [
+              0,
+              0,
+              2.18
+            ],
+            "size": [
+              5,
+              1.86
+            ],
+            "color": "#076676",
+            "accent": "#fff0cc",
+            "style": "stripes"
+          },
+          {
+            "part": "picture",
+            "at": [
+              6.96,
+              3.56,
+              0.38
+            ],
+            "turn": -90,
+            "theme": "sea",
+            "size": [
+              3.36,
+              2.21
+            ],
+            "frame": "#076676"
+          },
+          {
+            "part": "table",
+            "at": [
+              5.97,
+              0,
+              0.65
+            ],
+            "turn": -90,
+            "size": [
+              4.2,
+              1.46
+            ],
+            "height": 1.26,
+            "color": "#ffb145",
+            "legs": "#076676",
+            "metal": true,
+            "id": "sort"
+          }
+        ],
+        "spots": [
+          {
+            "name": "left",
+            "at": [
+              -1.48,
+              0,
+              0
+            ],
+            "facing": 12
+          },
+          {
+            "name": "right",
+            "at": [
+              1.39,
+              0,
+              -0.18
+            ],
+            "facing": -12
+          },
+          {
+            "name": "folding",
+            "at": [
+              0,
+              0,
+              -1.66
+            ],
+            "facing": 175
+          },
+          {
+            "name": "wash",
+            "at": [
+              -3.64,
+              0,
+              -1.64
+            ],
+            "facing": 180
+          },
+          {
+            "name": "dry",
+            "at": [
+              3.64,
+              0,
+              -1.64
+            ],
+            "facing": 180
+          }
+        ],
+        "mood": "sunny",
+        "indoor": true
+      }
+    }
+  ],
+  "library": [
+    {
+      "version": 1,
+      "id": "spin_washer",
+      "name": "Front loading washer",
+      "description": "Stackable sea green laundromat washer with a glass porthole, suds, laundry and timer.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        1.86,
+        2.05,
+        1.8435
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          2.05,
+          0
+        ]
+      },
+      "actions": [
+        "place-on"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "spin_washer.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "wash_basket",
+      "name": "Full laundry basket",
+      "description": "Open lattice basket with folded laundry and rolled fabric. Grip at the near rim.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        1.164,
+        0.573,
+        0.811
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0.43,
+          0.343
+        ],
+        "top": [
+          0,
+          0.573,
+          0
+        ]
+      },
+      "actions": [
+        "hold"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "wash_basket.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "detergent",
+      "name": "Foam • laundry detergent",
+      "description": "Coral detergent jug with a side handle and measuring cap.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.4615,
+        0.621,
+        0.2485
+      ],
+      "attach": {
+        "grip": [
+          0.005,
+          0.26,
+          0
+        ],
+        "top": [
+          0,
+          0.621,
+          0
+        ]
+      },
+      "actions": [
+        "hold"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "detergent.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "folded_towels",
+      "name": "Striped bath towels",
+      "description": "Stack of three folded cotton towels with woven stripes.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.80337,
+        0.391,
+        0.57395
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0.02,
+          0
+        ],
+        "top": [
+          0,
+          0.391,
+          0
+        ]
+      },
+      "actions": [
+        "hold"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "folded_towels.glb"
+      }
+    }
+  ],
+  "objects": [
+    {
+      "id": "spin_washer_0",
+      "prop": "spin_washer",
+      "at": [
+        -2.984,
+        0,
+        -3.86
+      ],
+      "facing": 0
+    },
+    {
+      "id": "spin_washer_1",
+      "prop": "spin_washer",
+      "at": [
+        -2.984,
+        2.051,
+        -3.86
+      ],
+      "facing": 0
+    },
+    {
+      "id": "spin_washer_2",
+      "prop": "spin_washer",
+      "at": [
+        -4.956,
+        0,
+        -3.86
+      ],
+      "facing": 0
+    },
+    {
+      "id": "spin_washer_3",
+      "prop": "spin_washer",
+      "at": [
+        -4.956,
+        2.051,
+        -3.86
+      ],
+      "facing": 0
+    },
+    {
+      "id": "spin_washer_4",
+      "prop": "spin_washer",
+      "at": [
+        2.984,
+        0,
+        -3.86
+      ],
+      "facing": 0
+    },
+    {
+      "id": "spin_washer_5",
+      "prop": "spin_washer",
+      "at": [
+        2.984,
+        2.051,
+        -3.86
+      ],
+      "facing": 0
+    },
+    {
+      "id": "spin_washer_6",
+      "prop": "spin_washer",
+      "at": [
+        4.956,
+        0,
+        -3.86
+      ],
+      "facing": 0
+    },
+    {
+      "id": "spin_washer_7",
+      "prop": "spin_washer",
+      "at": [
+        4.956,
+        2.051,
+        -3.86
+      ],
+      "facing": 0
+    },
+    {
+      "id": "wash_basket_8",
+      "prop": "wash_basket",
+      "at": [
+        -0.77,
+        1.26,
+        -3.49
+      ],
+      "facing": 6
+    },
+    {
+      "id": "detergent_9",
+      "prop": "detergent",
+      "at": [
+        0.147,
+        1.26,
+        -3.61
+      ],
+      "facing": 8
+    },
+    {
+      "id": "folded_towels_10",
+      "prop": "folded_towels",
+      "at": [
+        1.04,
+        1.26,
+        -3.57
+      ],
+      "facing": -12
+    },
+    {
+      "id": "wash_basket_11",
+      "prop": "wash_basket",
+      "at": [
+        5.98,
+        1.26,
+        0.36
+      ],
+      "facing": -83
+    },
+    {
+      "id": "detergent_12",
+      "prop": "detergent",
+      "holder": "lead"
+    }
+  ],
+  "shots": [
+    {
+      "location": "coin_laundry",
+      "frames": 96,
+      "characters": [
+        {
+          "id": "lead",
+          "at": "left"
+        },
+        {
+          "id": "pal",
+          "at": "right"
+        }
+      ],
+      "events": [
+        {
+          "do": "act",
+          "action": "wave",
+          "who": "lead",
+          "at": 0
+        }
+      ],
+      "camera": {
+        "type": "wide",
+        "target": [
+          "lead",
+          "pal"
+        ]
+      }
+    },
+    {
+      "location": "coin_laundry",
+      "frames": 64,
+      "characters": [],
+      "events": [],
+      "camera": {
+        "type": "insert",
+        "target": "wash_basket_8"
+      }
+    },
+    {
+      "location": "coin_laundry",
+      "frames": 85,
+      "characters": [
+        {
+          "id": "lead",
+          "at": "left"
+        },
+        {
+          "id": "pal",
+          "at": "right"
+        }
+      ],
+      "events": [],
+      "camera": {
+        "type": "push",
+        "target": "lead"
+      }
+    }
+  ]
+}

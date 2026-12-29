@@ -1,0 +1,277 @@
+{
+  "version": 2,
+  "title": "Orbital Coast",
+  "characterStyle": "town",
+  "audio": {
+    "narrator": "off",
+    "captions": "off",
+    "effects": false
+  },
+  "library": [
+    {
+      "version": 1,
+      "id": "orbital_coast",
+      "name": "Orbital Coast",
+      "description": "Layered space set with a curved starfield, ice moon, Earth, ringed giant and satellite. Face the stage from +Z. Includes an optional satellite loop.",
+      "source": {
+        "origin": "ai",
+        "license": "NASA Blue Marble Next Generation via basemap-data 2.0.0. Original globe mesh and illustrative cloud cover.",
+        "author": "NASA Earth Observatory / Reto Stöckli",
+        "link": "https://www.nasa.gov/image-article/blue-marble-next-generation/"
+      },
+      "size": [
+        19.6,
+        13,
+        8.60236
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          13,
+          0
+        ]
+      },
+      "actions": [],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "orbital_coast.glb"
+      }
+    }
+  ],
+  "objects": [
+    {
+      "id": "model",
+      "prop": "orbital_coast",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "dock",
+      "at": [
+        0,
+        4.61,
+        6.7
+      ],
+      "parts": [
+        {
+          "shape": "box",
+          "size": [
+            5.2,
+            0.26,
+            3
+          ],
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "color": "#42577c",
+          "round": 0.06,
+          "finish": "metal"
+        },
+        {
+          "shape": "box",
+          "size": [
+            5.05,
+            0.13,
+            2.86
+          ],
+          "at": [
+            0,
+            0.26,
+            0
+          ],
+          "color": "#b3bed6",
+          "round": 0.06,
+          "finish": "metal"
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.1,
+            0.102,
+            2.6
+          ],
+          "at": [
+            -2.22,
+            0.303,
+            0
+          ],
+          "color": "#57d7ed",
+          "round": 0.06
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.1,
+            0.102,
+            2.6
+          ],
+          "at": [
+            2.22,
+            0.303,
+            0
+          ],
+          "color": "#57d7ed",
+          "round": 0.06
+        },
+        {
+          "shape": "box",
+          "size": [
+            3.9,
+            0.063,
+            0.045
+          ],
+          "at": [
+            0,
+            0.104,
+            1.5
+          ],
+          "color": "#56e4f9",
+          "round": 0.06
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.25,
+            1.13,
+            0.24
+          ],
+          "at": [
+            -2.33,
+            0.38,
+            -1.22
+          ],
+          "color": "#6575a2",
+          "round": 0.06
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.285,
+            0.18,
+            0.28
+          ],
+          "at": [
+            -2.33,
+            1.36,
+            -1.22
+          ],
+          "color": "#ffbd4b",
+          "round": 0.06
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.25,
+            1.13,
+            0.24
+          ],
+          "at": [
+            2.33,
+            0.38,
+            -1.22
+          ],
+          "color": "#6575a2",
+          "round": 0.06
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.285,
+            0.18,
+            0.28
+          ],
+          "at": [
+            2.33,
+            1.36,
+            -1.22
+          ],
+          "color": "#ffbd4b",
+          "round": 0.06
+        }
+      ]
+    }
+  ],
+  "places": [
+    {
+      "id": "orbit_set",
+      "place": {
+        "id": "orbit_set",
+        "name": "Orbital Coast",
+        "indoor": false,
+        "mood": "sunny",
+        "haze": 8,
+        "about": "Layered space set with a curved starfield, ice moon, Earth, ringed giant and satellite. Face the stage from +Z. Includes an optional satellite loop.",
+        "parts": [],
+        "spots": [
+          {
+            "name": "deck",
+            "at": [
+              0,
+              5,
+              6.7
+            ],
+            "facing": 0
+          }
+        ]
+      }
+    }
+  ],
+  "cast": [
+    {
+      "id": "lead",
+      "model": "dino"
+    }
+  ],
+  "shots": [
+    {
+      "location": "orbit_set",
+      "frames": 112,
+      "characters": [
+        {
+          "id": "lead",
+          "at": "deck"
+        }
+      ],
+      "events": [
+        {
+          "do": "act",
+          "who": "lead",
+          "action": "wave",
+          "at": 0
+        }
+      ],
+      "camera": {
+        "type": "wide",
+        "target": "lead"
+      }
+    },
+    {
+      "location": "orbit_set",
+      "frames": 86,
+      "characters": [],
+      "events": [
+        {
+          "do": "set",
+          "at": 0,
+          "target": "dock",
+          "visible": false
+        }
+      ],
+      "camera": {
+        "type": "insert",
+        "target": "model"
+      }
+    }
+  ]
+}

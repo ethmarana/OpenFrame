@@ -1,0 +1,174 @@
+{
+  "version": 2,
+  "title": "Earth • Four hemispheric views",
+  "characterStyle": "town",
+  "audio": {
+    "narrator": "off",
+    "captions": "off",
+    "effects": false
+  },
+  "library": [
+    {
+      "version": 1,
+      "id": "earth",
+      "name": "Earth • Blue Marble",
+      "description": "Full Earth sphere with satellite geography, polar ice, ocean relief and illustrated clouds. Includes a 24-second rotation for clip players.",
+      "source": {
+        "origin": "ai",
+        "license": "NASA Blue Marble Next Generation via basemap-data 2.0.0. Original globe mesh and illustrative cloud cover.",
+        "author": "NASA Earth Observatory / Reto Stöckli",
+        "link": "https://www.nasa.gov/image-article/blue-marble-next-generation/"
+      },
+      "size": [
+        2,
+        2,
+        2
+      ],
+      "attach": {
+        "grip": [
+          0,
+          0,
+          0
+        ],
+        "top": [
+          0,
+          2,
+          0
+        ]
+      },
+      "actions": [],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "earth.glb"
+      }
+    }
+  ],
+  "cast": [],
+  "objects": [
+    {
+      "id": "earth_americas",
+      "prop": "earth",
+      "location": "americas",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "facing": -5
+    },
+    {
+      "id": "earth_atlantic",
+      "prop": "earth",
+      "location": "atlantic",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "facing": -105
+    },
+    {
+      "id": "earth_indian",
+      "prop": "earth",
+      "location": "indian",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "facing": 155
+    },
+    {
+      "id": "earth_pacific",
+      "prop": "earth",
+      "location": "pacific",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "facing": 90
+    }
+  ],
+  "shots": [
+    {
+      "location": "americas",
+      "frames": 60,
+      "camera": {
+        "type": "orbit",
+        "target": "earth_americas"
+      }
+    },
+    {
+      "location": "atlantic",
+      "frames": 60,
+      "camera": {
+        "type": "orbit",
+        "target": "earth_atlantic"
+      }
+    },
+    {
+      "location": "indian",
+      "frames": 60,
+      "camera": {
+        "type": "orbit",
+        "target": "earth_indian"
+      }
+    },
+    {
+      "location": "pacific",
+      "frames": 60,
+      "camera": {
+        "type": "orbit",
+        "target": "earth_pacific"
+      }
+    }
+  ],
+  "places": [
+    {
+      "id": "americas",
+      "place": {
+        "id": "americas",
+        "name": "Americas",
+        "indoor": false,
+        "mood": "sunny",
+        "about": "Open stage for the full Earth globe.",
+        "parts": []
+      }
+    },
+    {
+      "id": "atlantic",
+      "place": {
+        "id": "atlantic",
+        "name": "Europe and Africa",
+        "indoor": false,
+        "mood": "sunny",
+        "about": "Open stage for the full Earth globe.",
+        "parts": []
+      }
+    },
+    {
+      "id": "indian",
+      "place": {
+        "id": "indian",
+        "name": "Asia and Australia",
+        "indoor": false,
+        "mood": "sunny",
+        "about": "Open stage for the full Earth globe.",
+        "parts": []
+      }
+    },
+    {
+      "id": "pacific",
+      "place": {
+        "id": "pacific",
+        "name": "Pacific",
+        "indoor": false,
+        "mood": "sunny",
+        "about": "Open stage for the full Earth globe.",
+        "parts": []
+      }
+    }
+  ]
+}

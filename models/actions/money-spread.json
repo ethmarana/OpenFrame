@@ -1,0 +1,1165 @@
+{
+  "version": 2,
+  "title": "Hundreds • Slide along the forearm",
+  "characterStyle": "town",
+  "audio": {
+    "narrator": "off",
+    "captions": "off",
+    "effects": false
+  },
+  "objects": [
+    {
+      "id": "roll_0",
+      "prop": "spread_00",
+      "holder": "lead"
+    },
+    {
+      "id": "roll_1",
+      "prop": "spread_01",
+      "holder": "lead"
+    },
+    {
+      "id": "roll_2",
+      "prop": "spread_02",
+      "holder": "lead"
+    },
+    {
+      "id": "roll_3",
+      "prop": "spread_03",
+      "holder": "lead"
+    },
+    {
+      "id": "roll_4",
+      "prop": "spread_04",
+      "holder": "lead"
+    },
+    {
+      "id": "roll_5",
+      "prop": "spread_05",
+      "holder": "lead"
+    },
+    {
+      "id": "roll_6",
+      "prop": "spread_06",
+      "holder": "lead"
+    },
+    {
+      "id": "roll_7",
+      "prop": "spread_07",
+      "holder": "lead"
+    },
+    {
+      "id": "roll_8",
+      "prop": "spread_08",
+      "holder": "lead"
+    },
+    {
+      "id": "roll_9",
+      "prop": "spread_09",
+      "holder": "lead"
+    },
+    {
+      "id": "roll_10",
+      "prop": "spread_10",
+      "holder": "lead"
+    },
+    {
+      "id": "roll_11",
+      "prop": "spread_11",
+      "holder": "lead"
+    },
+    {
+      "id": "roll_12",
+      "prop": "spread_12",
+      "holder": "lead"
+    },
+    {
+      "id": "roll_13",
+      "prop": "spread_13",
+      "holder": "lead"
+    },
+    {
+      "id": "roll_14",
+      "prop": "spread_14",
+      "holder": "lead"
+    },
+    {
+      "id": "roll_15",
+      "prop": "spread_15",
+      "holder": "lead"
+    },
+    {
+      "id": "roll_16",
+      "prop": "spread_16",
+      "holder": "lead"
+    },
+    {
+      "id": "roll_17",
+      "prop": "spread_17",
+      "holder": "lead"
+    },
+    {
+      "id": "roll_18",
+      "prop": "money_fan",
+      "holder": "lead"
+    }
+  ],
+  "library": [
+    {
+      "version": 1,
+      "id": "spread_00",
+      "name": "Spread • 0",
+      "description": "Curved prop hundreds shingled along the right forearm. Use with the money-spread action project.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.89101,
+        0.55607,
+        0.70835
+      ],
+      "attach": {
+        "grip": [
+          -0.03322,
+          0.35813,
+          0.18162
+        ],
+        "top": [
+          0,
+          0.55607,
+          0
+        ]
+      },
+      "actions": [
+        "hold"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "spread_00.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "spread_01",
+      "name": "Spread • 1",
+      "description": "Curved prop hundreds shingled along the right forearm. Use with the money-spread action project.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.89102,
+        0.55901,
+        0.70408
+      ],
+      "attach": {
+        "grip": [
+          -0.03306,
+          0.35813,
+          0.18375
+        ],
+        "top": [
+          0,
+          0.55901,
+          0
+        ]
+      },
+      "actions": [
+        "hold"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "spread_01.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "spread_02",
+      "name": "Spread • 2",
+      "description": "Curved prop hundreds shingled along the right forearm. Use with the money-spread action project.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.89181,
+        0.56737,
+        0.69193
+      ],
+      "attach": {
+        "grip": [
+          -0.03224,
+          0.35813,
+          0.18983
+        ],
+        "top": [
+          0,
+          0.56737,
+          0
+        ]
+      },
+      "actions": [
+        "hold"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "spread_02.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "spread_03",
+      "name": "Spread • 3",
+      "description": "Curved prop hundreds shingled along the right forearm. Use with the money-spread action project.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.89318,
+        0.58048,
+        0.67289
+      ],
+      "attach": {
+        "grip": [
+          -0.03089,
+          0.35813,
+          0.19935
+        ],
+        "top": [
+          0,
+          0.58048,
+          0
+        ]
+      },
+      "actions": [
+        "hold"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "spread_03.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "spread_04",
+      "name": "Spread • 4",
+      "description": "Curved prop hundreds shingled along the right forearm. Use with the money-spread action project.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.89507,
+        0.59765,
+        0.66629
+      ],
+      "attach": {
+        "grip": [
+          -0.02906,
+          0.35813,
+          0.20265
+        ],
+        "top": [
+          0,
+          0.59765,
+          0
+        ]
+      },
+      "actions": [
+        "hold"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "spread_04.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "spread_05",
+      "name": "Spread • 5",
+      "description": "Curved prop hundreds shingled along the right forearm. Use with the money-spread action project.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.89759,
+        0.61819,
+        0.66234
+      ],
+      "attach": {
+        "grip": [
+          -0.0267,
+          0.35813,
+          0.20462
+        ],
+        "top": [
+          0,
+          0.61819,
+          0
+        ]
+      },
+      "actions": [
+        "hold"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "spread_05.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "spread_06",
+      "name": "Spread • 6",
+      "description": "Curved prop hundreds shingled along the right forearm. Use with the money-spread action project.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.901,
+        0.64141,
+        0.65785
+      ],
+      "attach": {
+        "grip": [
+          -0.02375,
+          0.35813,
+          0.20687
+        ],
+        "top": [
+          0,
+          0.64141,
+          0
+        ]
+      },
+      "actions": [
+        "hold"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "spread_06.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "spread_07",
+      "name": "Spread • 7",
+      "description": "Curved prop hundreds shingled along the right forearm. Use with the money-spread action project.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.90557,
+        0.66661,
+        0.65296
+      ],
+      "attach": {
+        "grip": [
+          -0.02008,
+          0.35813,
+          0.20932
+        ],
+        "top": [
+          0,
+          0.66661,
+          0
+        ]
+      },
+      "actions": [
+        "hold"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "spread_07.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "spread_08",
+      "name": "Spread • 8",
+      "description": "Curved prop hundreds shingled along the right forearm. Use with the money-spread action project.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.91154,
+        0.69311,
+        0.64778
+      ],
+      "attach": {
+        "grip": [
+          -0.0156,
+          0.35813,
+          0.2119
+        ],
+        "top": [
+          0,
+          0.69311,
+          0
+        ]
+      },
+      "actions": [
+        "hold"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "spread_08.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "spread_09",
+      "name": "Spread • 9",
+      "description": "Curved prop hundreds shingled along the right forearm. Use with the money-spread action project.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.91904,
+        0.72021,
+        0.64246
+      ],
+      "attach": {
+        "grip": [
+          -0.01026,
+          0.35813,
+          0.21456
+        ],
+        "top": [
+          0,
+          0.72021,
+          0
+        ]
+      },
+      "actions": [
+        "hold"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "spread_09.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "spread_10",
+      "name": "Spread • 10",
+      "description": "Curved prop hundreds shingled along the right forearm. Use with the money-spread action project.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.92797,
+        0.74725,
+        0.67522
+      ],
+      "attach": {
+        "grip": [
+          -0.00414,
+          0.35813,
+          0.23371
+        ],
+        "top": [
+          0,
+          0.74725,
+          0
+        ]
+      },
+      "actions": [
+        "hold"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "spread_10.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "spread_11",
+      "name": "Spread • 11",
+      "description": "Curved prop hundreds shingled along the right forearm. Use with the money-spread action project.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.93841,
+        0.77355,
+        0.72512
+      ],
+      "attach": {
+        "grip": [
+          0.00234,
+          0.35813,
+          0.25462
+        ],
+        "top": [
+          0,
+          0.77355,
+          0
+        ]
+      },
+      "actions": [
+        "hold"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "spread_11.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "spread_12",
+      "name": "Spread • 12",
+      "description": "Curved prop hundreds shingled along the right forearm. Use with the money-spread action project.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.95234,
+        0.79846,
+        0.77238
+      ],
+      "attach": {
+        "grip": [
+          0.00763,
+          0.35813,
+          0.27442
+        ],
+        "top": [
+          0,
+          0.79846,
+          0
+        ]
+      },
+      "actions": [
+        "hold"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "spread_12.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "spread_13",
+      "name": "Spread • 13",
+      "description": "Curved prop hundreds shingled along the right forearm. Use with the money-spread action project.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.96592,
+        0.82133,
+        0.81575
+      ],
+      "attach": {
+        "grip": [
+          0.01293,
+          0.35813,
+          0.2926
+        ],
+        "top": [
+          0,
+          0.82133,
+          0
+        ]
+      },
+      "actions": [
+        "hold"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "spread_13.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "spread_14",
+      "name": "Spread • 14",
+      "description": "Curved prop hundreds shingled along the right forearm. Use with the money-spread action project.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.97839,
+        0.84151,
+        0.854
+      ],
+      "attach": {
+        "grip": [
+          0.01787,
+          0.35813,
+          0.30865
+        ],
+        "top": [
+          0,
+          0.84151,
+          0
+        ]
+      },
+      "actions": [
+        "hold"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "spread_14.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "spread_15",
+      "name": "Spread • 15",
+      "description": "Curved prop hundreds shingled along the right forearm. Use with the money-spread action project.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.98901,
+        0.85834,
+        0.88591
+      ],
+      "attach": {
+        "grip": [
+          0.02213,
+          0.35813,
+          0.32204
+        ],
+        "top": [
+          0,
+          0.85834,
+          0
+        ]
+      },
+      "actions": [
+        "hold"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "spread_15.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "spread_16",
+      "name": "Spread • 16",
+      "description": "Curved prop hundreds shingled along the right forearm. Use with the money-spread action project.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        0.9972,
+        0.87118,
+        0.91025
+      ],
+      "attach": {
+        "grip": [
+          0.02543,
+          0.35813,
+          0.33226
+        ],
+        "top": [
+          0,
+          0.87118,
+          0
+        ]
+      },
+      "actions": [
+        "hold"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "spread_16.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "spread_17",
+      "name": "Spread • 17",
+      "description": "Curved prop hundreds shingled along the right forearm. Use with the money-spread action project.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        1.00242,
+        0.87937,
+        0.92577
+      ],
+      "attach": {
+        "grip": [
+          0.02755,
+          0.35813,
+          0.33877
+        ],
+        "top": [
+          0,
+          0.87937,
+          0
+        ]
+      },
+      "actions": [
+        "hold"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "spread_17.glb"
+      }
+    },
+    {
+      "version": 1,
+      "id": "money_fan",
+      "name": "Hundreds • Arm spread",
+      "description": "Curved prop hundreds shingled along the right forearm. Use with the money-spread action project.",
+      "source": {
+        "origin": "ai",
+        "license": "Original model made for OpenFrame"
+      },
+      "size": [
+        1.00426,
+        0.88225,
+        0.93122
+      ],
+      "attach": {
+        "grip": [
+          0.02829,
+          0.35813,
+          0.34106
+        ],
+        "top": [
+          0,
+          0.88225,
+          0
+        ]
+      },
+      "actions": [
+        "hold"
+      ],
+      "kind": "prop",
+      "model": {
+        "type": "gltf",
+        "file": "money_fan.glb"
+      }
+    }
+  ],
+  "cast": [
+    {
+      "id": "lead",
+      "model": "dino"
+    }
+  ],
+  "shots": [
+    {
+      "location": "street",
+      "frames": 84,
+      "characters": [
+        {
+          "id": "lead",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "facing": 0
+        }
+      ],
+      "events": [
+        {
+          "do": "act",
+          "who": "lead",
+          "action": "reach",
+          "at": 0,
+          "target": [
+            -0.211,
+            1.585,
+            0.505
+          ]
+        },
+        {
+          "do": "face",
+          "who": "lead",
+          "to": [
+            0,
+            1.7,
+            6
+          ],
+          "at": 0
+        },
+        {
+          "do": "act",
+          "who": "lead",
+          "at": 0.42,
+          "action": "look",
+          "target": [
+            0,
+            2.6,
+            5
+          ]
+        },
+        {
+          "do": "set",
+          "target": "lead",
+          "expression": "smug",
+          "at": 1.05
+        },
+        {
+          "do": "set",
+          "target": "roll_1",
+          "visible": false,
+          "at": 0
+        },
+        {
+          "do": "set",
+          "target": "roll_0",
+          "visible": false,
+          "at": 0.43333
+        },
+        {
+          "do": "set",
+          "target": "roll_1",
+          "visible": true,
+          "at": 0.43333
+        },
+        {
+          "do": "set",
+          "target": "roll_2",
+          "visible": false,
+          "at": 0
+        },
+        {
+          "do": "set",
+          "target": "roll_1",
+          "visible": false,
+          "at": 0.46667
+        },
+        {
+          "do": "set",
+          "target": "roll_2",
+          "visible": true,
+          "at": 0.46667
+        },
+        {
+          "do": "set",
+          "target": "roll_3",
+          "visible": false,
+          "at": 0
+        },
+        {
+          "do": "set",
+          "target": "roll_2",
+          "visible": false,
+          "at": 0.5
+        },
+        {
+          "do": "set",
+          "target": "roll_3",
+          "visible": true,
+          "at": 0.5
+        },
+        {
+          "do": "set",
+          "target": "roll_4",
+          "visible": false,
+          "at": 0
+        },
+        {
+          "do": "set",
+          "target": "roll_3",
+          "visible": false,
+          "at": 0.53333
+        },
+        {
+          "do": "set",
+          "target": "roll_4",
+          "visible": true,
+          "at": 0.53333
+        },
+        {
+          "do": "set",
+          "target": "roll_5",
+          "visible": false,
+          "at": 0
+        },
+        {
+          "do": "set",
+          "target": "roll_4",
+          "visible": false,
+          "at": 0.56667
+        },
+        {
+          "do": "set",
+          "target": "roll_5",
+          "visible": true,
+          "at": 0.56667
+        },
+        {
+          "do": "set",
+          "target": "roll_6",
+          "visible": false,
+          "at": 0
+        },
+        {
+          "do": "set",
+          "target": "roll_5",
+          "visible": false,
+          "at": 0.6
+        },
+        {
+          "do": "set",
+          "target": "roll_6",
+          "visible": true,
+          "at": 0.6
+        },
+        {
+          "do": "set",
+          "target": "roll_7",
+          "visible": false,
+          "at": 0
+        },
+        {
+          "do": "set",
+          "target": "roll_6",
+          "visible": false,
+          "at": 0.63333
+        },
+        {
+          "do": "set",
+          "target": "roll_7",
+          "visible": true,
+          "at": 0.63333
+        },
+        {
+          "do": "set",
+          "target": "roll_8",
+          "visible": false,
+          "at": 0
+        },
+        {
+          "do": "set",
+          "target": "roll_7",
+          "visible": false,
+          "at": 0.66667
+        },
+        {
+          "do": "set",
+          "target": "roll_8",
+          "visible": true,
+          "at": 0.66667
+        },
+        {
+          "do": "set",
+          "target": "roll_9",
+          "visible": false,
+          "at": 0
+        },
+        {
+          "do": "set",
+          "target": "roll_8",
+          "visible": false,
+          "at": 0.7
+        },
+        {
+          "do": "set",
+          "target": "roll_9",
+          "visible": true,
+          "at": 0.7
+        },
+        {
+          "do": "set",
+          "target": "roll_10",
+          "visible": false,
+          "at": 0
+        },
+        {
+          "do": "set",
+          "target": "roll_9",
+          "visible": false,
+          "at": 0.73333
+        },
+        {
+          "do": "set",
+          "target": "roll_10",
+          "visible": true,
+          "at": 0.73333
+        },
+        {
+          "do": "set",
+          "target": "roll_11",
+          "visible": false,
+          "at": 0
+        },
+        {
+          "do": "set",
+          "target": "roll_10",
+          "visible": false,
+          "at": 0.76667
+        },
+        {
+          "do": "set",
+          "target": "roll_11",
+          "visible": true,
+          "at": 0.76667
+        },
+        {
+          "do": "set",
+          "target": "roll_12",
+          "visible": false,
+          "at": 0
+        },
+        {
+          "do": "set",
+          "target": "roll_11",
+          "visible": false,
+          "at": 0.8
+        },
+        {
+          "do": "set",
+          "target": "roll_12",
+          "visible": true,
+          "at": 0.8
+        },
+        {
+          "do": "set",
+          "target": "roll_13",
+          "visible": false,
+          "at": 0
+        },
+        {
+          "do": "set",
+          "target": "roll_12",
+          "visible": false,
+          "at": 0.83333
+        },
+        {
+          "do": "set",
+          "target": "roll_13",
+          "visible": true,
+          "at": 0.83333
+        },
+        {
+          "do": "set",
+          "target": "roll_14",
+          "visible": false,
+          "at": 0
+        },
+        {
+          "do": "set",
+          "target": "roll_13",
+          "visible": false,
+          "at": 0.86667
+        },
+        {
+          "do": "set",
+          "target": "roll_14",
+          "visible": true,
+          "at": 0.86667
+        },
+        {
+          "do": "set",
+          "target": "roll_15",
+          "visible": false,
+          "at": 0
+        },
+        {
+          "do": "set",
+          "target": "roll_14",
+          "visible": false,
+          "at": 0.9
+        },
+        {
+          "do": "set",
+          "target": "roll_15",
+          "visible": true,
+          "at": 0.9
+        },
+        {
+          "do": "set",
+          "target": "roll_16",
+          "visible": false,
+          "at": 0
+        },
+        {
+          "do": "set",
+          "target": "roll_15",
+          "visible": false,
+          "at": 0.93333
+        },
+        {
+          "do": "set",
+          "target": "roll_16",
+          "visible": true,
+          "at": 0.93333
+        },
+        {
+          "do": "set",
+          "target": "roll_17",
+          "visible": false,
+          "at": 0
+        },
+        {
+          "do": "set",
+          "target": "roll_16",
+          "visible": false,
+          "at": 0.96667
+        },
+        {
+          "do": "set",
+          "target": "roll_17",
+          "visible": true,
+          "at": 0.96667
+        },
+        {
+          "do": "set",
+          "target": "roll_18",
+          "visible": false,
+          "at": 0
+        },
+        {
+          "do": "set",
+          "target": "roll_17",
+          "visible": false,
+          "at": 1
+        },
+        {
+          "do": "set",
+          "target": "roll_18",
+          "visible": true,
+          "at": 1
+        }
+      ],
+      "camera": {
+        "type": "push",
+        "target": "lead"
+      }
+    }
+  ]
+}
